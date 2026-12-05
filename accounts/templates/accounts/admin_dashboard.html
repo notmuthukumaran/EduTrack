@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Admin Dashboard</title>
+</head>
+<body>
+
+    <h1>EduTrack - Admin Dashboard</h1>
+
+    <h2>Welcome, {{ request.user.username }}</h2>
+
+    <p>Role: Admin</p>
+
+    <form method="POST" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Logout</button>
+    </form>
+
+</body>
+</html>
