@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Details | EduTrack</title>
+</head>
+<body>
+
+    <h1>Student Details</h1>
+
+    <a href="{% url 'student_list' %}">
+        Back to Students
+    </a>
+
+    <hr>
+
+    <p><strong>Student ID:</strong> {{ student.student_id }}</p>
+
+    <p><strong>Name:</strong> {{ student.user.get_full_name }}</p>
+
+    <p><strong>Username:</strong> {{ student.user.username }}</p>
+
+    <p><strong>Email:</strong> {{ student.user.email }}</p>
+
+    <p><strong>Phone:</strong> {{ student.phone }}</p>
+
+    <p><strong>Date of Birth:</strong> {{ student.date_of_birth }}</p>
+
+    <p><strong>Gender:</strong> {{ student.get_gender_display }}</p>
+
+    <p><strong>Address:</strong> {{ student.address }}</p>
+
+    <p><strong>Qualification:</strong> {{ student.qualification }}</p>
+
+    <p><strong>Joining Date:</strong> {{ student.joining_date }}</p>
+
+    <p><strong>Status:</strong> {{ student.get_status_display }}</p>
+
+    <hr>
+
+    <a href="{% url 'edit_student' student.id %}">
+        Edit Student
+    </a>
+
+</body>
+</html>

@@ -30,6 +30,7 @@
                 <th>Qualification</th>
                 <th>Joining Date</th>
                 <th>Status</th>
+                <th>Actions</th>
             </tr>
         </thead>
 
@@ -38,6 +39,7 @@
             {% for student in students %}
 
             <tr>
+
                 <td>{{ student.student_id }}</td>
                 <td>{{ student.user.get_full_name }}</td>
                 <td>{{ student.user.username }}</td>
@@ -46,12 +48,57 @@
                 <td>{{ student.qualification }}</td>
                 <td>{{ student.joining_date }}</td>
                 <td>{{ student.get_status_display }}</td>
+
+                <td>
+
+                    <a href="{% url 'student_detail' student.id %}">
+                        View
+                    </a>
+
+                    <a href="{% url 'edit_student' student.id %}">
+                        Edit
+                    </a>
+
+                    {% if student.status == 'active' %}
+
+                    <form method="POST"
+                          action="{% url 'deactivate_student' student.id %}"
+                          style="display: inline;"
+                          onsubmit="return confirm('Deactivate this student?');">
+
+                        {% csrf_token %}
+
+                        <button type="submit">
+                            Deactivate
+                        </button>
+
+                    </form>
+
+                    {% else %}
+
+                    <form method="POST"
+                          action="{% url 'activate_student' student.id %}"
+                          style="display: inline;"
+                          onsubmit="return confirm('Activate this student?');">
+
+                        {% csrf_token %}
+
+                        <button type="submit">
+                            Activate
+                        </button>
+
+                    </form>
+
+                    {% endif %}
+
+                </td>
+
             </tr>
 
             {% empty %}
 
             <tr>
-                <td colspan="8">No students found.</td>
+                <td colspan="9">No students found.</td>
             </tr>
 
             {% endfor %}

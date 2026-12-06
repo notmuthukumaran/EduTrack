@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Student | EduTrack</title>
+</head>
+<body>
+
+    <h1>Edit Student</h1>
+
+    <a href="{% url 'student_list' %}">
+        Back to Students
+    </a>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <h2>Account Information</h2>
+
+        {{ user_form.as_p }}
+
+        <h2>Student Information</h2>
+
+        {{ student_form.as_p }}
+
+        <button type="submit">
+            Update Student
+        </button>
+
+    </form>
+
+</body>
+</html>

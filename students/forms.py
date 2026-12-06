@@ -49,3 +49,15 @@ class StudentForm(forms.ModelForm):
                 attrs={'rows': 3}
             ),
         }
+class StudentUserUpdateForm(forms.ModelForm):
+
+    email = forms.EmailField(required=True)
+
+    class Meta:
+        model = User
+
+        fields = [
+            'first_name',
+            'last_name',
+            'email',
+        ]
