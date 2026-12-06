@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Trainer | EduTrack</title>
+
+    <style>
+        .errorlist {
+            color: red;
+            font-weight: bold;
+        }
+
+        input[aria-invalid="true"],
+        select[aria-invalid="true"],
+        textarea[aria-invalid="true"] {
+            border: 2px solid red;
+        }
+    </style>
+
+</head>
+<body>
+
+    <h1>Edit Trainer</h1>
+
+    {% if user_form.errors or trainer_form.errors %}
+
+        <div style="color: red; border: 1px solid red; padding: 15px;">
+
+            <strong>Please correct the following errors:</strong>
+
+            {{ user_form.errors }}
+            {{ trainer_form.errors }}
+
+        </div>
+
+    {% endif %}
+
+    <a href="{% url 'trainer_list' %}">
+        Back to Trainers
+    </a>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <h2>Account Information</h2>
+
+        {{ user_form.as_p }}
+
+        <h2>Trainer Information</h2>
+
+        {{ trainer_form.as_p }}
+
+        <button type="submit">
+            Update Trainer
+        </button>
+
+    </form>
+
+</body>
+</html>

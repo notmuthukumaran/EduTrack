@@ -56,3 +56,17 @@ class TrainerForm(forms.ModelForm):
                 attrs={'rows': 3}
             ),
         }
+class TrainerUserUpdateForm(forms.ModelForm):
+
+    email = forms.EmailField(required=True)
+    first_name = forms.CharField(max_length=150)
+    last_name = forms.CharField(max_length=150)
+
+    class Meta:
+        model = User
+
+        fields = [
+            'first_name',
+            'last_name',
+            'email',
+        ]

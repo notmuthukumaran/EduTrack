@@ -8,4 +8,16 @@ urlpatterns = [
 
     path('add/', views.add_trainer, name='add_trainer'),
 
+    path('view/<int:id>/', views.trainer_detail,
+         name='trainer_detail'),
+
+    path('edit/<int:id>/', views.edit_trainer,
+         name='edit_trainer'),
+
+    path('deactivate/<int:id>/', views.deactivate_trainer,
+         name='deactivate_trainer'),
+
+    path('activate/<int:id>/', views.activate_trainer,
+         name='activate_trainer'),
+
 ]
