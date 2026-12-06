@@ -1,20 +1,21 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import HttpResponseForbidden
 from django.db import transaction
-
-from .models import Student
-from .forms import StudentUserForm, StudentForm
-from django.shortcuts import render, redirect, get_object_or_404
+from django.db.models import Q
+from django.core.paginator import Paginator
 from django.views.decorators.http import require_POST
 
+from .models import Student
 from .forms import (
     StudentUserForm,
     StudentForm,
     StudentUserUpdateForm,
 )
 
+
+# Add Student
 @login_required
 def add_student(request):
 
@@ -51,11 +52,10 @@ def add_student(request):
 
             return redirect('student_list')
 
-        else:
-            messages.error(
-                request,
-                'Please correct the errors below.'
-            )
+        messages.error(
+            request,
+            'Please correct the errors below.'
+        )
 
     else:
         user_form = StudentUserForm()
@@ -67,19 +67,56 @@ def add_student(request):
     })
 
 
+# Student List, Search, Filter and Pagination
 @login_required
 def student_list(request):
 
     if request.user.role != 'admin':
         return HttpResponseForbidden()
 
+    search = request.GET.get('search', '').strip()
+    status = request.GET.get('status', '')
+
     students = Student.objects.select_related(
         'user'
     ).order_by('student_id')
 
+    if search:
+        students = students.filter(
+            Q(student_id__icontains=search) |
+            Q(user__first_name__icontains=search) |
+            Q(user__last_name__icontains=search) |
+            Q(user__username__icontains=search) |
+            Q(user__email__icontains=search) |
+            Q(phone__icontains=search) |
+            Q(qualification__icontains=search)
+        )
+
+    if status:
+        students = students.filter(status=status)
+
+    paginator = Paginator(students, 5)
+
+    page_number = request.GET.get('page')
+
+    page_obj = paginator.get_page(page_number)
+
     return render(request, 'students/student_list.html', {
-        'students': students,
+        'students': page_obj,
+        'page_obj': page_obj,
+        'search': search,
+        'status': status,
+        'total_students': Student.objects.count(),
+        'active_students': Student.objects.filter(
+            status='active'
+        ).count(),
+        'inactive_students': Student.objects.filter(
+            status='inactive'
+        ).count(),
     })
+
+
+# View Student Details
 @login_required
 def student_detail(request, id):
 
@@ -93,6 +130,7 @@ def student_detail(request, id):
     })
 
 
+# Edit Student
 @login_required
 def edit_student(request, id):
 
@@ -135,6 +173,11 @@ def edit_student(request, id):
 
             return redirect('student_list')
 
+        messages.error(
+            request,
+            'Please correct the errors below.'
+        )
+
     else:
 
         user_form = StudentUserUpdateForm(
@@ -152,6 +195,7 @@ def edit_student(request, id):
     })
 
 
+# Deactivate Student
 @login_required
 @require_POST
 def deactivate_student(request, id):
@@ -177,6 +221,7 @@ def deactivate_student(request, id):
     return redirect('student_list')
 
 
+# Activate Student
 @login_required
 @require_POST
 def activate_student(request, id):
