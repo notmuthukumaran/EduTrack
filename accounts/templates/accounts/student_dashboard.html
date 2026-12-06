@@ -1,19 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Student Dashboard</title>
+    <meta charset="UTF-8">
+    <title>Student Dashboard | EduTrack</title>
 </head>
 <body>
 
-    <h1>EduTrack - Student Dashboard</h1>
+    <h1>EduTrack - Student Portal</h1>
 
-    <h2>Welcome, {{ request.user.username }}</h2>
+    <h2>Welcome, {{ request.user.get_full_name|default:request.user.username }}</h2>
 
-    <p>Role: Student</p>
+    <hr>
+
+    <h3>Student Dashboard</h3>
+
+    <a href="{% url 'student_profile' %}">
+        My Profile
+    </a>
+
+    <hr>
 
     <form method="POST" action="{% url 'logout' %}">
+
         {% csrf_token %}
+
         <button type="submit">Logout</button>
+
     </form>
 
 </body>

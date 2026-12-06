@@ -18,5 +18,5 @@ urlpatterns = [
 
     path('activate/<int:id>/', views.activate_student,
          name='activate_student'),
-
+    path('profile/', views.student_profile, name='student_profile'),
 ]

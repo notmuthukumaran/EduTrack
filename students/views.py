@@ -245,3 +245,17 @@ def activate_student(request, id):
     )
 
     return redirect('student_list')
+@login_required
+def student_profile(request):
+
+    if request.user.role != 'student':
+        return HttpResponseForbidden()
+
+    student = get_object_or_404(
+        Student,
+        user=request.user
+    )
+
+    return render(request, 'students/student_profile.html', {
+        'student': student,
+    })
