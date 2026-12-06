@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Admin Dashboard</title>
+    <title>Admin Dashboard | EduTrack</title>
 </head>
 <body>
 
@@ -10,6 +10,22 @@
     <h2>Welcome, {{ request.user.username }}</h2>
 
     <p>Role: Admin</p>
+
+    <hr>
+
+    <h2>Management</h2>
+
+    <a href="{% url 'student_list' %}">
+        Manage Students
+    </a>
+
+    <br><br>
+
+    <a href="{% url 'add_student' %}">
+        Add Student
+    </a>
+
+    <hr>
 
     <form method="POST" action="{% url 'logout' %}">
         {% csrf_token %}
