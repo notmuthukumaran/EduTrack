@@ -12,11 +12,48 @@
 
     <a href="{% url 'add_trainer' %}">Add Trainer</a>
 
+    <hr>
+
+    <p>Total Trainers: {{ total_trainers }}</p>
+    <p>Active Trainers: {{ active_trainers }}</p>
+    <p>Inactive Trainers: {{ inactive_trainers }}</p>
+
+    <hr>
+
     {% for message in messages %}
         <p style="color: green;">{{ message }}</p>
     {% endfor %}
 
-    <br><br>
+    <form method="GET">
+
+        <input type="text"
+               name="search"
+               value="{{ search }}"
+               placeholder="Search trainers">
+
+        <select name="status">
+
+            <option value="">All Status</option>
+
+            <option value="active"
+                {% if status == 'active' %}selected{% endif %}>
+                Active
+            </option>
+
+            <option value="inactive"
+                {% if status == 'inactive' %}selected{% endif %}>
+                Inactive
+            </option>
+
+        </select>
+
+        <button type="submit">Search</button>
+
+        <a href="{% url 'trainer_list' %}">Reset</a>
+
+    </form>
+
+    <br>
 
     <table border="1" cellpadding="10">
 
@@ -112,6 +149,47 @@
         </tbody>
 
     </table>
+
+    <br>
+
+    <p>
+        Showing {{ page_obj.start_index }}
+        to {{ page_obj.end_index }}
+        of {{ page_obj.paginator.count }} trainers
+    </p>
+
+    <div>
+
+        {% if page_obj.has_previous %}
+
+            <a href="?page=1&search={{ search|urlencode }}&status={{ status|urlencode }}">
+                First
+            </a>
+
+            <a href="?page={{ page_obj.previous_page_number }}&search={{ search|urlencode }}&status={{ status|urlencode }}">
+                Previous
+            </a>
+
+        {% endif %}
+
+        <span>
+            Page {{ page_obj.number }}
+            of {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+
+            <a href="?page={{ page_obj.next_page_number }}&search={{ search|urlencode }}&status={{ status|urlencode }}">
+                Next
+            </a>
+
+            <a href="?page={{ page_obj.paginator.num_pages }}&search={{ search|urlencode }}&status={{ status|urlencode }}">
+                Last
+            </a>
+
+        {% endif %}
+
+    </div>
 
 </body>
 </html>

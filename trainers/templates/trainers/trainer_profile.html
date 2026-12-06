@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Profile | EduTrack</title>
+</head>
+<body>
+
+    <h1>My Profile</h1>
+
+    <a href="{% url 'trainer_dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    <hr>
+
+    <h2>Account Information</h2>
+
+    <p>Trainer ID: {{ trainer.trainer_id }}</p>
+    <p>Name: {{ trainer.user.get_full_name }}</p>
+    <p>Username: {{ trainer.user.username }}</p>
+    <p>Email: {{ trainer.user.email }}</p>
+
+    <hr>
+
+    <h2>Personal Information</h2>
+
+    <p>Phone: {{ trainer.phone }}</p>
+    <p>Date of Birth: {{ trainer.date_of_birth }}</p>
+    <p>Gender: {{ trainer.get_gender_display }}</p>
+    <p>Address: {{ trainer.address }}</p>
+
+    <hr>
+
+    <h2>Professional Information</h2>
+
+    <p>Qualification: {{ trainer.qualification }}</p>
+    <p>Specialization: {{ trainer.specialization }}</p>
+    <p>Experience: {{ trainer.experience }} years</p>
+    <p>Joining Date: {{ trainer.joining_date }}</p>
+    <p>Status: {{ trainer.get_status_display }}</p>
+
+    <hr>
+
+    <p>Contact the administrator to update your profile.</p>
+
+</body>
+</html>

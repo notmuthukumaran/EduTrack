@@ -20,4 +20,7 @@ urlpatterns = [
     path('activate/<int:id>/', views.activate_trainer,
          name='activate_trainer'),
 
+    path('profile/', views.trainer_profile,
+         name='trainer_profile'),
+
 ]
