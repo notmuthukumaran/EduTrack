@@ -39,6 +39,7 @@
                 <th>Duration</th>
                 <th>Course Fee</th>
                 <th>Status</th>
+                <th>Actions</th>
             </tr>
 
         </thead>
@@ -61,12 +62,56 @@
 
                 <td>{{ course.get_status_display }}</td>
 
+                <td>
+
+                    <a href="{% url 'course_detail' course.id %}">
+                        View
+                    </a>
+
+                    <a href="{% url 'edit_course' course.id %}">
+                        Edit
+                    </a>
+
+                    {% if course.status == 'active' %}
+
+                        <form method="POST"
+                              action="{% url 'deactivate_course' course.id %}"
+                              style="display: inline;"
+                              onsubmit="return confirm('Deactivate this course?');">
+
+                            {% csrf_token %}
+
+                            <button type="submit">
+                                Deactivate
+                            </button>
+
+                        </form>
+
+                    {% else %}
+
+                        <form method="POST"
+                              action="{% url 'activate_course' course.id %}"
+                              style="display: inline;"
+                              onsubmit="return confirm('Activate this course?');">
+
+                            {% csrf_token %}
+
+                            <button type="submit">
+                                Activate
+                            </button>
+
+                        </form>
+
+                    {% endif %}
+
+                </td>
+
             </tr>
 
             {% empty %}
 
             <tr>
-                <td colspan="6">No courses found.</td>
+                <td colspan="7">No courses found.</td>
             </tr>
 
             {% endfor %}

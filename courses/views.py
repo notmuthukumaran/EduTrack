@@ -5,6 +5,8 @@ from django.http import HttpResponseForbidden
 
 from .models import Course
 from .forms import CourseForm
+from django.shortcuts import get_object_or_404
+from django.views.decorators.http import require_POST
 
 
 # Add Course
@@ -57,3 +59,91 @@ def course_list(request):
             status='inactive'
         ).count(),
     })
+# View Course
+@login_required
+def course_detail(request, id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    course = get_object_or_404(Course, id=id)
+
+    return render(request, 'courses/course_detail.html', {
+        'course': course,
+    })
+
+
+# Edit Course
+@login_required
+def edit_course(request, id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    course = get_object_or_404(Course, id=id)
+
+    if request.method == 'POST':
+
+        form = CourseForm(request.POST, instance=course)
+
+        if form.is_valid():
+
+            form.save()
+
+            messages.success(
+                request,
+                'Course updated successfully'
+            )
+
+            return redirect('course_list')
+
+    else:
+
+        form = CourseForm(instance=course)
+
+    return render(request, 'courses/edit_course.html', {
+        'form': form,
+        'course': course,
+    })
+
+
+# Deactivate Course
+@login_required
+@require_POST
+def deactivate_course(request, id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    course = get_object_or_404(Course, id=id)
+
+    course.status = 'inactive'
+    course.save()
+
+    messages.success(
+        request,
+        'Course deactivated successfully'
+    )
+
+    return redirect('course_list')
+
+
+# Activate Course
+@login_required
+@require_POST
+def activate_course(request, id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    course = get_object_or_404(Course, id=id)
+
+    course.status = 'active'
+    course.save()
+
+    messages.success(
+        request,
+        'Course activated successfully'
+    )
+
+    return redirect('course_list')

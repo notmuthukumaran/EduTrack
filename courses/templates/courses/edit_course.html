@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Course | EduTrack</title>
+
+    <style>
+        .errorlist {
+            color: red;
+            font-weight: bold;
+        }
+
+        input[aria-invalid="true"],
+        select[aria-invalid="true"],
+        textarea[aria-invalid="true"] {
+            border: 2px solid red;
+        }
+    </style>
+
+</head>
+<body>
+
+    <h1>Edit Course</h1>
+
+    <a href="{% url 'course_list' %}">
+        Back to Courses
+    </a>
+
+    {% if form.errors %}
+
+        <div style="color: red; border: 1px solid red; padding: 15px;">
+
+            <strong>Please correct the following errors:</strong>
+
+            {{ form.errors }}
+
+        </div>
+
+    {% endif %}
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Update Course
+        </button>
+
+    </form>
+
+</body>
+</html>

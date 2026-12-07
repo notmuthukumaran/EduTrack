@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Course Details | EduTrack</title>
+</head>
+<body>
+
+    <h1>Course Details</h1>
+
+    <a href="{% url 'course_list' %}">
+        Back to Courses
+    </a>
+
+    <hr>
+
+    <p>Course Code: {{ course.course_code }}</p>
+
+    <p>Course Name: {{ course.course_name }}</p>
+
+    <p>Description: {{ course.description }}</p>
+
+    <p>Duration: {{ course.duration_months }} months</p>
+
+    <p>Course Fee: ₹{{ course.course_fee }}</p>
+
+    <p>Status: {{ course.get_status_display }}</p>
+
+    <p>Created At: {{ course.created_at }}</p>
+
+    <p>Last Updated: {{ course.updated_at }}</p>
+
+    <hr>
+
+    <a href="{% url 'edit_course' course.id %}">
+        Edit Course
+    </a>
+
+</body>
+</html>
