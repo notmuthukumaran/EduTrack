@@ -3,8 +3,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import HttpResponseForbidden
 
-from .models import Course
-from .forms import CourseForm
+from .models import Course, CourseTopic
+from .forms import CourseForm, CourseTopicForm
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 
@@ -147,3 +147,104 @@ def activate_course(request, id):
     )
 
     return redirect('course_list')
+# Course Topic List
+@login_required
+def topic_list(request, course_id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    course = get_object_or_404(Course, id=course_id)
+
+    topics = course.topics.all()
+
+    return render(request, 'courses/topic_list.html', {
+        'course': course,
+        'topics': topics,
+    })
+
+
+# Add Topic
+@login_required
+def add_topic(request, course_id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    course = get_object_or_404(Course, id=course_id)
+
+    if request.method == 'POST':
+
+        form = CourseTopicForm(
+            request.POST,
+            course=course
+        )
+
+        if form.is_valid():
+
+            topic = form.save(commit=False)
+            topic.course = course
+            topic.save()
+
+            messages.success(
+                request,
+                'Topic added successfully'
+            )
+
+            return redirect('topic_list', course_id=course.id)
+
+    else:
+
+        form = CourseTopicForm(
+            course=course,
+            initial={'order': course.topics.count() + 1}
+        )
+
+    return render(request, 'courses/add_topic.html', {
+        'form': form,
+        'course': course,
+    })
+
+
+# Edit Topic
+@login_required
+def edit_topic(request, id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    topic = get_object_or_404(CourseTopic, id=id)
+
+    course = topic.course
+
+    if request.method == 'POST':
+
+        form = CourseTopicForm(
+            request.POST,
+            instance=topic,
+            course=course
+        )
+
+        if form.is_valid():
+
+            form.save()
+
+            messages.success(
+                request,
+                'Topic updated successfully'
+            )
+
+            return redirect('topic_list', course_id=course.id)
+
+    else:
+
+        form = CourseTopicForm(
+            instance=topic,
+            course=course
+        )
+
+    return render(request, 'courses/edit_topic.html', {
+        'form': form,
+        'course': course,
+        'topic': topic,
+    })

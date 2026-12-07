@@ -71,6 +71,9 @@
                     <a href="{% url 'edit_course' course.id %}">
                         Edit
                     </a>
+                    <a href="{% url 'topic_list' course.id %}">
+                        Manage Syllabus
+                    </a>
 
                     {% if course.status == 'active' %}
 

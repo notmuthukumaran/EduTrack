@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Add Topic | EduTrack</title>
+
+    <style>
+        .errorlist {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+
+</head>
+<body>
+
+    <h1>Add Topic</h1>
+
+    <h2>{{ course.course_name }}</h2>
+
+    <a href="{% url 'topic_list' course.id %}">
+        Back to Syllabus
+    </a>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Add Topic
+        </button>
+
+    </form>
+
+</body>
+</html>

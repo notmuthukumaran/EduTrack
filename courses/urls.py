@@ -20,4 +20,13 @@ urlpatterns = [
     path('activate/<int:id>/', views.activate_course,
          name='activate_course'),
 
+    path('<int:course_id>/topics/', views.topic_list,
+         name='topic_list'),
+
+    path('<int:course_id>/topics/add/', views.add_topic,
+         name='add_topic'),
+
+    path('topics/edit/<int:id>/', views.edit_topic,
+         name='edit_topic'),
+
 ]
