@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Enroll Student | EduTrack</title>
+
+    <style>
+        .errorlist {
+            color: red;
+            font-weight: bold;
+        }
+
+        input[aria-invalid="true"],
+        select[aria-invalid="true"] {
+            border: 2px solid red;
+        }
+    </style>
+
+</head>
+<body>
+
+    <h1>Enroll Student</h1>
+
+    <h2>{{ course.course_name }}</h2>
+
+    <p>Standard Course Fee: ₹{{ course.course_fee }}</p>
+
+    <a href="{% url 'course_students' course.id %}">
+        Back to Students
+    </a>
+
+    <hr>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Enroll Student
+        </button>
+
+    </form>
+
+</body>
+</html>

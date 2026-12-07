@@ -45,5 +45,22 @@ path(
     views.remove_trainer,
     name='remove_trainer'
 ),
+path(
+    '<int:course_id>/students/',
+    views.course_students,
+    name='course_students'
+),
+
+path(
+    '<int:course_id>/students/enroll/',
+    views.enroll_student,
+    name='enroll_student'
+),
+
+path(
+    'enrollments/edit/<int:id>/',
+    views.edit_enrollment,
+    name='edit_enrollment'
+),
 
 ]

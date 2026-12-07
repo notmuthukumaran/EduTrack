@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import Course
+from .models import Enrollment
 from .models import Course, CourseTopic, CourseTrainer
 
 
@@ -75,3 +76,31 @@ class CourseTrainerAdmin(admin.ModelAdmin):
     )
 
     readonly_fields = ('assigned_at',)
+@admin.register(Enrollment)
+class EnrollmentAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'student',
+        'course',
+        'enrollment_date',
+        'agreed_fee',
+        'status',
+    )
+
+    search_fields = (
+        'student__student_id',
+        'student__user__first_name',
+        'student__user__last_name',
+        'course__course_name',
+    )
+
+    list_filter = (
+        'course',
+        'status',
+        'enrollment_date',
+    )
+
+    readonly_fields = (
+        'created_at',
+        'updated_at',
+    )

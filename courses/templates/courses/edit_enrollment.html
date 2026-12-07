@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Enrollment | EduTrack</title>
+
+    <style>
+        .errorlist {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+
+</head>
+<body>
+
+    <h1>Edit Enrollment</h1>
+
+    <p>Student: {{ enrollment.student.user.get_full_name }}</p>
+
+    <p>Student ID: {{ enrollment.student.student_id }}</p>
+
+    <p>Course: {{ enrollment.course.course_name }}</p>
+
+    <a href="{% url 'course_students' enrollment.course.id %}">
+        Back to Students
+    </a>
+
+    <hr>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Update Enrollment
+        </button>
+
+    </form>
+
+</body>
+</html>

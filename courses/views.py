@@ -9,6 +9,9 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 from .models import CourseTrainer
 from .forms import CourseTrainerForm
+from django.db import IntegrityError, transaction
+from .models import Enrollment
+from .forms import EnrollmentForm, EnrollmentUpdateForm
 
 
 # Add Course
@@ -350,3 +353,140 @@ def remove_trainer(request, id):
         'course_trainers',
         course_id=assignment.course_id
     )
+# Course Students
+@login_required
+def course_students(request, course_id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    course = get_object_or_404(Course, id=course_id)
+
+    enrollments = course.enrollments.select_related(
+        'student__user'
+    ).order_by('student__student_id')
+
+    return render(request, 'courses/course_students.html', {
+        'course': course,
+        'enrollments': enrollments,
+        'total_students': enrollments.count(),
+        'active_students': enrollments.filter(
+            status='active'
+        ).count(),
+        'completed_students': enrollments.filter(
+            status='completed'
+        ).count(),
+        'discontinued_students': enrollments.filter(
+            status='discontinued'
+        ).count(),
+    })
+
+
+# Enroll Student
+@login_required
+def enroll_student(request, course_id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    course = get_object_or_404(Course, id=course_id)
+
+    if course.status != 'active':
+
+        messages.error(
+            request,
+            'Cannot enroll students in an inactive course.'
+        )
+
+        return redirect(
+            'course_students',
+            course_id=course.id
+        )
+
+    if request.method == 'POST':
+
+        form = EnrollmentForm(
+            request.POST,
+            course=course
+        )
+
+        if form.is_valid():
+
+            try:
+
+                with transaction.atomic():
+
+                    enrollment = form.save(commit=False)
+                    enrollment.course = course
+                    enrollment.status = 'active'
+                    enrollment.save()
+
+            except IntegrityError:
+
+                form.add_error(
+                    None,
+                    'Enrollment could not be saved. Check for duplicate enrollment.'
+                )
+
+            else:
+
+                messages.success(
+                    request,
+                    'Student enrolled successfully'
+                )
+
+                return redirect(
+                    'course_students',
+                    course_id=course.id
+                )
+
+    else:
+
+        form = EnrollmentForm(course=course)
+
+    return render(request, 'courses/enroll_student.html', {
+        'form': form,
+        'course': course,
+    })
+
+
+# Edit Enrollment
+@login_required
+def edit_enrollment(request, id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    enrollment = get_object_or_404(Enrollment, id=id)
+
+    if request.method == 'POST':
+
+        form = EnrollmentUpdateForm(
+            request.POST,
+            instance=enrollment
+        )
+
+        if form.is_valid():
+
+            form.save()
+
+            messages.success(
+                request,
+                'Enrollment updated successfully'
+            )
+
+            return redirect(
+                'course_students',
+                course_id=enrollment.course_id
+            )
+
+    else:
+
+        form = EnrollmentUpdateForm(
+            instance=enrollment
+        )
+
+    return render(request, 'courses/edit_enrollment.html', {
+        'form': form,
+        'enrollment': enrollment,
+    })

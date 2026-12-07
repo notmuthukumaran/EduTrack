@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Course Students | EduTrack</title>
+</head>
+<body>
+
+    <h1>{{ course.course_name }} - Students</h1>
+
+    <a href="{% url 'course_list' %}">
+        Back to Courses
+    </a>
+
+    {% if course.status == 'active' %}
+
+        <a href="{% url 'enroll_student' course.id %}">
+            Enroll Student
+        </a>
+
+    {% endif %}
+
+    <hr>
+
+    <p>Total Students: {{ total_students }}</p>
+
+    <p>Active Students: {{ active_students }}</p>
+
+    <p>Completed Students: {{ completed_students }}</p>
+
+    <p>Discontinued Students: {{ discontinued_students }}</p>
+
+    <hr>
+
+    {% for message in messages %}
+        <p style="color: {% if message.tags == 'error' %}red{% else %}green{% endif %};">
+            {{ message }}
+        </p>
+    {% endfor %}
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+                <th>Student ID</th>
+                <th>Student Name</th>
+                <th>Email</th>
+                <th>Enrollment Date</th>
+                <th>Agreed Fee</th>
+                <th>Enrollment Status</th>
+                <th>Actions</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for enrollment in enrollments %}
+
+            <tr>
+
+                <td>{{ enrollment.student.student_id }}</td>
+
+                <td>{{ enrollment.student.user.get_full_name }}</td>
+
+                <td>{{ enrollment.student.user.email }}</td>
+
+                <td>{{ enrollment.enrollment_date }}</td>
+
+                <td>₹{{ enrollment.agreed_fee }}</td>
+
+                <td>{{ enrollment.get_status_display }}</td>
+
+                <td>
+
+                    <a href="{% url 'student_detail' enrollment.student.id %}">
+                        View Student
+                    </a>
+
+                    <a href="{% url 'edit_enrollment' enrollment.id %}">
+                        Edit Enrollment
+                    </a>
+
+                </td>
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="7">No students enrolled yet.</td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</body>
+</html>

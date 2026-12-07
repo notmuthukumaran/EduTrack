@@ -2,6 +2,9 @@ from django import forms
 from .models import Course,CourseTopic
 from trainers.models import Trainer
 from .models import CourseTrainer
+from django.utils import timezone
+from students.models import Student
+from .models import Enrollment
 
 
 class CourseForm(forms.ModelForm):
@@ -131,3 +134,122 @@ class CourseTrainerForm(forms.ModelForm):
             )
 
         return trainer
+class EnrollmentForm(forms.ModelForm):
+
+    class Meta:
+
+        model = Enrollment
+
+        fields = [
+            'student',
+            'enrollment_date',
+            'agreed_fee',
+        ]
+
+        widgets = {
+            'enrollment_date': forms.DateInput(
+                attrs={'type': 'date'},
+                format='%Y-%m-%d'
+            ),
+        }
+
+    def __init__(self, *args, course, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.course = course
+
+        self.fields['student'].queryset = (
+            Student.objects.filter(
+                status='active',
+                user__is_active=True
+            ).select_related('user').order_by('student_id')
+        )
+
+        self.fields['enrollment_date'].initial = (
+            timezone.localdate()
+        )
+
+        self.fields['agreed_fee'].initial = course.course_fee
+
+    def clean_student(self):
+
+        student = self.cleaned_data['student']
+
+        if Enrollment.objects.filter(
+            student=student,
+            course=self.course
+        ).exists():
+
+            raise forms.ValidationError(
+                'This student is already enrolled in this course.'
+            )
+
+        return student
+
+    def clean_agreed_fee(self):
+
+        fee = self.cleaned_data['agreed_fee']
+
+        if fee < 0:
+
+            raise forms.ValidationError(
+                'Course fee cannot be negative.'
+            )
+
+        return fee
+
+
+class EnrollmentUpdateForm(forms.ModelForm):
+
+    class Meta:
+
+        model = Enrollment
+
+        fields = [
+            'enrollment_date',
+            'agreed_fee',
+            'status',
+        ]
+
+        widgets = {
+            'enrollment_date': forms.DateInput(
+                attrs={'type': 'date'},
+                format='%Y-%m-%d'
+            ),
+        }
+
+    def clean_agreed_fee(self):
+
+        fee = self.cleaned_data['agreed_fee']
+
+        if fee < 0:
+
+            raise forms.ValidationError(
+                'Course fee cannot be negative.'
+            )
+
+        return fee
+
+    def clean_status(self):
+
+        status = self.cleaned_data['status']
+
+        if status == 'active':
+
+            if self.instance.course.status != 'active':
+
+                raise forms.ValidationError(
+                    'This course is inactive.'
+                )
+
+            if (
+                self.instance.student.status != 'active'
+                or not self.instance.student.user.is_active
+            ):
+
+                raise forms.ValidationError(
+                    'This student is inactive.'
+                )
+
+        return status
