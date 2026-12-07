@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Courses | EduTrack</title>
+</head>
+<body>
+
+    <h1>My Courses</h1>
+
+    <a href="{% url 'student_dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    <hr>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+            <tr>
+                <th>Course Code</th>
+                <th>Course Name</th>
+                <th>Duration</th>
+                <th>Enrollment Date</th>
+                <th>Agreed Fee</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for enrollment in enrollments %}
+
+            <tr>
+
+                <td>{{ enrollment.course.course_code }}</td>
+
+                <td>{{ enrollment.course.course_name }}</td>
+
+                <td>{{ enrollment.course.duration_months }} months</td>
+
+                <td>{{ enrollment.enrollment_date }}</td>
+
+                <td>₹{{ enrollment.agreed_fee }}</td>
+
+                <td>{{ enrollment.get_status_display }}</td>
+
+                <td>
+
+                    {% if enrollment.status != 'discontinued' %}
+
+                        <a href="{% url 'student_course_syllabus' enrollment.course.id %}">
+                            View Syllabus
+                        </a>
+
+                    {% else %}
+
+                        Not Available
+
+                    {% endif %}
+
+                </td>
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="7">No courses enrolled yet.</td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</body>
+</html>

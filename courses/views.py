@@ -490,3 +490,117 @@ def edit_enrollment(request, id):
         'form': form,
         'enrollment': enrollment,
     })
+# Student My Courses
+@login_required
+def student_courses(request):
+
+    if request.user.role != 'student':
+        return HttpResponseForbidden()
+
+    enrollments = Enrollment.objects.filter(
+        student__user=request.user
+    ).select_related('course').order_by('course__course_name')
+
+    return render(request, 'courses/student_courses.html', {
+        'enrollments': enrollments,
+    })
+
+
+# Student Course Syllabus
+@login_required
+def student_course_syllabus(request, course_id):
+
+    if request.user.role != 'student':
+        return HttpResponseForbidden()
+
+    enrollment = get_object_or_404(
+        Enrollment,
+        student__user=request.user,
+        course_id=course_id,
+        status__in=['active', 'completed']
+    )
+
+    course = enrollment.course
+    topics = course.topics.all()
+
+    return render(request, 'courses/student_course_syllabus.html', {
+        'course': course,
+        'topics': topics,
+    })
+
+
+# Trainer Assigned Courses
+@login_required
+def trainer_courses(request):
+
+    if request.user.role != 'trainer':
+        return HttpResponseForbidden()
+
+    assignments = CourseTrainer.objects.filter(
+        trainer__user=request.user,
+        trainer__status='active',
+        is_active=True,
+        course__status='active'
+    ).select_related('course').order_by('course__course_name')
+
+    return render(request, 'courses/trainer_courses.html', {
+        'assignments': assignments,
+    })
+
+
+# Trainer Course Syllabus
+@login_required
+def trainer_course_syllabus(request, course_id):
+
+    if request.user.role != 'trainer':
+        return HttpResponseForbidden()
+
+    assignment = get_object_or_404(
+        CourseTrainer,
+        trainer__user=request.user,
+        trainer__status='active',
+        course_id=course_id,
+        course__status='active',
+        is_active=True
+    )
+
+    course = assignment.course
+    topics = course.topics.all()
+
+    return render(request, 'courses/trainer_course_syllabus.html', {
+        'course': course,
+        'topics': topics,
+    })
+
+
+# Trainer Course Students
+@login_required
+def trainer_course_students(request, course_id):
+
+    if request.user.role != 'trainer':
+        return HttpResponseForbidden()
+
+    assignment = get_object_or_404(
+        CourseTrainer,
+        trainer__user=request.user,
+        trainer__status='active',
+        course_id=course_id,
+        course__status='active',
+        is_active=True
+    )
+
+    course = assignment.course
+
+    enrollments = course.enrollments.filter(
+        status='active',
+        student__status='active',
+        student__user__is_active=True
+    ).select_related(
+        'student__user'
+    ).order_by('student__student_id')
+
+    return render(request, 'courses/trainer_course_students.html', {
+        'course': course,
+        'enrollments': enrollments,
+        'total_students': enrollments.count(),
+    })

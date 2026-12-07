@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Course Syllabus | EduTrack</title>
+</head>
+<body>
+
+    <h1>{{ course.course_name }} - Syllabus</h1>
+
+    <a href="{% url 'student_courses' %}">
+        Back to My Courses
+    </a>
+
+    <hr>
+
+    <p>{{ course.description }}</p>
+
+    <p>Duration: {{ course.duration_months }} months</p>
+
+    <p>Total Topics: {{ topics.count }}</p>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+            <tr>
+                <th>Order</th>
+                <th>Topic Name</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for topic in topics %}
+
+            <tr>
+                <td>{{ topic.order }}</td>
+                <td>{{ topic.topic_name }}</td>
+                <td>{{ topic.description }}</td>
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="3">No topics available.</td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</body>
+</html>

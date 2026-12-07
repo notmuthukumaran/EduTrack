@@ -62,5 +62,34 @@ path(
     views.edit_enrollment,
     name='edit_enrollment'
 ),
+path(
+    'student/my-courses/',
+    views.student_courses,
+    name='student_courses'
+),
+
+path(
+    'student/<int:course_id>/syllabus/',
+    views.student_course_syllabus,
+    name='student_course_syllabus'
+),
+
+path(
+    'trainer/my-courses/',
+    views.trainer_courses,
+    name='trainer_courses'
+),
+
+path(
+    'trainer/<int:course_id>/syllabus/',
+    views.trainer_course_syllabus,
+    name='trainer_course_syllabus'
+),
+
+path(
+    'trainer/<int:course_id>/students/',
+    views.trainer_course_students,
+    name='trainer_course_students'
+),
 
 ]
