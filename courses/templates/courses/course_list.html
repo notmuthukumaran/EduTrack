@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Courses | EduTrack</title>
+</head>
+<body>
+
+    <h1>Course Management</h1>
+
+    <a href="{% url 'admin_dashboard' %}">
+        Dashboard
+    </a>
+
+    <a href="{% url 'add_course' %}">
+        Add Course
+    </a>
+
+    <hr>
+
+    <p>Total Courses: {{ total_courses }}</p>
+    <p>Active Courses: {{ active_courses }}</p>
+    <p>Inactive Courses: {{ inactive_courses }}</p>
+
+    <hr>
+
+    {% for message in messages %}
+        <p style="color: green;">{{ message }}</p>
+    {% endfor %}
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+                <th>Course Code</th>
+                <th>Course Name</th>
+                <th>Description</th>
+                <th>Duration</th>
+                <th>Course Fee</th>
+                <th>Status</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for course in courses %}
+
+            <tr>
+
+                <td>{{ course.course_code }}</td>
+
+                <td>{{ course.course_name }}</td>
+
+                <td>{{ course.description }}</td>
+
+                <td>{{ course.duration_months }} months</td>
+
+                <td>₹{{ course.course_fee }}</td>
+
+                <td>{{ course.get_status_display }}</td>
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="6">No courses found.</td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</body>
+</html>

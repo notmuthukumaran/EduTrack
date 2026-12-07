@@ -35,7 +35,17 @@
 <a href="{% url 'add_trainer' %}">
     Add Trainer
 </a>
+<hr>
 
+<h3>Course Management</h3>
+
+<a href="{% url 'course_list' %}">
+    Manage Courses
+</a>
+
+<a href="{% url 'add_course' %}">
+    Add Course
+</a>
     <hr>
 
     <form method="POST" action="{% url 'logout' %}">
