@@ -1,6 +1,6 @@
 from django.contrib import admin
 from .models import Course
-from .models import Course, CourseTopic
+from .models import Course, CourseTopic, CourseTrainer
 
 
 @admin.register(Course)
@@ -52,3 +52,26 @@ class CourseTopicAdmin(admin.ModelAdmin):
         'created_at',
         'updated_at',
     )
+@admin.register(CourseTrainer)
+class CourseTrainerAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'course',
+        'trainer',
+        'assigned_at',
+        'is_active',
+    )
+
+    search_fields = (
+        'course__course_name',
+        'trainer__trainer_id',
+        'trainer__user__first_name',
+        'trainer__user__last_name',
+    )
+
+    list_filter = (
+        'course',
+        'is_active',
+    )
+
+    readonly_fields = ('assigned_at',)

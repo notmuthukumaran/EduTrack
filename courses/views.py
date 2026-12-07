@@ -7,6 +7,8 @@ from .models import Course, CourseTopic
 from .forms import CourseForm, CourseTopicForm
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
+from .models import CourseTrainer
+from .forms import CourseTrainerForm
 
 
 # Add Course
@@ -248,3 +250,103 @@ def edit_topic(request, id):
         'course': course,
         'topic': topic,
     })
+# Assigned Trainers
+@login_required
+def course_trainers(request, course_id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    course = get_object_or_404(Course, id=course_id)
+
+    assignments = course.trainer_assignments.select_related(
+        'trainer__user'
+    ).order_by('trainer__trainer_id')
+
+    return render(request, 'courses/course_trainers.html', {
+        'course': course,
+        'assignments': assignments,
+    })
+
+
+# Assign Trainer
+@login_required
+def assign_trainer(request, course_id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    course = get_object_or_404(Course, id=course_id)
+
+    if course.status != 'active':
+
+        messages.error(
+            request,
+            'Cannot assign trainers to an inactive course.'
+        )
+
+        return redirect('course_trainers', course_id=course.id)
+
+    if request.method == 'POST':
+
+        form = CourseTrainerForm(
+            request.POST,
+            course=course
+        )
+
+        if form.is_valid():
+
+            trainer = form.cleaned_data['trainer']
+
+            assignment, created = CourseTrainer.objects.get_or_create(
+                course=course,
+                trainer=trainer
+            )
+
+            if not created:
+
+                assignment.is_active = True
+                assignment.save(update_fields=['is_active'])
+
+            messages.success(
+                request,
+                'Trainer assigned successfully'
+            )
+
+            return redirect('course_trainers', course_id=course.id)
+
+    else:
+
+        form = CourseTrainerForm(course=course)
+
+    return render(request, 'courses/assign_trainer.html', {
+        'form': form,
+        'course': course,
+    })
+
+
+# Remove Trainer Assignment
+@login_required
+@require_POST
+def remove_trainer(request, id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    assignment = get_object_or_404(
+        CourseTrainer,
+        id=id
+    )
+
+    assignment.is_active = False
+    assignment.save(update_fields=['is_active'])
+
+    messages.success(
+        request,
+        'Trainer assignment removed successfully'
+    )
+
+    return redirect(
+        'course_trainers',
+        course_id=assignment.course_id
+    )

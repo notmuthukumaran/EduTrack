@@ -28,5 +28,22 @@ urlpatterns = [
 
     path('topics/edit/<int:id>/', views.edit_topic,
          name='edit_topic'),
+    path(
+    '<int:course_id>/trainers/',
+    views.course_trainers,
+    name='course_trainers'
+),
+
+path(
+    '<int:course_id>/trainers/assign/',
+    views.assign_trainer,
+    name='assign_trainer'
+),
+
+path(
+    'trainers/remove/<int:id>/',
+    views.remove_trainer,
+    name='remove_trainer'
+),
 
 ]

@@ -1,4 +1,5 @@
 from django.db import models
+from trainers.models import Trainer
 
 
 class Course(models.Model):
@@ -85,3 +86,36 @@ class CourseTopic(models.Model):
 
     def __str__(self):
         return f"{self.course.course_name} - {self.topic_name}"
+class CourseTrainer(models.Model):
+
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.PROTECT,
+        related_name='trainer_assignments'
+    )
+
+    trainer = models.ForeignKey(
+        Trainer,
+        on_delete=models.PROTECT,
+        related_name='course_assignments'
+    )
+
+    assigned_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    is_active = models.BooleanField(
+        default=True
+    )
+
+    class Meta:
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=['course', 'trainer'],
+                name='unique_course_trainer'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.course.course_name} - {self.trainer}"

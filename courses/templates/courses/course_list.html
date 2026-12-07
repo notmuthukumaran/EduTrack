@@ -74,6 +74,9 @@
                     <a href="{% url 'topic_list' course.id %}">
                         Manage Syllabus
                     </a>
+                    <a href="{% url 'course_trainers' course.id %}">
+                        Manage Trainers
+                    </a>
 
                     {% if course.status == 'active' %}
 

@@ -1,5 +1,7 @@
 from django import forms
 from .models import Course,CourseTopic
+from trainers.models import Trainer
+from .models import CourseTrainer
 
 
 class CourseForm(forms.ModelForm):
@@ -93,3 +95,39 @@ class CourseTopicForm(forms.ModelForm):
             )
 
         return order
+class CourseTrainerForm(forms.ModelForm):
+
+    class Meta:
+
+        model = CourseTrainer
+
+        fields = ['trainer']
+
+    def __init__(self, *args, course, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.course = course
+
+        self.fields['trainer'].queryset = (
+            Trainer.objects.filter(
+                status='active',
+                user__is_active=True
+            ).select_related('user').order_by('trainer_id')
+        )
+
+    def clean_trainer(self):
+
+        trainer = self.cleaned_data['trainer']
+
+        if CourseTrainer.objects.filter(
+            course=self.course,
+            trainer=trainer,
+            is_active=True
+        ).exists():
+
+            raise forms.ValidationError(
+                'This trainer is already assigned to this course.'
+            )
+
+        return trainer

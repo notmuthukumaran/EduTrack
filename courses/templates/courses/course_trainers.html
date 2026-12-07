@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Course Trainers | EduTrack</title>
+</head>
+<body>
+
+    <h1>{{ course.course_name }} - Trainers</h1>
+
+    <a href="{% url 'course_list' %}">
+        Back to Courses
+    </a>
+
+    {% if course.status == 'active' %}
+
+        <a href="{% url 'assign_trainer' course.id %}">
+            Assign Trainer
+        </a>
+
+    {% endif %}
+
+    <hr>
+
+    {% for message in messages %}
+        <p style="color: {% if message.tags == 'error' %}red{% else %}green{% endif %};">
+            {{ message }}
+        </p>
+    {% endfor %}
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+                <th>Trainer ID</th>
+                <th>Name</th>
+                <th>Specialization</th>
+                <th>Assigned Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for assignment in assignments %}
+
+            <tr>
+
+                <td>{{ assignment.trainer.trainer_id }}</td>
+
+                <td>{{ assignment.trainer.user.get_full_name }}</td>
+
+                <td>{{ assignment.trainer.specialization }}</td>
+
+                <td>{{ assignment.assigned_at|date:"d M Y" }}</td>
+
+                <td>
+
+                    {% if not assignment.is_active %}
+                        Removed
+                    {% elif assignment.trainer.status != 'active' or not assignment.trainer.user.is_active %}
+                        Trainer Inactive
+                    {% elif course.status != 'active' %}
+                        Course Inactive
+                    {% else %}
+                        Assigned
+                    {% endif %}
+
+                </td>
+
+                <td>
+
+                    {% if assignment.is_active %}
+
+                        <form method="POST"
+                              action="{% url 'remove_trainer' assignment.id %}"
+                              onsubmit="return confirm('Remove this trainer assignment?');">
+
+                            {% csrf_token %}
+
+                            <button type="submit">
+                                Remove
+                            </button>
+
+                        </form>
+
+                    {% else %}
+
+                        {% if course.status == 'active' %}
+                            <a href="{% url 'assign_trainer' course.id %}">
+                                Reassign
+                            </a>
+                        {% endif %}
+
+                    {% endif %}
+
+                </td>
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="6">No trainers assigned yet.</td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</body>
+</html>

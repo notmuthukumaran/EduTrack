@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Assign Trainer | EduTrack</title>
+
+    <style>
+        .errorlist {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+
+</head>
+<body>
+
+    <h1>Assign Trainer</h1>
+
+    <h2>{{ course.course_name }}</h2>
+
+    <a href="{% url 'course_trainers' course.id %}">
+        Back to Assigned Trainers
+    </a>
+
+    <hr>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Assign Trainer
+        </button>
+
+    </form>
+
+</body>
+</html>
