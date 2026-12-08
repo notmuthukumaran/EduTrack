@@ -47,6 +47,13 @@
     Add Course
 </a>
     <hr>
+    <hr>
+
+<h3>Attendance Management</h3>
+
+<a href="{% url 'attendance_qr' %}">
+    Generate Attendance QR Code
+</a>
 
     <form method="POST" action="{% url 'logout' %}">
         {% csrf_token %}

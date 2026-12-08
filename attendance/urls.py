@@ -16,4 +16,16 @@ urlpatterns = [
         name='verify_student_location'
     ),
 
+    path(
+        'qr/',
+        views.attendance_qr,
+        name='attendance_qr'
+    ),
+
+    path(
+        'qr/generate/',
+        views.get_attendance_qr,
+        name='get_attendance_qr'
+    ),
+
 ]

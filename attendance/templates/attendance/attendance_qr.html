@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Attendance QR Code | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+
+        #qrImage {
+            width: 300px;
+            max-width: 90%;
+            height: auto;
+        }
+
+        #timer {
+            font-size: 24px;
+            font-weight: bold;
+            color: green;
+        }
+
+        #status {
+            color: red;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>EduTrack Attendance QR Code</h1>
+
+    <a href="{% url 'admin_dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    <hr>
+
+    <h2>Scan QR Code to Mark Attendance</h2>
+
+    <img id="qrImage"
+         alt="Attendance QR Code"
+         hidden>
+
+    <p id="timer"></p>
+
+    <p id="status"></p>
+
+    <p>QR code automatically refreshes every 30 seconds.</p>
+
+    <script>
+
+        const qrImage = document.getElementById("qrImage");
+
+        const timer = document.getElementById("timer");
+
+        const statusText = document.getElementById("status");
+
+        let countdown;
+
+
+        async function loadQRCode() {
+
+            clearInterval(countdown);
+
+            qrImage.hidden = true;
+
+            timer.textContent = "";
+
+            statusText.textContent = "Generating QR code...";
+
+            const requestStarted = performance.now();
+
+            try {
+
+                const response = await fetch(
+                    "{% url 'get_attendance_qr' %}",
+                    {
+                        cache: "no-store"
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+
+                    statusText.textContent =
+                        data.message || "Unable to generate QR code.";
+
+                    return;
+
+                }
+
+                const expiresAt = requestStarted +
+                    data.remaining_seconds * 1000;
+
+                qrImage.src =
+                    "data:image/png;base64," + data.image;
+
+                qrImage.hidden = false;
+
+                statusText.textContent = "";
+
+
+                function updateTimer() {
+
+                    const remaining = Math.max(
+                        0,
+                        Math.ceil(
+                            (expiresAt - performance.now()) / 1000
+                        )
+                    );
+
+                    timer.textContent =
+                        "Expires in: " + remaining + " seconds";
+
+                    if (remaining <= 0) {
+
+                        clearInterval(countdown);
+
+                        qrImage.hidden = true;
+
+                        setTimeout(loadQRCode, 500);
+
+                    }
+
+                }
+
+                countdown = setInterval(updateTimer, 250);
+
+                updateTimer();
+
+            } catch (error) {
+
+                qrImage.hidden = true;
+
+                statusText.textContent =
+                    "Unable to generate QR code. Retrying...";
+
+                setTimeout(loadQRCode, 3000);
+
+            }
+
+        }
+
+        loadQRCode();
+
+    </script>
+
+</body>
+</html>
