@@ -6,25 +6,32 @@ from django.utils import timezone
 from students.models import Student
 from .models import Enrollment
 
-
 class CourseForm(forms.ModelForm):
 
     class Meta:
+
         model = Course
 
         fields = [
             'course_code',
             'course_name',
             'description',
+            'poster',
             'duration_months',
             'course_fee',
             'status',
         ]
 
         widgets = {
+
             'description': forms.Textarea(
                 attrs={'rows': 4}
             ),
+
+            'poster': forms.ClearableFileInput(
+                attrs={'accept': 'image/jpeg,image/png,image/webp'}
+            ),
+
         }
 
     def clean_duration_months(self):
@@ -32,6 +39,7 @@ class CourseForm(forms.ModelForm):
         duration = self.cleaned_data['duration_months']
 
         if duration <= 0:
+
             raise forms.ValidationError(
                 'Course duration must be at least 1 month.'
             )
@@ -43,11 +51,35 @@ class CourseForm(forms.ModelForm):
         fee = self.cleaned_data['course_fee']
 
         if fee < 0:
+
             raise forms.ValidationError(
                 'Course fee cannot be negative.'
             )
 
         return fee
+
+    def clean_poster(self):
+
+        poster = self.cleaned_data.get('poster')
+
+        if poster and hasattr(poster, 'content_type'):
+
+            if poster.size > 5 * 1024 * 1024:
+
+                raise forms.ValidationError(
+                    'Image size must not exceed 5 MB.'
+                )
+
+            if poster.image.format not in ['JPEG', 'PNG', 'WEBP']:
+
+                raise forms.ValidationError(
+                    'Only JPG, PNG and WEBP images are allowed.'
+                )
+
+        return poster
+
+
+
 class CourseTopicForm(forms.ModelForm):
 
     class Meta:

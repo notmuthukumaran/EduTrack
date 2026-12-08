@@ -8,13 +8,9 @@
 
     <h1>Course Management</h1>
 
-    <a href="{% url 'admin_dashboard' %}">
-        Dashboard
-    </a>
+    <a href="{% url 'admin_dashboard' %}">Dashboard</a>
 
-    <a href="{% url 'add_course' %}">
-        Add Course
-    </a>
+    <a href="{% url 'add_course' %}">Add Course</a>
 
     <hr>
 
@@ -31,8 +27,8 @@
     <table border="1" cellpadding="10">
 
         <thead>
-
             <tr>
+                <th>Poster</th>
                 <th>Course Code</th>
                 <th>Course Name</th>
                 <th>Description</th>
@@ -41,7 +37,6 @@
                 <th>Status</th>
                 <th>Actions</th>
             </tr>
-
         </thead>
 
         <tbody>
@@ -49,6 +44,22 @@
             {% for course in courses %}
 
             <tr>
+
+                <td>
+                    {% if course.poster %}
+
+                        <img src="{{ course.poster.url }}"
+                             alt="{{ course.course_name }}"
+                             width="120"
+                             height="80"
+                             style="object-fit: cover; border-radius: 5px;">
+
+                    {% else %}
+
+                        No Poster
+
+                    {% endif %}
+                </td>
 
                 <td>{{ course.course_code }}</td>
 
@@ -71,12 +82,15 @@
                     <a href="{% url 'edit_course' course.id %}">
                         Edit
                     </a>
+
                     <a href="{% url 'topic_list' course.id %}">
                         Manage Syllabus
                     </a>
+
                     <a href="{% url 'course_trainers' course.id %}">
                         Manage Trainers
                     </a>
+
                     <a href="{% url 'course_students' course.id %}">
                         Manage Students
                     </a>
@@ -120,7 +134,7 @@
             {% empty %}
 
             <tr>
-                <td colspan="7">No courses found.</td>
+                <td colspan="8">No courses found.</td>
             </tr>
 
             {% endfor %}

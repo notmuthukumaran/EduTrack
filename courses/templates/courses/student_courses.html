@@ -27,6 +27,24 @@
                 <th>Actions</th>
             </tr>
         </thead>
+        <th>Poster</th>
+        <td>
+
+    {% if enrollment.course.poster %}
+
+        <img src="{{ enrollment.course.poster.url }}"
+             alt="{{ enrollment.course.course_name }}"
+             width="120"
+             height="80"
+             style="object-fit: cover;">
+
+    {% else %}
+
+        No Poster
+
+    {% endif %}
+
+</td>
 
         <tbody>
 
@@ -67,7 +85,7 @@
             {% empty %}
 
             <tr>
-                <td colspan="7">No courses enrolled yet.</td>
+                <td colspan="8">No courses enrolled yet.</td>
             </tr>
 
             {% endfor %}

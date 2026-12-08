@@ -25,6 +25,24 @@
                 <th>Actions</th>
             </tr>
         </thead>
+        <th>Poster</th>
+        <td>
+
+    {% if assignment.course.poster %}
+
+        <img src="{{ assignment.course.poster.url }}"
+             alt="{{ assignment.course.course_name }}"
+             width="120"
+             height="80"
+             style="object-fit: cover;">
+
+    {% else %}
+
+        No Poster
+
+    {% endif %}
+
+</td>
 
         <tbody>
 
@@ -57,7 +75,7 @@
             {% empty %}
 
             <tr>
-                <td colspan="5">No courses assigned yet.</td>
+                <td colspan="6">No courses assigned yet.</td>
             </tr>
 
             {% endfor %}

@@ -22,6 +22,11 @@ class Course(models.Model):
     description = models.TextField(
         blank=True
     )
+    poster = models.ImageField(
+    upload_to='course_posters/',
+    blank=True,
+    null=True
+)
 
     duration_months = models.PositiveIntegerField()
 

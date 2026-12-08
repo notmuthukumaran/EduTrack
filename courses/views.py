@@ -23,7 +23,10 @@ def add_course(request):
 
     if request.method == 'POST':
 
-        form = CourseForm(request.POST)
+        form = CourseForm(
+            request.POST,
+            request.FILES
+        )
 
         if form.is_valid():
 
@@ -89,7 +92,11 @@ def edit_course(request, id):
 
     if request.method == 'POST':
 
-        form = CourseForm(request.POST, instance=course)
+        form = CourseForm(
+            request.POST,
+            request.FILES,
+            instance=course
+        )
 
         if form.is_valid():
 
@@ -110,7 +117,6 @@ def edit_course(request, id):
         'form': form,
         'course': course,
     })
-
 
 # Deactivate Course
 @login_required

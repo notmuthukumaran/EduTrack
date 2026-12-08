@@ -4,6 +4,18 @@
     <meta charset="UTF-8">
     <title>Course Details | EduTrack</title>
 </head>
+    {% if course.poster %}
+
+    <img src="{{ course.poster.url }}"
+         alt="{{ course.course_name }}"
+         width="350"
+         style="max-width: 100%; border-radius: 8px;">
+
+{% else %}
+
+    <p>No poster uploaded.</p>
+
+{% endif %}
 <body>
 
     <h1>Course Details</h1>

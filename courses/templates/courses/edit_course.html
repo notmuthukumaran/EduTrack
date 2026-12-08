@@ -38,7 +38,17 @@
 
     {% endif %}
 
-    <form method="POST">
+    {% if course.poster %}
+
+    <h3>Current Course Poster</h3>
+
+    <img src="{{ course.poster.url }}"
+         alt="{{ course.course_name }}"
+         width="250">
+
+{% endif %}
+
+    <form method="POST" enctype="multipart/form-data">
 
         {% csrf_token %}
 
