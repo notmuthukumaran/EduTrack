@@ -1,0 +1,137 @@
+from django.db import models
+from django.utils import timezone
+from students.models import Student
+
+
+class Attendance(models.Model):
+
+    STATUS_CHOICES = (
+        ('present', 'Present'),
+        ('absent', 'Absent'),
+        ('leave', 'Leave'),
+    )
+
+    student = models.ForeignKey(
+        Student,
+        on_delete=models.PROTECT,
+        related_name='attendance_records'
+    )
+
+    date = models.DateField(
+        default=timezone.localdate
+    )
+
+    check_in = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    check_out = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    check_in_latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True
+    )
+
+    check_in_longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True
+    )
+
+    check_out_latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True
+    )
+
+    check_out_longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True
+    )
+
+    lunch_out = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    lunch_in = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    morning_session = models.BooleanField(
+        default=False
+    )
+
+    afternoon_session = models.BooleanField(
+        default=False
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default='present'
+    )
+
+    remarks = models.TextField(
+        blank=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+
+        ordering = ['-date', 'student__student_id']
+
+        constraints = [
+
+            models.UniqueConstraint(
+                fields=['student', 'date'],
+                name='unique_daily_student_attendance'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    models.Q(check_out__isnull=True)
+                    |
+                    (
+                        models.Q(check_in__isnull=False)
+                        & models.Q(check_out__gte=models.F('check_in'))
+                    )
+                ),
+                name='valid_attendance_checkout'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    models.Q(lunch_in__isnull=True)
+                    |
+                    (
+                        models.Q(lunch_out__isnull=False)
+                        & models.Q(lunch_in__gte=models.F('lunch_out'))
+                    )
+                ),
+                name='valid_attendance_lunch_return'
+            ),
+
+        ]
+
+    def __str__(self):
+
+        return f"{self.student.student_id} - {self.date}"
