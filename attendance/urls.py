@@ -37,5 +37,16 @@ urlpatterns = [
     views.attendance_check_out,
     name='attendance_check_out'
     ),
+    path(
+    'lunch-out/',
+    views.lunch_out,
+    name='lunch_out'
+    ),
+
+    path(
+    'lunch-return/',
+    views.lunch_return,
+    name='lunch_return'
+    ),
 
 ]

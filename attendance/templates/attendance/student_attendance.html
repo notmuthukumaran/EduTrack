@@ -70,12 +70,73 @@
         </p>
 
         {% if attendance.check_out %}
+        <hr>
+
+<h2>Lunch Break</h2>
+
+<p>Lunch Time: 01:00 PM - 02:00 PM</p>
+
+<p>
+    Lunch Out:
+    {{ attendance.lunch_out|date:"h:i:s A"|default:"Not recorded" }}
+</p>
+
+<p>
+    Lunch Return:
+    {{ attendance.lunch_in|date:"h:i:s A"|default:"Not recorded" }}
+</p>
+
+{% if attendance.check_in and not attendance.check_out and attendance.status == 'present' %}
+
+    {% if not attendance.lunch_out %}
+
+        <button type="button"
+                class="lunch-button"
+                onclick="markLunchOut()">
+
+            Lunch Out
+
+        </button>
+
+    {% elif not attendance.lunch_in %}
+
+        <p style="color: orange;">
+            Currently on lunch break.
+        </p>
+
+        <button type="button"
+                class="lunch-button"
+                onclick="markLunchReturn()">
+
+            Lunch Return
+
+        </button>
+
+    {% else %}
+
+        <p style="color: green;">
+            Lunch break completed.
+        </p>
+
+    {% endif %}
+
+{% endif %}
+
+<p id="lunchStatus" role="status"></p>
+
+<hr>
 
             <p style="color: green;">
                 Daily attendance completed.
             </p>
 
-        {% elif attendance.check_in and attendance.status == 'present' %}
+        {% elif attendance.lunch_out and not attendance.lunch_in %}
+
+    <p style="color: orange;">
+        Please mark lunch return before check-out.
+    </p>
+
+{% elif attendance.check_in and attendance.status == 'present' %}
 
             <h2>Mark Check-out</h2>
 
@@ -376,6 +437,176 @@
             processing = false;
 
         }
+        function disableLunchButtons(disabled) {
+
+    document.querySelectorAll(".lunch-button").forEach(
+        function(button) {
+
+            button.disabled = disabled;
+
+        }
+    );
+
+}
+
+
+function markLunchOut() {
+
+    if (!confirm("Do you want to mark lunch out?")) {
+
+        return;
+
+    }
+
+    submitLunch(
+        "{% url 'lunch_out' %}",
+        new FormData()
+    );
+
+}
+
+
+function markLunchReturn() {
+
+    const lunchStatus = document.getElementById(
+        "lunchStatus"
+    );
+
+    if (!navigator.geolocation) {
+
+        lunchStatus.style.color = "red";
+
+        lunchStatus.textContent =
+            "Geolocation is not supported.";
+
+        return;
+
+    }
+
+    disableLunchButtons(true);
+
+    lunchStatus.style.color = "blue";
+
+    lunchStatus.textContent =
+        "Verifying your GPS location...";
+
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            const formData = new FormData();
+
+            formData.append(
+                "latitude",
+                position.coords.latitude
+            );
+
+            formData.append(
+                "longitude",
+                position.coords.longitude
+            );
+
+            formData.append(
+                "accuracy",
+                position.coords.accuracy
+            );
+
+            submitLunch(
+                "{% url 'lunch_return' %}",
+                formData
+            );
+
+        },
+
+        function(error) {
+
+            lunchStatus.style.color = "red";
+
+            lunchStatus.textContent =
+                "Unable to get GPS location. Check location permission.";
+
+            disableLunchButtons(false);
+
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 20000,
+            maximumAge: 0
+        }
+
+    );
+
+}
+
+
+async function submitLunch(url, formData) {
+
+    const lunchStatus = document.getElementById(
+        "lunchStatus"
+    );
+
+    const csrfToken = document.querySelector(
+        "[name=csrfmiddlewaretoken]"
+    ).value;
+
+    disableLunchButtons(true);
+
+    lunchStatus.style.color = "blue";
+
+    lunchStatus.textContent = "Processing...";
+
+    try {
+
+        const response = await fetch(url, {
+
+            method: "POST",
+
+            headers: {
+                "X-CSRFToken": csrfToken
+            },
+
+            body: formData
+
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+
+            lunchStatus.style.color = "green";
+
+            lunchStatus.textContent = data.message;
+
+            setTimeout(function() {
+
+                window.location.reload();
+
+            }, 1500);
+
+        } else {
+
+            lunchStatus.style.color = "red";
+
+            lunchStatus.textContent = data.message;
+
+            disableLunchButtons(false);
+
+        }
+
+    } catch (error) {
+
+        lunchStatus.style.color = "red";
+
+        lunchStatus.textContent =
+            "Unable to record lunch attendance.";
+
+        disableLunchButtons(false);
+
+    }
+
+}
 
     </script>
 

@@ -17,6 +17,7 @@ from django.db import transaction, IntegrityError
 
 from .models import Attendance
 from .qr_utils import verify_qr_token
+from datetime import time as datetime_time
 
 
 # Student Attendance Page
@@ -373,4 +374,201 @@ def attendance_check_out(request):
             '%I:%M:%S %p'
         )
 
+    })
+@login_required
+@require_POST
+def lunch_out(request):
+
+    if request.user.role != 'student':
+
+        return JsonResponse({
+            'success': False,
+            'message': 'Access denied.'
+        }, status=403)
+
+    student = Student.objects.filter(
+        user=request.user,
+        status='active'
+    ).first()
+
+    if not student:
+
+        return JsonResponse({
+            'success': False,
+            'message': 'Active student profile required.'
+        }, status=403)
+
+    today = timezone.localdate()
+
+    with transaction.atomic():
+
+        attendance = Attendance.objects.select_for_update().filter(
+            student=student,
+            date=today
+        ).first()
+
+        if not attendance or not attendance.check_in:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Please mark attendance check-in first.'
+            })
+
+        if attendance.status != 'present':
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid attendance status.'
+            })
+
+        if attendance.check_out:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Daily attendance already completed.'
+            })
+
+        if attendance.lunch_out:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Lunch out already recorded.'
+            })
+
+        now = timezone.localtime()
+
+        lunch_start = datetime_time.fromisoformat(
+            settings.LUNCH_START_TIME
+        )
+
+        lunch_end = datetime_time.fromisoformat(
+            settings.LUNCH_END_TIME
+        )
+
+        if not lunch_start <= now.time() < lunch_end:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Lunch out is allowed only between 1 PM and 2 PM.'
+            })
+
+        if now < attendance.check_in:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid lunch out time.'
+            })
+
+        attendance.lunch_out = now
+
+        attendance.save(
+            update_fields=['lunch_out', 'updated_at']
+        )
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Lunch out recorded successfully.'
+    })
+@login_required
+@require_POST
+def lunch_return(request):
+
+    if request.user.role != 'student':
+
+        return JsonResponse({
+            'success': False,
+            'message': 'Access denied.'
+        }, status=403)
+
+    student = Student.objects.filter(
+        user=request.user,
+        status='active'
+    ).first()
+
+    if not student:
+
+        return JsonResponse({
+            'success': False,
+            'message': 'Active student profile required.'
+        }, status=403)
+
+    today = timezone.localdate()
+
+    with transaction.atomic():
+
+        attendance = Attendance.objects.select_for_update().filter(
+            student=student,
+            date=today
+        ).first()
+
+        if not attendance or not attendance.check_in:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Please mark attendance check-in first.'
+            })
+
+        if attendance.status != 'present':
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid attendance status.'
+            })
+
+        if attendance.check_out:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Daily attendance already completed.'
+            })
+
+        if not attendance.lunch_out:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Please mark lunch out first.'
+            })
+
+        if attendance.lunch_in:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Lunch return already recorded.'
+            })
+
+        latitude = request.POST.get('latitude')
+        longitude = request.POST.get('longitude')
+        accuracy = request.POST.get('accuracy')
+
+        gps_valid, gps_message = verify_gps(
+            latitude,
+            longitude,
+            accuracy
+        )
+
+        if not gps_valid:
+
+            return JsonResponse({
+                'success': False,
+                'message': gps_message
+            })
+
+        now = timezone.localtime()
+
+        if now < attendance.lunch_out:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid lunch return time.'
+            })
+
+        attendance.lunch_in = now
+
+        attendance.save(
+            update_fields=['lunch_in', 'updated_at']
+        )
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Lunch return recorded successfully.'
     })
