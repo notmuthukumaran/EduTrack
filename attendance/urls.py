@@ -27,5 +27,15 @@ urlpatterns = [
         views.get_attendance_qr,
         name='get_attendance_qr'
     ),
+    path(
+    'check-in/',
+    views.attendance_check_in,
+    name='attendance_check_in'
+    ),
+    path(
+    'check-out/',
+    views.attendance_check_out,
+    name='attendance_check_out'
+    ),
 
 ]

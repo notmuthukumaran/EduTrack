@@ -12,6 +12,11 @@ from .qr_utils import generate_qr_token, generate_qr_image
 
 from students.models import Student
 from .utils import verify_gps
+from django.utils import timezone
+from django.db import transaction, IntegrityError
+
+from .models import Attendance
+from .qr_utils import verify_qr_token
 
 
 # Student Attendance Page
@@ -19,7 +24,6 @@ from .utils import verify_gps
 def student_attendance(request):
 
     if request.user.role != 'student':
-
         return HttpResponseForbidden()
 
     student = Student.objects.filter(
@@ -28,17 +32,26 @@ def student_attendance(request):
     ).first()
 
     if not student:
-
         return HttpResponseForbidden(
             'Active student profile required.'
         )
 
+    today = timezone.localdate()
+
+    attendance = Attendance.objects.filter(
+        student=student,
+        date=today
+    ).first()
+
     return render(
         request,
         'attendance/student_attendance.html',
-        {'student': student}
+        {
+            'student': student,
+            'attendance': attendance,
+            'today': today
+        }
     )
-
 
 # Verify Student GPS Location
 @login_required
@@ -128,5 +141,236 @@ def get_attendance_qr(request):
         'image': image,
 
         'remaining_seconds': remaining_seconds
+
+    })
+@login_required
+@require_POST
+def attendance_check_in(request):
+
+    if request.user.role != 'student':
+
+        return JsonResponse({
+            'success': False,
+            'message': 'Access denied.'
+        }, status=403)
+
+    student = Student.objects.filter(
+        user=request.user,
+        status='active'
+    ).first()
+
+    if not student:
+
+        return JsonResponse({
+            'success': False,
+            'message': 'Active student profile required.'
+        }, status=403)
+
+    token = request.POST.get('qr_token')
+
+    latitude = request.POST.get('latitude')
+
+    longitude = request.POST.get('longitude')
+
+    accuracy = request.POST.get('accuracy')
+
+    today = timezone.localdate()
+
+    if Attendance.objects.filter(
+        student=student,
+        date=today
+    ).exists():
+
+        return JsonResponse({
+            'success': False,
+            'message': 'An attendance record already exists for today.'
+        })
+
+    qr_valid, qr_message = verify_qr_token(token)
+
+    if not qr_valid:
+
+        return JsonResponse({
+            'success': False,
+            'message': qr_message
+        })
+
+    gps_valid, gps_message = verify_gps(
+        latitude,
+        longitude,
+        accuracy
+    )
+
+    if not gps_valid:
+
+        return JsonResponse({
+            'success': False,
+            'message': gps_message
+        })
+
+    now = timezone.now()
+
+    try:
+
+        with transaction.atomic():
+
+            Attendance.objects.create(
+
+                student=student,
+
+                date=today,
+
+                check_in=now,
+
+                check_in_latitude=round(float(latitude), 6),
+
+                check_in_longitude=round(float(longitude), 6),
+
+                status='present'
+
+            )
+
+    except IntegrityError:
+
+        if Attendance.objects.filter(
+            student=student,
+            date=today
+        ).exists():
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Attendance already recorded for today.'
+            })
+
+        raise
+
+    return JsonResponse({
+
+        'success': True,
+
+        'message': 'Attendance marked successfully.',
+
+        'check_in': timezone.localtime(now).strftime(
+            '%I:%M:%S %p'
+        )
+
+    })
+@login_required
+@require_POST
+def attendance_check_out(request):
+
+    if request.user.role != 'student':
+
+        return JsonResponse({
+            'success': False,
+            'message': 'Access denied.'
+        }, status=403)
+
+    student = Student.objects.filter(
+        user=request.user,
+        status='active'
+    ).first()
+
+    if not student:
+
+        return JsonResponse({
+            'success': False,
+            'message': 'Active student profile required.'
+        }, status=403)
+
+    token = request.POST.get('qr_token')
+    latitude = request.POST.get('latitude')
+    longitude = request.POST.get('longitude')
+    accuracy = request.POST.get('accuracy')
+
+    today = timezone.localdate()
+
+    with transaction.atomic():
+
+        attendance = Attendance.objects.select_for_update().filter(
+            student=student,
+            date=today
+        ).first()
+
+        if not attendance or not attendance.check_in:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Please mark check-in first.'
+            })
+
+        if attendance.status != 'present':
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid attendance status.'
+            })
+
+        if attendance.check_out:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Check-out already recorded.'
+            })
+
+        if attendance.lunch_out and not attendance.lunch_in:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Please mark lunch return first.'
+            })
+
+        qr_valid, qr_message = verify_qr_token(token)
+
+        if not qr_valid:
+
+            return JsonResponse({
+                'success': False,
+                'message': qr_message
+            })
+
+        gps_valid, gps_message = verify_gps(
+            latitude,
+            longitude,
+            accuracy
+        )
+
+        if not gps_valid:
+
+            return JsonResponse({
+                'success': False,
+                'message': gps_message
+            })
+
+        now = timezone.now()
+
+        if now < attendance.check_in:
+
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid check-out time.'
+            })
+
+        attendance.check_out = now
+
+        attendance.check_out_latitude = round(
+            float(latitude), 6
+        )
+
+        attendance.check_out_longitude = round(
+            float(longitude), 6
+        )
+
+        attendance.save()
+
+    return JsonResponse({
+
+        'success': True,
+
+        'message': 'Check-out recorded successfully.',
+
+        'check_out': timezone.localtime(now).strftime(
+            '%I:%M:%S %p'
+        )
 
     })

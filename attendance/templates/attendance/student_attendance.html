@@ -9,6 +9,31 @@
 
     <title>My Attendance | EduTrack</title>
 
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        #reader {
+            width: 350px;
+            max-width: 100%;
+        }
+
+        button {
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+
+        #status {
+            font-weight: bold;
+        }
+
+    </style>
+
 </head>
 <body>
 
@@ -24,73 +49,218 @@
 
     <p>Name: {{ student.user.get_full_name }}</p>
 
+    <p>Date: {{ today|date:"d-m-Y" }}</p>
+
     <hr>
 
-    <h2>GPS Location Verification</h2>
+    <h2>Today's Attendance</h2>
 
-    <form id="locationForm">
+    {% if attendance %}
 
-        {% csrf_token %}
+        <p>Status: {{ attendance.get_status_display }}</p>
+
+        <p>
+            Check-in:
+            {{ attendance.check_in|date:"h:i:s A"|default:"Not recorded" }}
+        </p>
+
+        <p>
+            Check-out:
+            {{ attendance.check_out|date:"h:i:s A"|default:"Not recorded" }}
+        </p>
+
+        {% if attendance.check_out %}
+
+            <p style="color: green;">
+                Daily attendance completed.
+            </p>
+
+        {% elif attendance.check_in and attendance.status == 'present' %}
+
+            <h2>Mark Check-out</h2>
+
+            <button type="button"
+                    class="scan-button"
+                    onclick="startScanner('checkout')">
+
+                Scan QR to Check-out
+
+            </button>
+
+        {% else %}
+
+            <p>Contact admin regarding your attendance record.</p>
+
+        {% endif %}
+
+    {% else %}
+
+        <p>Attendance not marked.</p>
+
+        <h2>Mark Check-in</h2>
 
         <button type="button"
-                id="verifyButton"
-                onclick="getLocation()">
+                class="scan-button"
+                onclick="startScanner('checkin')">
 
-            Verify My Location
+            Scan QR to Check-in
 
         </button>
 
+    {% endif %}
+
+
+    <form id="attendanceForm">
+
+        {% csrf_token %}
+
     </form>
 
-    <p id="latitude"></p>
+    <br>
 
-    <p id="longitude"></p>
+    <div id="reader"></div>
+
+    <p id="status" role="status"></p>
 
     <p id="accuracy"></p>
-
-    <p id="locationStatus"></p>
 
 
     <script>
 
-        const statusText = document.getElementById(
-            "locationStatus"
+        const statusText = document.getElementById("status");
+
+        const scanButtons = document.querySelectorAll(
+            ".scan-button"
         );
 
-        const verifyButton = document.getElementById(
-            "verifyButton"
-        );
+        let scanner = null;
+
+        let processing = false;
+
+        let attendanceAction = null;
 
 
-        function getLocation() {
+        function disableButtons(disabled) {
 
-            document.getElementById("latitude").textContent = "";
-            document.getElementById("longitude").textContent = "";
-            document.getElementById("accuracy").textContent = "";
+            scanButtons.forEach(function(button) {
 
-            if (!navigator.geolocation) {
+                button.disabled = disabled;
 
-                statusText.style.color = "red";
+            });
+
+        }
+
+
+        async function startScanner(action) {
+
+            attendanceAction = action;
+
+            disableButtons(true);
+
+            statusText.style.color = "blue";
+
+            statusText.textContent = "Starting camera...";
+
+            try {
+
+                scanner = new Html5Qrcode("reader");
+
+                await scanner.start(
+
+                    { facingMode: "environment" },
+
+                    {
+                        fps: 10,
+                        qrbox: {
+                            width: 220,
+                            height: 220
+                        }
+                    },
+
+                    onScanSuccess,
+
+                    function(error) {}
+
+                );
 
                 statusText.textContent =
-                    "Geolocation is not supported.";
+                    "Scan the institute attendance QR code.";
+
+            } catch (error) {
+
+                showError(
+                    "Unable to access camera. Check camera permission."
+                );
+
+            }
+
+        }
+
+
+        async function onScanSuccess(decodedText) {
+
+            if (processing) {
 
                 return;
 
             }
 
-            verifyButton.disabled = true;
+            processing = true;
+
+            try {
+
+                await scanner.stop();
+
+                scanner.clear();
+
+                scanner = null;
+
+            } catch (error) {
+
+                statusText.style.color = "red";
+
+                statusText.textContent =
+                    "Unable to stop camera. Reload the page.";
+
+                return;
+
+            }
 
             statusText.style.color = "blue";
 
             statusText.textContent =
-                "Getting your GPS location...";
+                "QR scanned. Getting your GPS location...";
+
+            getLocation(decodedText);
+
+        }
+
+
+        function getLocation(qrToken) {
+
+            if (!navigator.geolocation) {
+
+                showError("Geolocation is not supported.");
+
+                return;
+
+            }
 
             navigator.geolocation.getCurrentPosition(
 
-                showPosition,
+                function(position) {
 
-                showError,
+                    submitAttendance(qrToken, position);
+
+                },
+
+                function(error) {
+
+                    showError(
+                        "Unable to get GPS location. Check location permission."
+                    );
+
+                },
 
                 {
                     enableHighAccuracy: true,
@@ -103,7 +273,7 @@
         }
 
 
-        async function showPosition(position) {
+        async function submitAttendance(qrToken, position) {
 
             const latitude = position.coords.latitude;
 
@@ -111,23 +281,16 @@
 
             const accuracy = position.coords.accuracy;
 
-
-            document.getElementById("latitude").textContent =
-                "Latitude: " + latitude.toFixed(6);
-
-            document.getElementById("longitude").textContent =
-                "Longitude: " + longitude.toFixed(6);
-
             document.getElementById("accuracy").textContent =
-                "GPS Accuracy: " + accuracy.toFixed(2) + " meters";
-
+                "GPS Accuracy: " + accuracy.toFixed(2) + " meters.";
 
             const csrfToken = document.querySelector(
                 "[name=csrfmiddlewaretoken]"
             ).value;
 
-
             const formData = new FormData();
+
+            formData.append("qr_token", qrToken);
 
             formData.append("latitude", latitude);
 
@@ -136,11 +299,28 @@
             formData.append("accuracy", accuracy);
 
 
+            let url;
+
+            if (attendanceAction === "checkin") {
+
+                url = "{% url 'attendance_check_in' %}";
+
+            } else {
+
+                url = "{% url 'attendance_check_out' %}";
+
+            }
+
+
+            statusText.textContent =
+                "Verifying attendance...";
+
+
             try {
 
                 const response = await fetch(
 
-                    "{% url 'verify_student_location' %}",
+                    url,
 
                     {
                         method: "POST",
@@ -154,76 +334,46 @@
 
                 );
 
-
                 const data = await response.json();
 
-                if (data.success) {
+                if (response.ok && data.success) {
 
                     statusText.style.color = "green";
 
+                    statusText.textContent = data.message;
+
+                    setTimeout(function() {
+
+                        window.location.reload();
+
+                    }, 1500);
+
                 } else {
 
-                    statusText.style.color = "red";
+                    showError(data.message);
 
                 }
 
-                statusText.textContent = data.message;
-
             } catch (error) {
 
-                statusText.style.color = "red";
-
-                statusText.textContent =
-                    "Unable to verify location. Try again.";
-
-            } finally {
-
-                verifyButton.disabled = false;
+                showError(
+                    "Unable to record attendance. Try again."
+                );
 
             }
 
         }
 
 
-        function showError(error) {
+        function showError(message) {
 
             statusText.style.color = "red";
 
-            verifyButton.disabled = false;
+            statusText.textContent = message;
 
+            disableButtons(false);
 
-            switch (error.code) {
-
-                case error.PERMISSION_DENIED:
-
-                    statusText.textContent =
-                        "Location permission denied. Please allow location access.";
-
-                    break;
-
-
-                case error.POSITION_UNAVAILABLE:
-
-                    statusText.textContent =
-                        "GPS location unavailable.";
-
-                    break;
-
-
-                case error.TIMEOUT:
-
-                    statusText.textContent =
-                        "Location request timed out. Try again.";
-
-                    break;
-
-
-                default:
-
-                    statusText.textContent =
-                        "Unable to get your location.";
-
-            }
+            processing = false;
 
         }
 
