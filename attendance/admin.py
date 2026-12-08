@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import Attendance
+from .models import InstituteLocation
 
 
 @admin.register(Attendance)
@@ -41,6 +42,30 @@ class AttendanceAdmin(admin.ModelAdmin):
     date_hierarchy = 'date'
 
     list_per_page = 20
+
+    def has_delete_permission(self, request, obj=None):
+
+        return False
+@admin.register(InstituteLocation)
+class InstituteLocationAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'institute_name',
+        'latitude',
+        'longitude',
+        'radius',
+        'is_active',
+        'updated_at',
+    )
+
+    readonly_fields = ('updated_at',)
+
+    def has_add_permission(self, request):
+
+        return (
+            super().has_add_permission(request)
+            and not InstituteLocation.objects.exists()
+        )
 
     def has_delete_permission(self, request, obj=None):
 

@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 from students.models import Student
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 
 class Attendance(models.Model):
@@ -135,3 +136,57 @@ class Attendance(models.Model):
     def __str__(self):
 
         return f"{self.student.student_id} - {self.date}"
+class InstituteLocation(models.Model):
+
+    institute_name = models.CharField(
+        max_length=150
+    )
+
+    latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        validators=[
+            MinValueValidator(-90),
+            MaxValueValidator(90)
+        ]
+    )
+
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        validators=[
+            MinValueValidator(-180),
+            MaxValueValidator(180)
+        ]
+    )
+
+    radius = models.PositiveIntegerField(
+        default=100,
+        validators=[
+            MinValueValidator(10),
+            MaxValueValidator(1000)
+        ],
+        help_text='Allowed attendance radius in meters'
+    )
+
+    is_active = models.BooleanField(
+        default=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=['is_active'],
+                condition=models.Q(is_active=True),
+                name='unique_active_institute_location'
+            )
+        ]
+
+    def __str__(self):
+
+        return self.institute_name
