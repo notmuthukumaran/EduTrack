@@ -16,6 +16,8 @@ urlpatterns = [
 
     path('', include('accounts.urls')),
 
+    path('attendance/', include('attendance.urls')),
+
 ]
 
 

@@ -72,3 +72,25 @@ def verify_location(latitude, longitude):
         return True, f'Location verified. Distance: {distance:.2f} meters.'
 
     return False, f'Outside institute radius. Distance: {distance:.2f} meters.'
+def verify_gps(latitude, longitude, accuracy):
+
+    try:
+
+        accuracy = float(accuracy)
+
+    except (TypeError, ValueError, OverflowError):
+
+        return False, 'Invalid GPS accuracy.'
+
+    if not isfinite(accuracy) or accuracy <= 0:
+
+        return False, 'Invalid GPS accuracy.'
+
+    if accuracy > 50:
+
+        return False, (
+            'GPS accuracy is too low. '
+            'Enable precise location and try again.'
+        )
+
+    return verify_location(latitude, longitude)

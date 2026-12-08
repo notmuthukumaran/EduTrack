@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>My Attendance | EduTrack</title>
+
+</head>
+<body>
+
+    <h1>My Attendance</h1>
+
+    <a href="{% url 'student_dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    <hr>
+
+    <p>Student ID: {{ student.student_id }}</p>
+
+    <p>Name: {{ student.user.get_full_name }}</p>
+
+    <hr>
+
+    <h2>GPS Location Verification</h2>
+
+    <form id="locationForm">
+
+        {% csrf_token %}
+
+        <button type="button"
+                id="verifyButton"
+                onclick="getLocation()">
+
+            Verify My Location
+
+        </button>
+
+    </form>
+
+    <p id="latitude"></p>
+
+    <p id="longitude"></p>
+
+    <p id="accuracy"></p>
+
+    <p id="locationStatus"></p>
+
+
+    <script>
+
+        const statusText = document.getElementById(
+            "locationStatus"
+        );
+
+        const verifyButton = document.getElementById(
+            "verifyButton"
+        );
+
+
+        function getLocation() {
+
+            document.getElementById("latitude").textContent = "";
+            document.getElementById("longitude").textContent = "";
+            document.getElementById("accuracy").textContent = "";
+
+            if (!navigator.geolocation) {
+
+                statusText.style.color = "red";
+
+                statusText.textContent =
+                    "Geolocation is not supported.";
+
+                return;
+
+            }
+
+            verifyButton.disabled = true;
+
+            statusText.style.color = "blue";
+
+            statusText.textContent =
+                "Getting your GPS location...";
+
+            navigator.geolocation.getCurrentPosition(
+
+                showPosition,
+
+                showError,
+
+                {
+                    enableHighAccuracy: true,
+                    timeout: 20000,
+                    maximumAge: 0
+                }
+
+            );
+
+        }
+
+
+        async function showPosition(position) {
+
+            const latitude = position.coords.latitude;
+
+            const longitude = position.coords.longitude;
+
+            const accuracy = position.coords.accuracy;
+
+
+            document.getElementById("latitude").textContent =
+                "Latitude: " + latitude.toFixed(6);
+
+            document.getElementById("longitude").textContent =
+                "Longitude: " + longitude.toFixed(6);
+
+            document.getElementById("accuracy").textContent =
+                "GPS Accuracy: " + accuracy.toFixed(2) + " meters";
+
+
+            const csrfToken = document.querySelector(
+                "[name=csrfmiddlewaretoken]"
+            ).value;
+
+
+            const formData = new FormData();
+
+            formData.append("latitude", latitude);
+
+            formData.append("longitude", longitude);
+
+            formData.append("accuracy", accuracy);
+
+
+            try {
+
+                const response = await fetch(
+
+                    "{% url 'verify_student_location' %}",
+
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "X-CSRFToken": csrfToken
+                        },
+
+                        body: formData
+                    }
+
+                );
+
+
+                const data = await response.json();
+
+                if (data.success) {
+
+                    statusText.style.color = "green";
+
+                } else {
+
+                    statusText.style.color = "red";
+
+                }
+
+                statusText.textContent = data.message;
+
+            } catch (error) {
+
+                statusText.style.color = "red";
+
+                statusText.textContent =
+                    "Unable to verify location. Try again.";
+
+            } finally {
+
+                verifyButton.disabled = false;
+
+            }
+
+        }
+
+
+        function showError(error) {
+
+            statusText.style.color = "red";
+
+            verifyButton.disabled = false;
+
+
+            switch (error.code) {
+
+                case error.PERMISSION_DENIED:
+
+                    statusText.textContent =
+                        "Location permission denied. Please allow location access.";
+
+                    break;
+
+
+                case error.POSITION_UNAVAILABLE:
+
+                    statusText.textContent =
+                        "GPS location unavailable.";
+
+                    break;
+
+
+                case error.TIMEOUT:
+
+                    statusText.textContent =
+                        "Location request timed out. Try again.";
+
+                    break;
+
+
+                default:
+
+                    statusText.textContent =
+                        "Unable to get your location.";
+
+            }
+
+        }
+
+    </script>
+
+</body>
+</html>
