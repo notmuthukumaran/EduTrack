@@ -62,6 +62,21 @@
     <a href="{% url 'installment_list' fee_account.id %}">
         Manage Installments
     </a>
+    |
+
+<a href="{% url 'payment_history' fee_account.id %}">
+    Payment History
+</a>
+
+{% if fee_account.balance_amount > 0 %}
+
+    |
+
+    <a href="{% url 'record_payment' fee_account.id %}">
+        Record Payment
+    </a>
+
+{% endif %}
 
     <hr>
 

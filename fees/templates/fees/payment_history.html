@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Payment History | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background-color: #eee;
+        }
+
+        .completed, .success {
+            color: green;
+        }
+
+        .cancelled, .error {
+            color: red;
+        }
+
+        .warning {
+            color: orange;
+        }
+
+        .summary {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        select, button {
+            padding: 8px;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>Payment History</h1>
+
+    <a href="{% url 'fee_account_detail' fee_account.id %}">
+        Back to Fee Details
+    </a>
+
+    <hr>
+
+    {% for message in messages %}
+
+        <p class="{{ message.tags }}">
+            {{ message }}
+        </p>
+
+    {% endfor %}
+
+    <p>
+        Student ID:
+        {{ fee_account.enrollment.student.student_id }}
+    </p>
+
+    <p>
+        Student Name:
+        {{ fee_account.enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Course:
+        {{ fee_account.enrollment.course.course_name }}
+    </p>
+
+    <div class="summary">
+
+        <p>
+            Original Fee:
+            ₹{{ fee_account.original_fee }}
+        </p>
+
+        <p>
+            Discount:
+            ₹{{ fee_account.discount }}
+        </p>
+
+        <p>
+            Total Payable Fee:
+            ₹{{ fee_account.total_fee }}
+        </p>
+
+        <p class="completed">
+            Paid Amount:
+            ₹{{ fee_account.paid_amount }}
+        </p>
+
+        <p class="cancelled">
+            Outstanding Balance:
+            ₹{{ fee_account.balance_amount }}
+        </p>
+
+        <p>
+            Payment Status:
+            {{ fee_account.payment_status }}
+        </p>
+
+    </div>
+
+    {% if fee_account.balance_amount > 0 %}
+
+        <a href="{% url 'record_payment' fee_account.id %}">
+            Record New Payment
+        </a>
+
+    {% else %}
+
+        <p class="completed">
+            All fees have been paid.
+        </p>
+
+    {% endif %}
+
+    <hr>
+
+    <form method="GET">
+
+        <select name="payment_method">
+
+            <option value="">
+                All Payment Methods
+            </option>
+
+            {% for value, label in payment_methods %}
+
+                <option value="{{ value }}"
+                    {% if payment_method == value %}
+                        selected
+                    {% endif %}>
+
+                    {{ label }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <select name="payment_status">
+
+            <option value="">
+                All Statuses
+            </option>
+
+            {% for value, label in payment_statuses %}
+
+                <option value="{{ value }}"
+                    {% if payment_status == value %}
+                        selected
+                    {% endif %}>
+
+                    {{ label }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit">Filter</button>
+
+        <a href="{% url 'payment_history' fee_account.id %}">
+            Reset
+        </a>
+
+    </form>
+
+    <br>
+
+    <table>
+
+        <thead>
+
+            <tr>
+
+                <th>Receipt Number</th>
+                <th>Payment Date</th>
+                <th>Amount</th>
+                <th>Payment Method</th>
+                <th>Transaction Reference</th>
+                <th>Received By</th>
+                <th>Status</th>
+                <th>Remarks</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for payment in page_obj %}
+
+                <tr>
+
+                    <td>
+                        {{ payment.receipt_number }}
+                    </td>
+
+                    <td>
+                        {{ payment.payment_date|date:"d M Y" }}
+                    </td>
+
+                    <td>
+                        ₹{{ payment.amount }}
+                    </td>
+
+                    <td>
+                        {{ payment.get_payment_method_display }}
+                    </td>
+
+                    <td>
+                        {{ payment.transaction_reference|default:"-" }}
+                    </td>
+
+                    <td>
+                        {{ payment.received_by.username }}
+                    </td>
+
+                    <td class="{{ payment.status }}">
+                        {{ payment.get_status_display }}
+                    </td>
+
+                    <td>
+                        {{ payment.remarks|default:"-" }}
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="8">
+                        No payment records found.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <br>
+
+    {% if page_obj.has_previous %}
+
+        <a href="?page={{ page_obj.previous_page_number }}&payment_method={{ payment_method|urlencode }}&payment_status={{ payment_status|urlencode }}">
+            Previous
+        </a>
+
+    {% endif %}
+
+    Page {{ page_obj.number }}
+    of {{ page_obj.paginator.num_pages }}
+
+    {% if page_obj.has_next %}
+
+        <a href="?page={{ page_obj.next_page_number }}&payment_method={{ payment_method|urlencode }}&payment_status={{ payment_status|urlencode }}">
+            Next
+        </a>
+
+    {% endif %}
+
+</body>
+</html>

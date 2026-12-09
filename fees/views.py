@@ -17,6 +17,13 @@ from django.utils import timezone
 from .models import FeeInstallment
 
 from .forms import FeeInstallmentForm
+from .models import FeePayment
+
+from .forms import FeePaymentForm
+
+from .utils import payment_snapshot
+
+from django.views.decorators.cache import never_cache
 
 from .utils import (
     installment_snapshot,
@@ -680,5 +687,270 @@ def edit_installment(request, id):
             **get_installment_summary(fee_account),
 
         }
+
+    )
+@login_required
+@never_cache
+def record_payment(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    if request.method == 'POST':
+
+        with transaction.atomic():
+
+            fee_account = get_object_or_404(
+
+                FeeAccount.objects.select_for_update(),
+
+                id=id
+
+            )
+
+            if fee_account.balance_amount <= 0:
+
+                messages.warning(
+                    request,
+                    'This fee account is already fully paid.'
+                )
+
+                return redirect(
+                    'fee_account_detail',
+                    id=id
+                )
+
+            installment_summary = get_installment_summary(
+                fee_account
+            )
+
+            if (
+                fee_account.installments.exists()
+                and not installment_summary['schedule_complete']
+            ):
+
+                messages.error(
+                    request,
+                    'Complete the installment schedule before recording payment.'
+                )
+
+                return redirect(
+                    'installment_list',
+                    id=id
+                )
+
+            form = FeePaymentForm(
+
+                request.POST,
+
+                fee_account=fee_account
+
+            )
+
+            if form.is_valid():
+
+                previous_data = fee_account_snapshot(
+                    fee_account
+                )
+
+                payment = form.save(commit=False)
+
+                payment.fee_account = fee_account
+
+                payment.received_by = request.user
+
+                payment.status = 'completed'
+
+                payment.save()
+
+                create_fee_audit_log(
+
+                    fee_account=fee_account,
+
+                    action='payment_added',
+
+                    user=request.user,
+
+                    previous_data=previous_data,
+
+                    updated_data={
+
+                        'payment': payment_snapshot(
+                            payment
+                        ),
+
+                        'fee_account': fee_account_snapshot(
+                            fee_account
+                        ),
+
+                    },
+
+                    reason='Student fee payment recorded'
+
+                )
+
+                messages.success(
+                    request,
+                    f'Payment of ₹{payment.amount} recorded successfully.'
+                )
+
+                return redirect(
+                    'payment_history',
+                    id=fee_account.id
+                )
+
+    else:
+
+        fee_account = get_object_or_404(
+            FeeAccount,
+            id=id
+        )
+
+        if fee_account.balance_amount <= 0:
+
+            messages.warning(
+                request,
+                'This fee account is already fully paid.'
+            )
+
+            return redirect(
+                'fee_account_detail',
+                id=id
+            )
+
+        installment_summary = get_installment_summary(
+            fee_account
+        )
+
+        if (
+            fee_account.installments.exists()
+            and not installment_summary['schedule_complete']
+        ):
+
+            messages.error(
+                request,
+                'Complete the installment schedule before recording payment.'
+            )
+
+            return redirect(
+                'installment_list',
+                id=id
+            )
+
+        form = FeePaymentForm(
+
+            fee_account=fee_account,
+
+            initial={
+
+                'payment_date': timezone.localdate(),
+
+                'payment_method': 'cash',
+
+            }
+
+        )
+
+    return render(
+
+        request,
+
+        'fees/payment_form.html',
+
+        {
+
+            'form': form,
+
+            'fee_account': fee_account,
+
+        }
+
+    )
+@login_required
+@never_cache
+def payment_history(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    fee_account = get_object_or_404(
+
+        FeeAccount.objects.select_related(
+
+            'enrollment__student__user',
+
+            'enrollment__course'
+
+        ),
+
+        id=id
+
+    )
+
+    payments = fee_account.payments.select_related(
+
+        'received_by',
+
+        'cancelled_by'
+
+    ).all()
+
+    payment_method = request.GET.get(
+        'payment_method', ''
+    )
+
+    payment_status = request.GET.get(
+        'payment_status', ''
+    )
+
+    if payment_method:
+
+        payments = payments.filter(
+            payment_method=payment_method
+        )
+
+    if payment_status:
+
+        payments = payments.filter(
+            status=payment_status
+        )
+
+    payments = payments.order_by(
+        '-payment_date',
+        '-created_at',
+        '-id'
+    )
+
+    paginator = Paginator(payments, 10)
+
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    context = {
+
+        'fee_account': fee_account,
+
+        'page_obj': page_obj,
+
+        'payment_method': payment_method,
+
+        'payment_status': payment_status,
+
+        'payment_methods': FeePayment.PAYMENT_METHODS,
+
+        'payment_statuses': FeePayment.STATUS_CHOICES,
+
+    }
+
+    return render(
+
+        request,
+
+        'fees/payment_history.html',
+
+        context
 
     )

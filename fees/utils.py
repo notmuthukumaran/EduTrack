@@ -87,3 +87,32 @@ def get_installment_summary(fee_account):
         'schedule_complete': unscheduled_amount == 0,
 
     }
+def payment_snapshot(payment):
+
+    return {
+
+        'receipt_number':
+            payment.receipt_number,
+
+        'amount':
+            str(payment.amount),
+
+        'payment_date':
+            payment.payment_date.isoformat(),
+
+        'payment_method':
+            payment.payment_method,
+
+        'transaction_reference':
+            payment.transaction_reference,
+
+        'status':
+            payment.status,
+
+        'received_by':
+            payment.received_by_id,
+
+        'remarks':
+            payment.remarks,
+
+    }

@@ -2,6 +2,8 @@ from django import forms
 from decimal import Decimal
 from .models import FeeAccount
 from .models import FeeAccount, FeeInstallment
+from django.utils import timezone
+from .models import FeeAccount, FeeInstallment, FeePayment
 
 class FeeAccountForm(forms.ModelForm):
 
@@ -219,5 +221,131 @@ class FeeInstallmentForm(forms.ModelForm):
                 None,
                 'Installment changes are restricted after payments have been recorded.'
             )
+
+        return cleaned_data
+class FeePaymentForm(forms.ModelForm):
+
+    class Meta:
+
+        model = FeePayment
+
+        fields = [
+            'amount',
+            'payment_date',
+            'payment_method',
+            'transaction_reference',
+            'remarks',
+        ]
+
+        widgets = {
+
+            'amount': forms.NumberInput(
+                attrs={
+                    'min': '0.01',
+                    'step': '0.01'
+                }
+            ),
+
+            'payment_date': forms.DateInput(
+                attrs={'type': 'date'},
+                format='%Y-%m-%d'
+            ),
+
+            'remarks': forms.Textarea(
+                attrs={'rows': 3}
+            ),
+
+        }
+
+    def __init__(self, *args, fee_account=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.fee_account = fee_account
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        amount = cleaned_data.get('amount')
+
+        payment_date = cleaned_data.get('payment_date')
+
+        payment_method = cleaned_data.get('payment_method')
+
+        transaction_reference = cleaned_data.get(
+            'transaction_reference', ''
+        ).strip()
+
+        if amount is not None:
+
+            if amount <= 0:
+
+                self.add_error(
+                    'amount',
+                    'Payment amount must be greater than zero.'
+                )
+
+            elif amount > self.fee_account.balance_amount:
+
+                self.add_error(
+                    'amount',
+                    f'Maximum payable amount is ₹{self.fee_account.balance_amount}.'
+                )
+
+        if payment_date:
+
+            if payment_date > timezone.localdate():
+
+                self.add_error(
+                    'payment_date',
+                    'Payment date cannot be in the future.'
+                )
+
+            elif payment_date < self.fee_account.enrollment.enrollment_date:
+
+                self.add_error(
+                    'payment_date',
+                    'Payment date cannot be before enrollment.'
+                )
+
+        if payment_method in [
+            'upi',
+            'bank_transfer',
+            'cheque',
+            'card'
+        ]:
+
+            if not transaction_reference:
+
+                self.add_error(
+                    'transaction_reference',
+                    'Transaction reference is required for this payment method.'
+                )
+
+        if transaction_reference:
+
+            duplicate_payment = FeePayment.objects.filter(
+
+                fee_account=self.fee_account,
+
+                payment_method=payment_method,
+
+                transaction_reference__iexact=transaction_reference,
+
+                status='completed'
+
+            ).exists()
+
+            if duplicate_payment:
+
+                self.add_error(
+                    'transaction_reference',
+                    'This transaction reference is already recorded for this fee account.'
+                )
+
+        cleaned_data['transaction_reference'] = (
+            transaction_reference
+        )
 
         return cleaned_data

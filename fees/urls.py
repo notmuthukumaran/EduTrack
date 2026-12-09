@@ -44,5 +44,16 @@ path(
     views.edit_installment,
     name='edit_installment'
 ),
+path(
+    '<int:id>/payments/add/',
+    views.record_payment,
+    name='record_payment'
+),
+
+path(
+    '<int:id>/payments/',
+    views.payment_history,
+    name='payment_history'
+),
 
 ]
