@@ -91,28 +91,156 @@ def payment_snapshot(payment):
 
     return {
 
-        'receipt_number':
-            payment.receipt_number,
+        'receipt_number': payment.receipt_number,
 
-        'amount':
-            str(payment.amount),
+        'amount': str(payment.amount),
 
-        'payment_date':
-            payment.payment_date.isoformat(),
+        'payment_date': payment.payment_date.isoformat(),
 
-        'payment_method':
-            payment.payment_method,
+        'payment_method': payment.payment_method,
 
-        'transaction_reference':
-            payment.transaction_reference,
+        'transaction_reference': payment.transaction_reference,
 
-        'status':
-            payment.status,
+        'status': payment.status,
 
-        'received_by':
-            payment.received_by_id,
+        'received_by': payment.received_by_id,
 
-        'remarks':
-            payment.remarks,
+        'remarks': payment.remarks,
+
+        'cancelled_by': payment.cancelled_by_id,
+
+        'cancellation_reason': payment.cancellation_reason,
+
+        'cancelled_at': (
+            payment.cancelled_at.isoformat()
+            if payment.cancelled_at
+            else None
+        ),
 
     }
+def flatten_audit_data(data, parent_key=''):
+
+    result = {}
+
+    for key, value in data.items():
+
+        full_key = (
+            f'{parent_key}.{key}'
+            if parent_key
+            else key
+        )
+
+        if isinstance(value, dict):
+
+            result.update(
+                flatten_audit_data(value, full_key)
+            )
+
+        else:
+
+            result[full_key] = value
+
+    return result
+
+
+def normalize_audit_data(data):
+
+    if not data:
+
+        return {}
+
+    if 'fee_account' in data or 'payment' in data:
+
+        return flatten_audit_data(data)
+
+    if 'original_fee' in data:
+
+        return flatten_audit_data({
+            'fee_account': data
+        })
+
+    return flatten_audit_data(data)
+
+
+def format_audit_value(key, value):
+
+    if value is None or value == '':
+
+        return '-'
+
+    money_fields = [
+        'original_fee',
+        'discount',
+        'total_fee',
+        'paid_amount',
+        'balance_amount',
+        'amount',
+    ]
+
+    field_name = key.split('.')[-1]
+
+    if field_name in money_fields:
+
+        try:
+
+            return f'₹{Decimal(str(value)):,.2f}'
+
+        except (ValueError, ArithmeticError):
+
+            return str(value)
+
+    if isinstance(value, bool):
+
+        return 'Yes' if value else 'No'
+
+    if field_name in ['status', 'payment_method']:
+
+        return str(value).replace('_', ' ').title()
+
+    return str(value)
+
+
+def prepare_audit_rows(previous_data, updated_data):
+
+    previous = normalize_audit_data(previous_data)
+
+    updated = normalize_audit_data(updated_data)
+
+    keys = list(
+        dict.fromkeys([
+            *previous.keys(),
+            *updated.keys()
+        ])
+    )
+
+    rows = []
+
+    for key in keys:
+
+        previous_value = format_audit_value(
+            key,
+            previous.get(key)
+        )
+
+        updated_value = format_audit_value(
+            key,
+            updated.get(key)
+        )
+
+        label = key.replace('.', ' - ')
+
+        label = label.replace('_', ' ').title()
+
+        rows.append({
+
+            'label': label,
+
+            'previous': previous_value,
+
+            'updated': updated_value,
+
+            'changed': previous_value != updated_value,
+
+        })
+
+    return rows

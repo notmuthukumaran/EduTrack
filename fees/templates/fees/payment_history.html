@@ -205,6 +205,7 @@
                 <th>Received By</th>
                 <th>Status</th>
                 <th>Remarks</th>
+                <th>Actions</th>
 
             </tr>
 
@@ -248,13 +249,51 @@
                         {{ payment.remarks|default:"-" }}
                     </td>
 
+                    <td>
+
+    {% if payment.status == 'completed' %}
+
+        <a href="{% url 'cancel_payment' payment.id %}"
+           style="color: red;">
+
+            Cancel Payment
+
+        </a>
+
+    {% else %}
+
+        <details>
+
+            <summary>Cancellation Details</summary>
+
+            <p>
+                Reason:
+                {{ payment.cancellation_reason }}
+            </p>
+
+            <p>
+                Cancelled By:
+                {{ payment.cancelled_by.username }}
+            </p>
+
+            <p>
+                Cancelled At:
+                {{ payment.cancelled_at|date:"d M Y, h:i A" }}
+            </p>
+
+        </details>
+
+    {% endif %}
+
+</td>
+
                 </tr>
 
             {% empty %}
 
                 <tr>
 
-                    <td colspan="8">
+                    <td colspan="9">
                         No payment records found.
                     </td>
 

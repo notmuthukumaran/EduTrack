@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q
 from django.core.paginator import Paginator
-
+from .utils import prepare_audit_rows
 from courses.models import Enrollment
 
 from .models import FeeAccount
@@ -22,6 +22,8 @@ from .models import FeePayment
 from .forms import FeePaymentForm
 
 from .utils import payment_snapshot
+from .forms import PaymentCancellationForm
+from .models import FeeAuditLog
 
 from django.views.decorators.cache import never_cache
 
@@ -950,6 +952,228 @@ def payment_history(request, id):
         request,
 
         'fees/payment_history.html',
+
+        context
+
+    )
+@login_required
+@never_cache
+def cancel_payment(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    if request.method == 'POST':
+
+        with transaction.atomic():
+
+            existing_payment = get_object_or_404(
+                FeePayment,
+                id=id
+            )
+
+            fee_account = get_object_or_404(
+
+                FeeAccount.objects.select_for_update(),
+
+                id=existing_payment.fee_account_id
+
+            )
+
+            payment = get_object_or_404(
+
+                FeePayment.objects.select_for_update(),
+
+                id=id,
+
+                fee_account=fee_account
+
+            )
+
+            if payment.status != 'completed':
+
+                messages.warning(
+                    request,
+                    'This payment is already cancelled.'
+                )
+
+                return redirect(
+                    'payment_history',
+                    id=fee_account.id
+                )
+
+            form = PaymentCancellationForm(
+                request.POST
+            )
+
+            if form.is_valid():
+
+                previous_data = {
+
+                    'payment': payment_snapshot(payment),
+
+                    'fee_account': fee_account_snapshot(
+                        fee_account
+                    ),
+
+                }
+
+                payment.status = 'cancelled'
+
+                payment.cancelled_by = request.user
+
+                payment.cancelled_at = timezone.now()
+
+                payment.cancellation_reason = (
+                    form.cleaned_data['reason']
+                )
+
+                payment.save(
+                    update_fields=[
+                        'status',
+                        'cancelled_by',
+                        'cancelled_at',
+                        'cancellation_reason'
+                    ]
+                )
+
+                updated_data = {
+
+                    'payment': payment_snapshot(payment),
+
+                    'fee_account': fee_account_snapshot(
+                        fee_account
+                    ),
+
+                }
+
+                create_fee_audit_log(
+
+                    fee_account=fee_account,
+
+                    action='payment_cancelled',
+
+                    user=request.user,
+
+                    previous_data=previous_data,
+
+                    updated_data=updated_data,
+
+                    reason=payment.cancellation_reason
+
+                )
+
+                messages.success(
+                    request,
+                    'Payment cancelled successfully. Fee balance updated.'
+                )
+
+                return redirect(
+                    'payment_history',
+                    id=fee_account.id
+                )
+
+    else:
+
+        payment = get_object_or_404(
+            FeePayment,
+            id=id
+        )
+
+        fee_account = payment.fee_account
+
+        if payment.status != 'completed':
+
+            messages.warning(
+                request,
+                'This payment is already cancelled.'
+            )
+
+            return redirect(
+                'payment_history',
+                id=fee_account.id
+            )
+
+        form = PaymentCancellationForm()
+
+    return render(
+    request,
+    'fees/cancel_payment.html',
+    {
+        'form': form,
+        'payment': payment,
+        'fee_account': fee_account,
+        'balance_after_cancellation': (
+            fee_account.balance_amount + payment.amount
+        ),
+    }
+)
+@login_required
+@never_cache
+def fee_audit_history(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    fee_account = get_object_or_404(
+        FeeAccount,
+        id=id
+    )
+
+    selected_action = request.GET.get(
+        'action', ''
+    )
+
+    audit_logs = fee_account.audit_logs.select_related(
+        'performed_by'
+    ).all()
+
+    if selected_action:
+
+        audit_logs = audit_logs.filter(
+            action=selected_action
+        )
+
+    audit_logs = audit_logs.order_by(
+        '-created_at',
+        '-id'
+    )
+
+    paginator = Paginator(audit_logs, 10)
+
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    for log in page_obj:
+
+        log.formatted_rows = prepare_audit_rows(
+
+            log.previous_data,
+
+            log.updated_data
+
+        )
+
+    context = {
+
+        'fee_account': fee_account,
+
+        'page_obj': page_obj,
+
+        'selected_action': selected_action,
+
+        'action_choices': FeeAuditLog.ACTION_CHOICES,
+
+    }
+
+    return render(
+
+        request,
+
+        'fees/fee_audit_history.html',
 
         context
 

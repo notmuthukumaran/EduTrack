@@ -349,3 +349,33 @@ class FeePaymentForm(forms.ModelForm):
         )
 
         return cleaned_data
+class PaymentCancellationForm(forms.Form):
+
+    reason = forms.CharField(
+
+        label='Cancellation Reason',
+
+        required=True,
+
+        max_length=1000,
+
+        widget=forms.Textarea(
+            attrs={
+                'rows': 4,
+                'placeholder': 'Enter the reason for cancelling this payment'
+            }
+        )
+
+    )
+
+    def clean_reason(self):
+
+        reason = self.cleaned_data['reason'].strip()
+
+        if not reason:
+
+            raise forms.ValidationError(
+                'Cancellation reason is required.'
+            )
+
+        return reason

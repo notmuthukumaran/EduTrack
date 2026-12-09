@@ -67,6 +67,9 @@
 <a href="{% url 'payment_history' fee_account.id %}">
     Payment History
 </a>
+<a href="{% url 'fee_audit_history' fee_account.id %}">
+    Financial Audit History
+</a>
 
 {% if fee_account.balance_amount > 0 %}
 

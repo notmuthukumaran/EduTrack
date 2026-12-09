@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Financial Audit History | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+
+        .student-info {
+            background-color: white;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 6px;
+        }
+
+        .audit-card {
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .audit-header {
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .audit-header h3 {
+            margin-top: 0;
+            color: #222;
+        }
+
+        .audit-meta {
+            color: #555;
+            font-size: 14px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 500px;
+            border-collapse: collapse;
+            margin-top: 15px;
+            table-layout: fixed;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background-color: #eee;
+        }
+
+        th:first-child {
+            width: 40%;
+        }
+
+        .changed {
+            background-color: #f0fdf4;
+        }
+
+        .previous-value {
+            color: #666;
+        }
+
+        .updated-value {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .cancelled {
+            color: #dc2626;
+        }
+
+        .completed {
+            color: #15803d;
+        }
+
+        summary {
+            cursor: pointer;
+            color: #2563eb;
+            font-weight: bold;
+            padding: 10px 0;
+        }
+
+        select, button {
+            padding: 8px;
+            margin-right: 5px;
+        }
+
+        a {
+            color: #2563eb;
+        }
+
+        .pagination {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>Financial Audit History</h1>
+
+    <a href="{% url 'fee_account_detail' fee_account.id %}">
+        Back to Fee Details
+    </a>
+
+    <div class="student-info">
+
+        <h2>Student Information</h2>
+
+        <p>
+            <strong>Student ID:</strong>
+            {{ fee_account.enrollment.student.student_id }}
+        </p>
+
+        <p>
+            <strong>Student Name:</strong>
+            {{ fee_account.enrollment.student.user.get_full_name }}
+        </p>
+
+        <p>
+            <strong>Course:</strong>
+            {{ fee_account.enrollment.course.course_name }}
+        </p>
+
+    </div>
+
+    <form method="GET">
+
+        <select name="action">
+
+            <option value="">
+                All Actions
+            </option>
+
+            {% for value, label in action_choices %}
+
+                <option value="{{ value }}"
+                    {% if selected_action == value %}
+                        selected
+                    {% endif %}>
+
+                    {{ label }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit">
+            Filter
+        </button>
+
+        <a href="{% url 'fee_audit_history' fee_account.id %}">
+            Reset
+        </a>
+
+    </form>
+
+    {% for log in page_obj %}
+
+        <div class="audit-card">
+
+            <div class="audit-header">
+
+                {% if log.action == 'payment_cancelled' %}
+
+                    <h3 class="cancelled">
+                        {{ log.get_action_display }}
+                    </h3>
+
+                {% elif log.action == 'payment_added' %}
+
+                    <h3 class="completed">
+                        {{ log.get_action_display }}
+                    </h3>
+
+                {% else %}
+
+                    <h3>
+                        {{ log.get_action_display }}
+                    </h3>
+
+                {% endif %}
+
+                <p class="audit-meta">
+
+                    <strong>Date and Time:</strong>
+
+                    {{ log.created_at|date:"d M Y, h:i:s A" }}
+
+                </p>
+
+                <p class="audit-meta">
+
+                    <strong>Performed By:</strong>
+
+                    {{ log.performed_by.username }}
+
+                </p>
+
+                <p>
+
+                    <strong>Reason:</strong>
+
+                    {{ log.reason|default:"-" }}
+
+                </p>
+
+            </div>
+
+            <details>
+
+                <summary>
+                    View Financial Changes
+                </summary>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Particulars</th>
+
+                                <th>Previous Value</th>
+
+                                <th>Updated Value</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for row in log.formatted_rows %}
+
+                                <tr {% if row.changed %}class="changed"{% endif %}>
+
+                                    <td>
+                                        <strong>
+                                            {{ row.label }}
+                                        </strong>
+                                    </td>
+
+                                    <td class="previous-value">
+
+                                        {{ row.previous }}
+
+                                    </td>
+
+                                    <td {% if row.changed %}class="updated-value"{% endif %}>
+
+                                        {{ row.updated }}
+
+                                    </td>
+
+                                </tr>
+
+                            {% empty %}
+
+                                <tr>
+
+                                    <td colspan="3">
+
+                                        No financial changes available.
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </details>
+
+        </div>
+
+    {% empty %}
+
+        <p>No audit records found.</p>
+
+    {% endfor %}
+
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+
+            <a href="?page={{ page_obj.previous_page_number }}&action={{ selected_action|urlencode }}">
+
+                Previous
+
+            </a>
+
+        {% endif %}
+
+        Page {{ page_obj.number }}
+        of {{ page_obj.paginator.num_pages }}
+
+        {% if page_obj.has_next %}
+
+            <a href="?page={{ page_obj.next_page_number }}&action={{ selected_action|urlencode }}">
+
+                Next
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</body>
+</html>

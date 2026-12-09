@@ -55,5 +55,16 @@ path(
     views.payment_history,
     name='payment_history'
 ),
+path(
+    'payments/cancel/<int:id>/',
+    views.cancel_payment,
+    name='cancel_payment'
+),
+
+path(
+    '<int:id>/audit-history/',
+    views.fee_audit_history,
+    name='fee_audit_history'
+),
 
 ]
