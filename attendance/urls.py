@@ -70,5 +70,10 @@ path(
     views.admin_attendance_history,
     name='admin_attendance_history'
 ),
+path(
+    'student/history/',
+    views.student_attendance_history,
+    name='student_attendance_history'
+),
 
 ]

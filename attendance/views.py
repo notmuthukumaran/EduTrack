@@ -25,6 +25,7 @@ from django.shortcuts import redirect, get_object_or_404
 from django.contrib import messages
 from .forms import AttendanceForm
 from .models import AttendanceCorrection
+from datetime import datetime
 
 
 # Student Attendance Page
@@ -941,4 +942,134 @@ def admin_attendance_history(request, id):
             'attendance': attendance,
             'corrections': corrections
         }
+    )
+@login_required
+def student_attendance_history(request):
+
+    if request.user.role != 'student':
+
+        return HttpResponseForbidden()
+
+    student = Student.objects.filter(
+        user=request.user,
+        status='active'
+    ).first()
+
+    if not student:
+
+        return HttpResponseForbidden(
+            'Active student profile required.'
+        )
+
+    today = timezone.localdate()
+
+    selected_month = request.GET.get(
+        'month',
+        today.strftime('%Y-%m')
+    )
+
+    selected_status = request.GET.get('status', '')
+
+    records = Attendance.objects.filter(
+        student=student
+    )
+
+    if selected_month:
+
+        try:
+
+            month_date = datetime.strptime(
+                selected_month,
+                '%Y-%m'
+            )
+
+            records = records.filter(
+                date__year=month_date.year,
+                date__month=month_date.month
+            )
+
+        except ValueError:
+
+            records = records.none()
+
+    total_days = records.count()
+
+    present_days = records.filter(
+        status='present'
+    ).count()
+
+    absent_days = records.filter(
+        status='absent'
+    ).count()
+
+    leave_days = records.filter(
+        status='leave'
+    ).count()
+
+    morning_sessions = records.filter(
+        status='present',
+        morning_session=True
+    ).count()
+
+    afternoon_sessions = records.filter(
+        status='present',
+        afternoon_session=True
+    ).count()
+
+    pending_lunch_returns = records.filter(
+        lunch_out__isnull=False,
+        lunch_in__isnull=True
+    ).count()
+
+    if selected_status in [
+        'present',
+        'absent',
+        'leave'
+    ]:
+
+        records = records.filter(
+            status=selected_status
+        )
+
+    records = records.order_by('-date')
+
+    paginator = Paginator(records, 10)
+
+    page_number = request.GET.get('page')
+
+    page_obj = paginator.get_page(page_number)
+
+    context = {
+
+        'student': student,
+
+        'page_obj': page_obj,
+
+        'selected_month': selected_month,
+
+        'selected_status': selected_status,
+
+        'total_days': total_days,
+
+        'present_days': present_days,
+
+        'absent_days': absent_days,
+
+        'leave_days': leave_days,
+
+        'morning_sessions': morning_sessions,
+
+        'afternoon_sessions': afternoon_sessions,
+
+        'pending_lunch_returns': pending_lunch_returns,
+
+    }
+
+    return render(
+
+        request,
+
+        'attendance/student_attendance_history.html',
+
+        context
     )

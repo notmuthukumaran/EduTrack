@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Attendance History | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .summary div {
+            border: 1px solid #ccc;
+            padding: 15px;
+            min-width: 120px;
+        }
+
+        .present {
+            color: green;
+        }
+
+        .absent {
+            color: red;
+        }
+
+        .leave {
+            color: blue;
+        }
+
+        .pending {
+            color: orange;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #eeeeee;
+        }
+
+        input, select, button {
+            padding: 8px;
+            margin: 5px;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .pagination {
+            margin-top: 20px;
+        }
+
+        .pagination a {
+            margin: 5px;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>My Attendance History</h1>
+
+    <a href="{% url 'student_dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    |
+
+    <a href="{% url 'student_attendance' %}">
+        Today's Attendance
+    </a>
+
+    <hr>
+
+    <p>
+        Student ID: {{ student.student_id }}
+    </p>
+
+    <p>
+        Name: {{ student.user.get_full_name }}
+    </p>
+
+    <hr>
+
+    <!-- Attendance Summary -->
+
+    <div class="summary">
+
+        <div>
+
+            Recorded Days
+
+            <h2>{{ total_days }}</h2>
+
+        </div>
+
+        <div class="present">
+
+            Present Days
+
+            <h2>{{ present_days }}</h2>
+
+        </div>
+
+        <div class="absent">
+
+            Absent Days
+
+            <h2>{{ absent_days }}</h2>
+
+        </div>
+
+        <div class="leave">
+
+            Leave Days
+
+            <h2>{{ leave_days }}</h2>
+
+        </div>
+
+        <div>
+
+            Morning Sessions
+
+            <h2>{{ morning_sessions }}</h2>
+
+        </div>
+
+        <div>
+
+            Afternoon Sessions
+
+            <h2>{{ afternoon_sessions }}</h2>
+
+        </div>
+
+        <div class="pending">
+
+            Pending Lunch Returns
+
+            <h2>{{ pending_lunch_returns }}</h2>
+
+        </div>
+
+    </div>
+
+
+    <!-- Attendance Filters -->
+
+    <form method="GET">
+
+        <label for="month">
+            Select Month:
+        </label>
+
+        <input type="month"
+               id="month"
+               name="month"
+               value="{{ selected_month }}">
+
+        <select name="status">
+
+            <option value="">
+                All Status
+            </option>
+
+            <option value="present"
+                {% if selected_status == 'present' %}
+                    selected
+                {% endif %}>
+
+                Present
+
+            </option>
+
+            <option value="absent"
+                {% if selected_status == 'absent' %}
+                    selected
+                {% endif %}>
+
+                Absent
+
+            </option>
+
+            <option value="leave"
+                {% if selected_status == 'leave' %}
+                    selected
+                {% endif %}>
+
+                Leave
+
+            </option>
+
+        </select>
+
+        <button type="submit">
+            Filter
+        </button>
+
+        <a href="{% url 'student_attendance_history' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <br>
+
+
+    <!-- Attendance History Table -->
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Date</th>
+                    <th>Day</th>
+                    <th>Check-in</th>
+                    <th>Lunch Out</th>
+                    <th>Lunch Return</th>
+                    <th>Check-out</th>
+                    <th>Morning</th>
+                    <th>Afternoon</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for record in page_obj %}
+
+                    <tr>
+
+                        <td>
+                            {{ record.date|date:"d-m-Y" }}
+                        </td>
+
+                        <td>
+                            {{ record.date|date:"l" }}
+                        </td>
+
+                        <td>
+                            {{ record.check_in|date:"h:i A"|default:"-" }}
+                        </td>
+
+                        <td>
+                            {{ record.lunch_out|date:"h:i A"|default:"-" }}
+                        </td>
+
+                        <td>
+
+                            {% if record.lunch_out and not record.lunch_in %}
+
+                                <span class="pending">
+                                    Pending
+                                </span>
+
+                            {% else %}
+
+                                {{ record.lunch_in|date:"h:i A"|default:"-" }}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+                            {{ record.check_out|date:"h:i A"|default:"-" }}
+                        </td>
+
+                        <td>
+
+                            {% if record.morning_session %}
+
+                                <span class="present">
+                                    Attended
+                                </span>
+
+                            {% else %}
+
+                                Not marked
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {% if record.afternoon_session %}
+
+                                <span class="present">
+                                    Attended
+                                </span>
+
+                            {% else %}
+
+                                Not marked
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="{{ record.status }}">
+
+                            {{ record.get_status_display }}
+
+                        </td>
+
+                        <td>
+
+                            {{ record.remarks|default:"-" }}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="10">
+
+                            No attendance records found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- Pagination -->
+
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+
+            <a href="?page=1&month={{ selected_month|urlencode }}&status={{ selected_status|urlencode }}">
+                First
+            </a>
+
+            <a href="?page={{ page_obj.previous_page_number }}&month={{ selected_month|urlencode }}&status={{ selected_status|urlencode }}">
+                Previous
+            </a>
+
+        {% endif %}
+
+        <span>
+
+            Page {{ page_obj.number }}
+            of {{ page_obj.paginator.num_pages }}
+
+        </span>
+
+        {% if page_obj.has_next %}
+
+            <a href="?page={{ page_obj.next_page_number }}&month={{ selected_month|urlencode }}&status={{ selected_status|urlencode }}">
+                Next
+            </a>
+
+            <a href="?page={{ page_obj.paginator.num_pages }}&month={{ selected_month|urlencode }}&status={{ selected_status|urlencode }}">
+                Last
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</body>
+</html>
