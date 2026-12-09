@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Attendance Analytics | EduTrack</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .summary div {
+            border: 1px solid #ccc;
+            padding: 15px;
+            min-width: 130px;
+        }
+
+        .present {
+            color: green;
+        }
+
+        .absent {
+            color: red;
+        }
+
+        .leave {
+            color: blue;
+        }
+
+        .pending {
+            color: orange;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #eeeeee;
+        }
+
+        input, button {
+            padding: 8px;
+            margin: 5px;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .charts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .chart-box {
+            width: 400px;
+            max-width: 100%;
+        }
+
+        @media print {
+
+            .no-print {
+                display: none;
+            }
+
+            body {
+                padding: 0;
+            }
+
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>Attendance Analytics</h1>
+
+    <div class="no-print">
+
+        <a href="{% url 'admin_dashboard' %}">
+            Back to Dashboard
+        </a>
+
+        |
+
+        <a href="{% url 'admin_attendance_list' %}">
+            Manage Attendance
+        </a>
+
+    </div>
+
+    <hr>
+
+    <!-- Filters -->
+
+    <form method="GET" class="no-print">
+
+        <label for="month">
+            Select Month:
+        </label>
+
+        <input type="month"
+               id="month"
+               name="month"
+               value="{{ selected_month }}"
+               required>
+
+        <input type="text"
+               name="search"
+               placeholder="Search student"
+               value="{{ search }}">
+
+        <button type="submit">
+            Filter
+        </button>
+
+        <a href="{% url 'admin_attendance_analytics' %}">
+            Reset
+        </a>
+
+        <button type="button"
+                onclick="window.print()">
+
+            Print Report
+
+        </button>
+
+    </form>
+
+    <h2>Monthly Report: {{ selected_month }}</h2>
+
+
+    <!-- Summary -->
+
+    <div class="summary">
+
+        <div>
+
+            Total Students
+
+            <h2>{{ total_students }}</h2>
+
+        </div>
+
+        <div>
+
+            Recorded Student Days
+
+            <h2>{{ total_recorded_days }}</h2>
+
+        </div>
+
+        <div class="present">
+
+            Present Days
+
+            <h2>{{ total_present }}</h2>
+
+        </div>
+
+        <div class="absent">
+
+            Absent Days
+
+            <h2>{{ total_absent }}</h2>
+
+        </div>
+
+        <div class="leave">
+
+            Leave Days
+
+            <h2>{{ total_leave }}</h2>
+
+        </div>
+
+        <div>
+
+            Overall Attendance
+
+            <h2>
+
+                {% if overall_percentage is not None %}
+
+                    {{ overall_percentage }}%
+
+                {% else %}
+
+                    N/A
+
+                {% endif %}
+
+            </h2>
+
+        </div>
+
+    </div>
+
+
+    <!-- Charts -->
+
+    <div class="charts">
+
+        <div class="chart-box">
+
+            <h3>Attendance Distribution</h3>
+
+            <canvas id="attendanceChart"></canvas>
+
+        </div>
+
+        <div class="chart-box">
+
+            <h3>Attendance Comparison</h3>
+
+            <canvas id="comparisonChart"></canvas>
+
+        </div>
+
+    </div>
+
+
+    <!-- Student Attendance Report -->
+
+    <h2>Student-wise Attendance Report</h2>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Student ID</th>
+                    <th>Student Name</th>
+                    <th>Recorded Days</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Leave</th>
+                    <th>Morning Sessions</th>
+                    <th>Afternoon Sessions</th>
+                    <th>Pending Lunch Returns</th>
+                    <th>Attendance Percentage</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for student in students %}
+
+                    <tr>
+
+                        <td>
+                            {{ student.student_id }}
+                        </td>
+
+                        <td>
+                            {{ student.user.get_full_name }}
+                        </td>
+
+                        <td>
+                            {{ student.total_days }}
+                        </td>
+
+                        <td class="present">
+                            {{ student.present_days }}
+                        </td>
+
+                        <td class="absent">
+                            {{ student.absent_days }}
+                        </td>
+
+                        <td class="leave">
+                            {{ student.leave_days }}
+                        </td>
+
+                        <td>
+                            {{ student.morning_sessions }}
+                        </td>
+
+                        <td>
+                            {{ student.afternoon_sessions }}
+                        </td>
+
+                        <td class="pending">
+                            {{ student.pending_lunch_returns }}
+                        </td>
+
+                        <td>
+
+                            {% if student.attendance_percentage is not None %}
+
+                                {{ student.attendance_percentage }}%
+
+                            {% else %}
+
+                                N/A
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="10">
+
+                            No students found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <p>
+        Attendance percentage is calculated using
+        recorded attendance days only.
+    </p>
+
+
+    <!-- Safe Chart Data -->
+
+    {{ total_present|json_script:"present-data" }}
+
+    {{ total_absent|json_script:"absent-data" }}
+
+    {{ total_leave|json_script:"leave-data" }}
+
+
+    <!-- Chart JavaScript -->
+
+    <script>
+
+        const present = JSON.parse(
+            document.getElementById('present-data').textContent
+        );
+
+        const absent = JSON.parse(
+            document.getElementById('absent-data').textContent
+        );
+
+        const leave = JSON.parse(
+            document.getElementById('leave-data').textContent
+        );
+
+        if (typeof Chart !== 'undefined') {
+
+            new Chart(
+                document.getElementById('attendanceChart'),
+                {
+                    type: 'doughnut',
+
+                    data: {
+
+                        labels: [
+                            'Present',
+                            'Absent',
+                            'Leave'
+                        ],
+
+                        datasets: [{
+
+                            data: [
+                                present,
+                                absent,
+                                leave
+                            ],
+
+                            backgroundColor: [
+                                '#16a34a',
+                                '#dc2626',
+                                '#2563eb'
+                            ]
+
+                        }]
+
+                    }
+
+                }
+            );
+
+
+            new Chart(
+                document.getElementById('comparisonChart'),
+                {
+                    type: 'bar',
+
+                    data: {
+
+                        labels: [
+                            'Present',
+                            'Absent',
+                            'Leave'
+                        ],
+
+                        datasets: [{
+
+                            label: 'Recorded Student Days',
+
+                            data: [
+                                present,
+                                absent,
+                                leave
+                            ],
+
+                            backgroundColor: [
+                                '#16a34a',
+                                '#dc2626',
+                                '#2563eb'
+                            ]
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        scales: {
+
+                            y: {
+
+                                beginAtZero: true,
+
+                                ticks: {
+                                    precision: 0
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+    </script>
+
+</body>
+</html>

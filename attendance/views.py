@@ -26,6 +26,8 @@ from django.contrib import messages
 from .forms import AttendanceForm
 from .models import AttendanceCorrection
 from datetime import datetime
+from django.db.models import Count, Q
+from datetime import datetime
 
 
 # Student Attendance Page
@@ -1070,6 +1072,190 @@ def student_attendance_history(request):
         request,
 
         'attendance/student_attendance_history.html',
+
+        context
+    )
+@login_required
+def admin_attendance_analytics(request):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    today = timezone.localdate()
+
+    selected_month = request.GET.get(
+        'month',
+        today.strftime('%Y-%m')
+    )
+
+    search = request.GET.get('search', '').strip()
+
+    try:
+
+        month_date = datetime.strptime(
+            selected_month,
+            '%Y-%m'
+        )
+
+    except ValueError:
+
+        month_date = today
+
+        selected_month = today.strftime('%Y-%m')
+
+    month_filter = Q(
+        attendance_records__date__year=month_date.year,
+        attendance_records__date__month=month_date.month
+    )
+
+    students = Student.objects.select_related(
+        'user'
+    ).all()
+
+    if search:
+
+        students = students.filter(
+
+            Q(student_id__icontains=search) |
+
+            Q(user__first_name__icontains=search) |
+
+            Q(user__last_name__icontains=search)
+
+        )
+
+    students = students.annotate(
+
+        total_days=Count(
+            'attendance_records',
+            filter=month_filter
+        ),
+
+        present_days=Count(
+            'attendance_records',
+            filter=month_filter & Q(
+                attendance_records__status='present'
+            )
+        ),
+
+        absent_days=Count(
+            'attendance_records',
+            filter=month_filter & Q(
+                attendance_records__status='absent'
+            )
+        ),
+
+        leave_days=Count(
+            'attendance_records',
+            filter=month_filter & Q(
+                attendance_records__status='leave'
+            )
+        ),
+
+        morning_sessions=Count(
+            'attendance_records',
+            filter=month_filter & Q(
+                attendance_records__status='present',
+                attendance_records__morning_session=True
+            )
+        ),
+
+        afternoon_sessions=Count(
+            'attendance_records',
+            filter=month_filter & Q(
+                attendance_records__status='present',
+                attendance_records__afternoon_session=True
+            )
+        ),
+
+        pending_lunch_returns=Count(
+            'attendance_records',
+            filter=month_filter & Q(
+                attendance_records__lunch_out__isnull=False,
+                attendance_records__lunch_in__isnull=True
+            )
+        )
+
+    ).order_by('student_id')
+
+    students = list(students)
+
+    total_students = len(students)
+
+    total_present = 0
+
+    total_absent = 0
+
+    total_leave = 0
+
+    total_recorded_days = 0
+
+    for student in students:
+
+        if student.total_days > 0:
+
+            student.attendance_percentage = round(
+
+                student.present_days /
+                student.total_days * 100,
+
+                2
+            )
+
+        else:
+
+            student.attendance_percentage = None
+
+        total_present += student.present_days
+
+        total_absent += student.absent_days
+
+        total_leave += student.leave_days
+
+        total_recorded_days += student.total_days
+
+    if total_recorded_days > 0:
+
+        overall_percentage = round(
+
+            total_present /
+            total_recorded_days * 100,
+
+            2
+        )
+
+    else:
+
+        overall_percentage = None
+
+    context = {
+
+        'students': students,
+
+        'selected_month': selected_month,
+
+        'search': search,
+
+        'total_students': total_students,
+
+        'total_present': total_present,
+
+        'total_absent': total_absent,
+
+        'total_leave': total_leave,
+
+        'total_recorded_days': total_recorded_days,
+
+        'overall_percentage': overall_percentage,
+
+    }
+
+    return render(
+
+        request,
+
+        'attendance/admin_attendance_analytics.html',
 
         context
     )

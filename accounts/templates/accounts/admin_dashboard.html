@@ -59,6 +59,15 @@
         Manage Attendance
     </a>
 </p>
+<p>
+
+    <a href="{% url 'admin_attendance_analytics' %}">
+
+        Attendance Analytics
+
+    </a>
+
+</p>
 
     <form method="POST" action="{% url 'logout' %}">
         {% csrf_token %}
