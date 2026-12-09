@@ -36,29 +36,42 @@ class AttendanceForm(forms.ModelForm):
             ),
 
             'check_in': forms.DateTimeInput(
-                attrs={'type': 'datetime-local'},
-                format='%Y-%m-%dT%H:%M'
+                attrs={
+                    'type': 'datetime-local',
+                    'step': '1'
+                },
+                format='%Y-%m-%dT%H:%M:%S'
             ),
 
             'check_out': forms.DateTimeInput(
-                attrs={'type': 'datetime-local'},
-                format='%Y-%m-%dT%H:%M'
+                attrs={
+                    'type': 'datetime-local',
+                    'step': '1'
+                },
+                format='%Y-%m-%dT%H:%M:%S'
             ),
 
             'lunch_out': forms.DateTimeInput(
-                attrs={'type': 'datetime-local'},
-                format='%Y-%m-%dT%H:%M'
+                attrs={
+                    'type': 'datetime-local',
+                    'step': '1'
+                },
+                format='%Y-%m-%dT%H:%M:%S'
             ),
 
             'lunch_in': forms.DateTimeInput(
-                attrs={'type': 'datetime-local'},
-                format='%Y-%m-%dT%H:%M'
+                attrs={
+                    'type': 'datetime-local',
+                    'step': '1'
+                },
+                format='%Y-%m-%dT%H:%M:%S'
             ),
 
             'remarks': forms.Textarea(
                 attrs={'rows': 3}
             ),
-        }
+
+        } 
 
     def __init__(self, *args, **kwargs):
 

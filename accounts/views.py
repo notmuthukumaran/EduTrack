@@ -3,15 +3,25 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import HttpResponseForbidden
+from .models import User
+from django.contrib.auth import authenticate, login, logout
+from django.contrib import messages
+from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_POST
+from django.contrib.auth.decorators import login_required
 
 
+@require_http_methods(['GET', 'POST'])
 def login_view(request):
 
     if request.user.is_authenticated:
+
         return redirect('dashboard')
 
     if request.method == 'POST':
+
         username = request.POST.get('username')
+
         password = request.POST.get('password')
 
         user = authenticate(
@@ -21,23 +31,54 @@ def login_view(request):
         )
 
         if user is not None:
+
             login(request, user)
+
+            if user.role == 'student':
+
+                if not request.session.session_key:
+
+                    request.session.save()
+
+                User.objects.filter(
+                    pk=user.pk
+                ).update(
+                    active_session_key=request.session.session_key
+                )
+
             return redirect('dashboard')
 
-        messages.error(request, 'Invalid username or password')
+        else:
 
-    return render(request, 'accounts/login.html')
+            messages.error(
+                request,
+                'Invalid username or password.'
+            )
 
+    return render(
+        request,
+        'accounts/login.html'
+    )
 
 @login_required
+@require_POST
 def logout_view(request):
 
-    if request.method == 'POST':
-        logout(request)
-        return redirect('login')
+    if request.user.role == 'student':
 
-    return HttpResponseForbidden()
+        User.objects.filter(
 
+            pk=request.user.pk,
+
+            active_session_key=request.session.session_key
+
+        ).update(
+            active_session_key=None
+        )
+
+    logout(request)
+
+    return redirect('login')
 
 @login_required
 def dashboard(request):

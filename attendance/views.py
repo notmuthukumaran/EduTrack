@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden, JsonResponse
 from django.views.decorators.http import require_POST
 import time
-
+from django.views.decorators.cache import never_cache
 from django.conf import settings
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
@@ -32,6 +32,7 @@ from datetime import datetime
 
 # Student Attendance Page
 @login_required
+@never_cache
 def student_attendance(request):
 
     if request.user.role != 'student':
@@ -946,6 +947,7 @@ def admin_attendance_history(request, id):
         }
     )
 @login_required
+@never_cache
 def student_attendance_history(request):
 
     if request.user.role != 'student':
