@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Student Fee Details | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        table {
+            width: 600px;
+            max-width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #eee;
+        }
+
+        .paid {
+            color: green;
+        }
+
+        .balance {
+            color: red;
+        }
+
+        .success {
+            color: green;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>Student Fee Details</h1>
+
+    <a href="{% url 'fee_enrollment_list' %}">
+        Back to Manage Fees
+    </a>
+
+    |
+
+    <a href="{% url 'edit_fee_account' fee_account.id %}">
+        Edit Fee Account
+    </a>
+
+    <hr>
+
+    {% for message in messages %}
+
+        <p class="{{ message.tags }}">
+            {{ message }}
+        </p>
+
+    {% endfor %}
+
+    <h2>Student Information</h2>
+
+    <p>
+        Student ID:
+        {{ fee_account.enrollment.student.student_id }}
+    </p>
+
+    <p>
+        Student Name:
+        {{ fee_account.enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Course:
+        {{ fee_account.enrollment.course.course_name }}
+    </p>
+
+    <h2>Fee Summary</h2>
+
+    <table>
+
+        <tr>
+
+            <th>Original Fee</th>
+
+            <td>
+                ₹{{ fee_account.original_fee }}
+            </td>
+
+        </tr>
+
+        <tr>
+
+            <th>Discount</th>
+
+            <td>
+                ₹{{ fee_account.discount }}
+            </td>
+
+        </tr>
+
+        <tr>
+
+            <th>Discount Reason</th>
+
+            <td>
+                {{ fee_account.discount_reason|default:"-" }}
+            </td>
+
+        </tr>
+
+        <tr>
+
+            <th>Final Payable Fee</th>
+
+            <td>
+                ₹{{ fee_account.total_fee }}
+            </td>
+
+        </tr>
+
+        <tr>
+
+            <th>Paid Amount</th>
+
+            <td class="paid">
+                ₹{{ fee_account.paid_amount }}
+            </td>
+
+        </tr>
+
+        <tr>
+
+            <th>Outstanding Balance</th>
+
+            <td class="balance">
+                ₹{{ fee_account.balance_amount }}
+            </td>
+
+        </tr>
+
+        <tr>
+
+            <th>Payment Status</th>
+
+            <td>
+                {{ fee_account.payment_status }}
+            </td>
+
+        </tr>
+
+        <tr>
+
+            <th>Remarks</th>
+
+            <td>
+                {{ fee_account.remarks|default:"-" }}
+            </td>
+
+        </tr>
+
+    </table>
+
+</body>
+</html>

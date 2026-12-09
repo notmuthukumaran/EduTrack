@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>{{ title }} | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        input, textarea, button {
+            padding: 8px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .errorlist {
+            color: red;
+        }
+
+        .fee-summary {
+            border: 1px solid #ccc;
+            padding: 15px;
+            max-width: 400px;
+            margin: 20px 0;
+        }
+
+        .payable {
+            color: green;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>{{ title }}</h1>
+
+    <a href="{% url 'fee_enrollment_list' %}">
+        Back to Manage Fees
+    </a>
+
+    <hr>
+
+    <p>
+        Student ID:
+        {{ enrollment.student.student_id }}
+    </p>
+
+    <p>
+        Student Name:
+        {{ enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Course:
+        {{ enrollment.course.course_name }}
+    </p>
+
+    <div class="fee-summary">
+
+        <p>
+            Original Fee:
+            ₹{{ original_fee }}
+        </p>
+
+        <h2 class="payable">
+
+            Final Payable Fee:
+
+            <span id="finalFee">
+                ₹{{ original_fee }}
+            </span>
+
+        </h2>
+
+    </div>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Save Fee Account
+        </button>
+
+        <a href="{% url 'fee_enrollment_list' %}">
+            Cancel
+        </a>
+
+    </form>
+
+    {{ original_fee|stringformat:".2f"|json_script:"original-fee-data" }}
+
+    <script>
+
+        const originalFee = Number(
+            JSON.parse(
+                document.getElementById(
+                    'original-fee-data'
+                ).textContent
+            )
+        );
+
+        const discountInput = document.getElementById(
+            'id_discount'
+        );
+
+        const finalFeeText = document.getElementById(
+            'finalFee'
+        );
+
+        function calculateFee() {
+
+            const discount = Number(
+                discountInput.value || 0
+            );
+
+            if (
+                !Number.isFinite(discount) ||
+                discount < 0 ||
+                discount > originalFee
+            ) {
+
+                finalFeeText.textContent = 'Invalid discount';
+
+                finalFeeText.style.color = 'red';
+
+                return;
+
+            }
+
+            const finalFee = originalFee - discount;
+
+            finalFeeText.textContent =
+                '₹' + finalFee.toFixed(2);
+
+            finalFeeText.style.color = 'green';
+
+        }
+
+        discountInput.addEventListener(
+            'input',
+            calculateFee
+        );
+
+        calculateFee();
+
+    </script>
+
+</body>
+</html>

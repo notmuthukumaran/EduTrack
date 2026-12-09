@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Manage Fees | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #eee;
+        }
+
+        input, select, button {
+            padding: 8px;
+            margin: 5px;
+        }
+
+        .configured {
+            color: green;
+        }
+
+        .pending {
+            color: orange;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>Manage Student Fees</h1>
+
+    <a href="{% url 'admin_dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    <hr>
+
+    {% for message in messages %}
+
+        <p>{{ message }}</p>
+
+    {% endfor %}
+
+    <form method="GET">
+
+        <input type="text"
+               name="search"
+               placeholder="Search student or course"
+               value="{{ search }}">
+
+        <select name="fee_status">
+
+            <option value="">All Fee Accounts</option>
+
+            <option value="configured"
+                {% if fee_status == 'configured' %}
+                    selected
+                {% endif %}>
+
+                Configured
+
+            </option>
+
+            <option value="not_configured"
+                {% if fee_status == 'not_configured' %}
+                    selected
+                {% endif %}>
+
+                Not Configured
+
+            </option>
+
+        </select>
+
+        <button type="submit">Filter</button>
+
+        <a href="{% url 'fee_enrollment_list' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <br>
+
+    <table>
+
+        <thead>
+
+            <tr>
+
+                <th>Student ID</th>
+                <th>Student Name</th>
+                <th>Course</th>
+                <th>Agreed Fee</th>
+                <th>Enrollment Status</th>
+                <th>Fee Account</th>
+                <th>Actions</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for enrollment in page_obj %}
+
+                <tr>
+
+                    <td>
+                        {{ enrollment.student.student_id }}
+                    </td>
+
+                    <td>
+                        {{ enrollment.student.user.get_full_name }}
+                    </td>
+
+                    <td>
+                        {{ enrollment.course.course_name }}
+                    </td>
+
+                    <td>
+                        ₹{{ enrollment.agreed_fee }}
+                    </td>
+
+                    <td>
+                        {{ enrollment.get_status_display }}
+                    </td>
+
+                    <td>
+
+                        {% if enrollment.fee_account %}
+
+                            <span class="configured">
+                                Configured
+                            </span>
+
+                        {% else %}
+
+                            <span class="pending">
+                                Not Configured
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if enrollment.fee_account %}
+
+                            <a href="{% url 'fee_account_detail' enrollment.fee_account.id %}">
+                                View Fees
+                            </a>
+
+                        {% else %}
+
+                            <a href="{% url 'configure_fee' enrollment.id %}">
+                                Configure Fee
+                            </a>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="7">
+                        No enrollments found.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <br>
+
+    {% if page_obj.has_previous %}
+
+        <a href="?page={{ page_obj.previous_page_number }}&search={{ search|urlencode }}&fee_status={{ fee_status|urlencode }}">
+            Previous
+        </a>
+
+    {% endif %}
+
+    Page {{ page_obj.number }}
+    of {{ page_obj.paginator.num_pages }}
+
+    {% if page_obj.has_next %}
+
+        <a href="?page={{ page_obj.next_page_number }}&search={{ search|urlencode }}&fee_status={{ fee_status|urlencode }}">
+            Next
+        </a>
+
+    {% endif %}
+
+</body>
+</html>
