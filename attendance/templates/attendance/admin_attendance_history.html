@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Attendance History | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: left;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background-color: #eee;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>Attendance Correction History</h1>
+
+    <a href="{% url 'admin_attendance_list' %}">
+        Back to Attendance
+    </a>
+
+    <hr>
+
+    <p>
+        Student: {{ attendance.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Student ID: {{ attendance.student.student_id }}
+    </p>
+
+    <p>
+        Attendance Date: {{ attendance.date|date:"d-m-Y" }}
+    </p>
+
+    <hr>
+
+    <table>
+
+        <thead>
+
+            <tr>
+                <th>Corrected By</th>
+                <th>Previous Data</th>
+                <th>Updated Data</th>
+                <th>Reason</th>
+                <th>Corrected At</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for correction in corrections %}
+
+                <tr>
+
+                    <td>
+                        {{ correction.corrected_by.username }}
+                    </td>
+
+                    <td>
+
+                        {% for key, value in correction.previous_data.items %}
+
+                            <p>
+                                <strong>{{ key }}:</strong>
+                                {{ value }}
+                            </p>
+
+                        {% empty %}
+
+                            New attendance record
+
+                        {% endfor %}
+
+                    </td>
+
+                    <td>
+
+                        {% for key, value in correction.updated_data.items %}
+
+                            <p>
+                                <strong>{{ key }}:</strong>
+                                {{ value }}
+                            </p>
+
+                        {% endfor %}
+
+                    </td>
+
+                    <td>
+                        {{ correction.reason }}
+                    </td>
+
+                    <td>
+                        {{ correction.corrected_at|date:"d-m-Y h:i A" }}
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="5">
+                        No correction history available.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</body>
+</html>

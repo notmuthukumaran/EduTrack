@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>{{ title }} | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        input, select, textarea {
+            padding: 8px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        button {
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+
+        .errorlist {
+            color: red;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>{{ title }}</h1>
+
+    <a href="{% url 'admin_attendance_list' %}">
+        Back to Attendance
+    </a>
+
+    <hr>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Save Attendance
+        </button>
+
+        <a href="{% url 'admin_attendance_list' %}">
+            Cancel
+        </a>
+
+    </form>
+
+</body>
+</html>

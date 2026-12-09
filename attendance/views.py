@@ -21,6 +21,10 @@ from datetime import time as datetime_time
 from django.db.models import Q
 from django.core.paginator import Paginator
 from django.utils.dateparse import parse_date
+from django.shortcuts import redirect, get_object_or_404
+from django.contrib import messages
+from .forms import AttendanceForm
+from .models import AttendanceCorrection
 
 
 # Student Attendance Page
@@ -704,4 +708,237 @@ def admin_attendance_list(request):
         request,
         'attendance/admin_attendance_list.html',
         context
+    )
+def attendance_snapshot(attendance):
+
+    fields = [
+        'status',
+        'check_in',
+        'check_out',
+        'lunch_out',
+        'lunch_in',
+        'morning_session',
+        'afternoon_session',
+        'check_in_latitude',
+        'check_in_longitude',
+        'check_out_latitude',
+        'check_out_longitude',
+        'remarks',
+    ]
+
+    data = {
+        'student_id': attendance.student_id,
+        'date': attendance.date.isoformat(),
+    }
+
+    for field in fields:
+
+        value = getattr(attendance, field)
+
+        if hasattr(value, 'isoformat'):
+
+            value = value.isoformat()
+
+        elif value is not None and not isinstance(
+            value, (str, int, float, bool)
+        ):
+
+            value = str(value)
+
+        data[field] = value
+
+    return data
+@login_required
+def admin_add_attendance(request):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    if request.method == 'POST':
+
+        form = AttendanceForm(request.POST)
+
+        if form.is_valid():
+
+            try:
+
+                with transaction.atomic():
+
+                    attendance = form.save()
+
+                    AttendanceCorrection.objects.create(
+
+                        attendance=attendance,
+
+                        corrected_by=request.user,
+
+                        previous_data={},
+
+                        updated_data=attendance_snapshot(
+                            attendance
+                        ),
+
+                        reason=form.cleaned_data['reason']
+                    )
+
+            except IntegrityError:
+
+                form.add_error(
+                    None,
+                    'Unable to save attendance. '
+                    'Check whether a record already exists.'
+                )
+
+            else:
+
+                messages.success(
+                    request,
+                    'Attendance added successfully.'
+                )
+
+                return redirect('admin_attendance_list')
+
+    else:
+
+        form = AttendanceForm()
+
+    return render(
+
+        request,
+
+        'attendance/admin_attendance_form.html',
+
+        {
+            'form': form,
+            'title': 'Add Attendance'
+        }
+    )
+@login_required
+def admin_edit_attendance(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    if request.method == 'POST':
+
+        with transaction.atomic():
+
+            attendance = get_object_or_404(
+
+                Attendance.objects.select_for_update(),
+
+                id=id
+            )
+
+            previous_data = attendance_snapshot(attendance)
+
+            form = AttendanceForm(
+                request.POST,
+                instance=attendance
+            )
+
+            if form.is_valid():
+
+                updated_attendance = form.save(commit=False)
+
+                if 'check_in' in form.changed_data:
+
+                    updated_attendance.check_in_latitude = None
+                    updated_attendance.check_in_longitude = None
+
+                if 'check_out' in form.changed_data:
+
+                    updated_attendance.check_out_latitude = None
+                    updated_attendance.check_out_longitude = None
+
+                updated_data = attendance_snapshot(
+                    updated_attendance
+                )
+
+                if previous_data != updated_data:
+
+                    updated_attendance.save()
+
+                    AttendanceCorrection.objects.create(
+
+                        attendance=updated_attendance,
+
+                        corrected_by=request.user,
+
+                        previous_data=previous_data,
+
+                        updated_data=updated_data,
+
+                        reason=form.cleaned_data['reason']
+                    )
+
+                    messages.success(
+                        request,
+                        'Attendance updated successfully.'
+                    )
+
+                else:
+
+                    messages.info(
+                        request,
+                        'No attendance changes were made.'
+                    )
+
+                return redirect('admin_attendance_list')
+
+    else:
+
+        attendance = get_object_or_404(
+            Attendance,
+            id=id
+        )
+
+        form = AttendanceForm(instance=attendance)
+
+    return render(
+
+        request,
+
+        'attendance/admin_attendance_form.html',
+
+        {
+            'form': form,
+            'attendance': attendance,
+            'title': 'Edit Attendance'
+        }
+    )
+@login_required
+def admin_attendance_history(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    attendance = get_object_or_404(
+        Attendance,
+        id=id
+    )
+
+    corrections = AttendanceCorrection.objects.filter(
+
+        attendance=attendance
+
+    ).select_related(
+        'corrected_by'
+    ).order_by(
+        '-corrected_at'
+    )
+
+    return render(
+
+        request,
+
+        'attendance/admin_attendance_history.html',
+
+        {
+            'attendance': attendance,
+            'corrections': corrections
+        }
     )

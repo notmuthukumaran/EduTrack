@@ -52,6 +52,23 @@ urlpatterns = [
     'manage/',
     views.admin_attendance_list,
     name='admin_attendance_list'
+    ),
+    path(
+    'manage/add/',
+    views.admin_add_attendance,
+    name='admin_add_attendance'
+),
+
+path(
+    'manage/edit/<int:id>/',
+    views.admin_edit_attendance,
+    name='admin_edit_attendance'
+),
+
+path(
+    'manage/history/<int:id>/',
+    views.admin_attendance_history,
+    name='admin_attendance_history'
 ),
 
 ]
