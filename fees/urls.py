@@ -27,5 +27,22 @@ urlpatterns = [
         views.edit_fee_account,
         name='edit_fee_account'
     ),
+    path(
+    '<int:id>/installments/',
+    views.installment_list,
+    name='installment_list'
+),
+
+path(
+    '<int:id>/installments/add/',
+    views.add_installment,
+    name='add_installment'
+),
+
+path(
+    'installments/edit/<int:id>/',
+    views.edit_installment,
+    name='edit_installment'
+),
 
 ]

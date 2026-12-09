@@ -1,7 +1,7 @@
 from django import forms
 from decimal import Decimal
 from .models import FeeAccount
-
+from .models import FeeAccount, FeeInstallment
 
 class FeeAccountForm(forms.ModelForm):
 
@@ -102,5 +102,122 @@ class FeeAccountForm(forms.ModelForm):
                         'discount',
                         'Revise the installment schedule before changing the discount.'
                     )
+
+        return cleaned_data
+class FeeInstallmentForm(forms.ModelForm):
+
+    class Meta:
+
+        model = FeeInstallment
+
+        fields = [
+            'installment_number',
+            'amount',
+            'due_date',
+            'remarks',
+        ]
+
+        widgets = {
+
+            'installment_number': forms.NumberInput(
+                attrs={'min': '1'}
+            ),
+
+            'amount': forms.NumberInput(
+                attrs={
+                    'min': '0.01',
+                    'step': '0.01'
+                }
+            ),
+
+            'due_date': forms.DateInput(
+                attrs={'type': 'date'},
+                format='%Y-%m-%d'
+            ),
+
+            'remarks': forms.Textarea(
+                attrs={'rows': 3}
+            ),
+
+        }
+
+    def __init__(self, *args, fee_account=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.fee_account = fee_account
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        installment_number = cleaned_data.get(
+            'installment_number'
+        )
+
+        amount = cleaned_data.get('amount')
+
+        due_date = cleaned_data.get('due_date')
+
+        installments = FeeInstallment.objects.filter(
+            fee_account=self.fee_account
+        )
+
+        if self.instance.pk:
+
+            installments = installments.exclude(
+                pk=self.instance.pk
+            )
+
+        if installment_number is not None:
+
+            if installments.filter(
+                installment_number=installment_number
+            ).exists():
+
+                self.add_error(
+                    'installment_number',
+                    'This installment number already exists.'
+                )
+
+        if amount is not None:
+
+            scheduled_amount = sum(
+                installments.values_list(
+                    'amount',
+                    flat=True
+                ),
+                Decimal('0.00')
+            )
+
+            remaining_amount = (
+                self.fee_account.total_fee -
+                scheduled_amount
+            )
+
+            if amount > remaining_amount:
+
+                self.add_error(
+                    'amount',
+                    f'Maximum allowed amount is ₹{remaining_amount}.'
+                )
+
+        if due_date:
+
+            if due_date < self.fee_account.enrollment.enrollment_date:
+
+                self.add_error(
+                    'due_date',
+                    'Due date cannot be before the enrollment date.'
+                )
+
+        if self.fee_account.payments.filter(
+            status='completed'
+        ).exists():
+
+            self.add_error(
+                None,
+                'Installment changes are restricted after payments have been recorded.'
+            )
 
         return cleaned_data

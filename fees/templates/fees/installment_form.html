@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>{{ title }} | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        input, textarea, button {
+            padding: 8px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .errorlist {
+            color: red;
+        }
+
+        .summary {
+            border: 1px solid #ccc;
+            padding: 15px;
+            max-width: 400px;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>{{ title }}</h1>
+
+    <a href="{% url 'installment_list' fee_account.id %}">
+        Back to Installments
+    </a>
+
+    <hr>
+
+    <p>
+        Student:
+        {{ fee_account.enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Course:
+        {{ fee_account.enrollment.course.course_name }}
+    </p>
+
+    <div class="summary">
+
+        <p>
+            Total Payable Fee:
+            ₹{{ fee_account.total_fee }}
+        </p>
+
+        <p>
+            Scheduled Amount:
+            ₹{{ scheduled_amount }}
+        </p>
+
+        <p>
+            Unscheduled Amount:
+            ₹{{ unscheduled_amount }}
+        </p>
+
+    </div>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Save Installment
+        </button>
+
+        <a href="{% url 'installment_list' fee_account.id %}">
+            Cancel
+        </a>
+
+    </form>
+
+</body>
+</html>

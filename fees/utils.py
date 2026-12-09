@@ -1,5 +1,6 @@
 from .models import FeeAuditLog
-
+from decimal import Decimal
+from django.db.models import Sum
 
 def fee_account_snapshot(fee_account):
 
@@ -48,3 +49,41 @@ def create_fee_audit_log(
         reason=reason
 
     )
+def installment_snapshot(installment):
+
+    return {
+
+        'installment_number':
+            installment.installment_number,
+
+        'amount':
+            str(installment.amount),
+
+        'due_date':
+            installment.due_date.isoformat(),
+
+        'remarks':
+            installment.remarks,
+
+    }
+
+
+def get_installment_summary(fee_account):
+
+    scheduled_amount = fee_account.installments.aggregate(
+        total=Sum('amount')
+    )['total'] or Decimal('0.00')
+
+    unscheduled_amount = (
+        fee_account.total_fee - scheduled_amount
+    )
+
+    return {
+
+        'scheduled_amount': scheduled_amount,
+
+        'unscheduled_amount': unscheduled_amount,
+
+        'schedule_complete': unscheduled_amount == 0,
+
+    }

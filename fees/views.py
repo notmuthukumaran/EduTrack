@@ -11,6 +11,17 @@ from courses.models import Enrollment
 from .models import FeeAccount
 from .forms import FeeAccountForm
 from .utils import fee_account_snapshot, create_fee_audit_log
+from django.db.models import Max
+from django.utils import timezone
+
+from .models import FeeInstallment
+
+from .forms import FeeInstallmentForm
+
+from .utils import (
+    installment_snapshot,
+    get_installment_summary
+)
 
 
 @login_required
@@ -343,6 +354,331 @@ def fee_account_detail(request, id):
 
         {
             'fee_account': fee_account
+        }
+
+    )
+@login_required
+def installment_list(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    fee_account = get_object_or_404(
+        FeeAccount,
+        id=id
+    )
+
+    installments = fee_account.installments.all()
+
+    summary = get_installment_summary(
+        fee_account
+    )
+
+    context = {
+
+        'fee_account': fee_account,
+
+        'installments': installments,
+
+        'today': timezone.localdate(),
+
+        'payments_exist': fee_account.payments.filter(
+            status='completed'
+        ).exists(),
+
+        **summary,
+
+    }
+
+    return render(
+
+        request,
+
+        'fees/installment_list.html',
+
+        context
+
+    )
+@login_required
+def add_installment(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    if request.method == 'POST':
+
+        with transaction.atomic():
+
+            fee_account = get_object_or_404(
+
+                FeeAccount.objects.select_for_update(),
+
+                id=id
+
+            )
+
+            form = FeeInstallmentForm(
+
+                request.POST,
+
+                fee_account=fee_account
+
+            )
+
+            if form.is_valid():
+
+                installment = form.save(commit=False)
+
+                installment.fee_account = fee_account
+
+                installment.save()
+
+                create_fee_audit_log(
+
+                    fee_account=fee_account,
+
+                    action='installment_added',
+
+                    user=request.user,
+
+                    updated_data=installment_snapshot(
+                        installment
+                    ),
+
+                    reason='New installment configured'
+
+                )
+
+                messages.success(
+                    request,
+                    'Installment added successfully.'
+                )
+
+                return redirect(
+                    'installment_list',
+                    id=fee_account.id
+                )
+
+    else:
+
+        fee_account = get_object_or_404(
+            FeeAccount,
+            id=id
+        )
+
+        if fee_account.payments.filter(
+            status='completed'
+        ).exists():
+
+            messages.error(
+                request,
+                'Installment changes are restricted after payment.'
+            )
+
+            return redirect(
+                'installment_list',
+                id=id
+            )
+
+        summary = get_installment_summary(
+            fee_account
+        )
+
+        if summary['unscheduled_amount'] <= 0:
+
+            messages.warning(
+                request,
+                'The entire fee amount is already scheduled.'
+            )
+
+            return redirect(
+                'installment_list',
+                id=id
+            )
+
+        last_number = fee_account.installments.aggregate(
+            maximum=Max('installment_number')
+        )['maximum'] or 0
+
+        form = FeeInstallmentForm(
+
+            fee_account=fee_account,
+
+            initial={
+
+                'installment_number': last_number + 1,
+
+                'amount': summary['unscheduled_amount'],
+
+                'due_date': timezone.localdate(),
+
+            }
+
+        )
+
+    return render(
+
+        request,
+
+        'fees/installment_form.html',
+
+        {
+
+            'form': form,
+
+            'fee_account': fee_account,
+
+            'title': 'Add Installment',
+
+            **get_installment_summary(fee_account),
+
+        }
+
+    )
+@login_required
+def edit_installment(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    if request.method == 'POST':
+
+        with transaction.atomic():
+
+            existing_installment = get_object_or_404(
+                FeeInstallment,
+                id=id
+            )
+
+            fee_account = get_object_or_404(
+
+                FeeAccount.objects.select_for_update(),
+
+                id=existing_installment.fee_account_id
+
+            )
+
+            installment = get_object_or_404(
+
+                FeeInstallment.objects.select_for_update(),
+
+                id=id,
+
+                fee_account=fee_account
+
+            )
+
+            previous_data = installment_snapshot(
+                installment
+            )
+
+            form = FeeInstallmentForm(
+
+                request.POST,
+
+                instance=installment,
+
+                fee_account=fee_account
+
+            )
+
+            if form.is_valid():
+
+                updated_installment = form.save(
+                    commit=False
+                )
+
+                updated_data = installment_snapshot(
+                    updated_installment
+                )
+
+                if previous_data != updated_data:
+
+                    updated_installment.save()
+
+                    create_fee_audit_log(
+
+                        fee_account=fee_account,
+
+                        action='installment_updated',
+
+                        user=request.user,
+
+                        previous_data=previous_data,
+
+                        updated_data=updated_data,
+
+                        reason='Installment schedule updated'
+
+                    )
+
+                    messages.success(
+                        request,
+                        'Installment updated successfully.'
+                    )
+
+                else:
+
+                    messages.info(
+                        request,
+                        'No changes were made.'
+                    )
+
+                return redirect(
+                    'installment_list',
+                    id=fee_account.id
+                )
+
+    else:
+
+        installment = get_object_or_404(
+            FeeInstallment,
+            id=id
+        )
+
+        fee_account = installment.fee_account
+
+        if fee_account.payments.filter(
+            status='completed'
+        ).exists():
+
+            messages.error(
+                request,
+                'Installment changes are restricted after payment.'
+            )
+
+            return redirect(
+                'installment_list',
+                id=fee_account.id
+            )
+
+        form = FeeInstallmentForm(
+
+            instance=installment,
+
+            fee_account=fee_account
+
+        )
+
+    return render(
+
+        request,
+
+        'fees/installment_form.html',
+
+        {
+
+            'form': form,
+
+            'fee_account': fee_account,
+
+            'title': 'Edit Installment',
+
+            **get_installment_summary(fee_account),
+
         }
 
     )
