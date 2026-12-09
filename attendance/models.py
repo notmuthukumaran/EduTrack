@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 from students.models import Student
+from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 
@@ -190,3 +191,34 @@ class InstituteLocation(models.Model):
     def __str__(self):
 
         return self.institute_name
+class AttendanceCorrection(models.Model):
+
+    attendance = models.ForeignKey(
+        Attendance,
+        on_delete=models.PROTECT,
+        related_name='corrections'
+    )
+
+    corrected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='attendance_corrections'
+    )
+
+    previous_data = models.JSONField(default=dict)
+
+    updated_data = models.JSONField(default=dict)
+
+    reason = models.TextField()
+
+    corrected_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+
+        ordering = ['-corrected_at']
+
+    def __str__(self):
+
+        return f"{self.attendance} - {self.corrected_at}"

@@ -18,6 +18,9 @@ from django.db import transaction, IntegrityError
 from .models import Attendance
 from .qr_utils import verify_qr_token
 from datetime import time as datetime_time
+from django.db.models import Q
+from django.core.paginator import Paginator
+from django.utils.dateparse import parse_date
 
 
 # Student Attendance Page
@@ -572,3 +575,133 @@ def lunch_return(request):
         'success': True,
         'message': 'Lunch return recorded successfully.'
     })
+@login_required
+def admin_attendance_list(request):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    search = request.GET.get('search', '').strip()
+
+    selected_date = request.GET.get(
+        'date',
+        timezone.localdate().isoformat()
+    )
+
+    status = request.GET.get('status', '')
+
+    lunch_status = request.GET.get('lunch_status', '')
+
+    records = Attendance.objects.select_related(
+        'student',
+        'student__user'
+    ).all()
+
+    if search:
+
+        records = records.filter(
+
+            Q(student__student_id__icontains=search) |
+
+            Q(student__user__first_name__icontains=search) |
+
+            Q(student__user__last_name__icontains=search)
+
+        )
+
+    if selected_date:
+
+        try:
+
+            valid_date = parse_date(selected_date)
+
+        except ValueError:
+
+            valid_date = None
+
+        if valid_date:
+
+            records = records.filter(date=valid_date)
+
+        else:
+
+            records = records.none()
+
+    total_records = records.count()
+
+    present_count = records.filter(
+        status='present'
+    ).count()
+
+    absent_count = records.filter(
+        status='absent'
+    ).count()
+
+    leave_count = records.filter(
+        status='leave'
+    ).count()
+
+    pending_lunch_count = records.filter(
+        lunch_out__isnull=False,
+        lunch_in__isnull=True
+    ).count()
+
+    if status in ['present', 'absent', 'leave']:
+
+        records = records.filter(status=status)
+
+    if lunch_status == 'pending':
+
+        records = records.filter(
+            lunch_out__isnull=False,
+            lunch_in__isnull=True
+        )
+
+    elif lunch_status == 'completed':
+
+        records = records.filter(
+            lunch_out__isnull=False,
+            lunch_in__isnull=False
+        )
+
+    records = records.order_by(
+        '-date',
+        'student__student_id'
+    )
+
+    paginator = Paginator(records, 10)
+
+    page_number = request.GET.get('page')
+
+    page_obj = paginator.get_page(page_number)
+
+    context = {
+
+        'page_obj': page_obj,
+
+        'search': search,
+
+        'selected_date': selected_date,
+
+        'selected_status': status,
+
+        'lunch_status': lunch_status,
+
+        'total_records': total_records,
+
+        'present_count': present_count,
+
+        'absent_count': absent_count,
+
+        'leave_count': leave_count,
+
+        'pending_lunch_count': pending_lunch_count
+
+    }
+
+    return render(
+        request,
+        'attendance/admin_attendance_list.html',
+        context
+    )

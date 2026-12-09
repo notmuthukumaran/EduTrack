@@ -1,6 +1,7 @@
 from django.contrib import admin
 from .models import Attendance
 from .models import InstituteLocation
+from .models import AttendanceCorrection
 
 
 @admin.register(Attendance)
@@ -66,6 +67,46 @@ class InstituteLocationAdmin(admin.ModelAdmin):
             super().has_add_permission(request)
             and not InstituteLocation.objects.exists()
         )
+
+    def has_delete_permission(self, request, obj=None):
+
+        return False
+@admin.register(AttendanceCorrection)
+class AttendanceCorrectionAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'attendance',
+        'corrected_by',
+        'corrected_at',
+        'reason'
+    )
+
+    search_fields = (
+        'attendance__student__student_id',
+        'corrected_by__username',
+        'reason'
+    )
+
+    list_filter = (
+        'corrected_at',
+    )
+
+    readonly_fields = (
+        'attendance',
+        'corrected_by',
+        'previous_data',
+        'updated_data',
+        'reason',
+        'corrected_at'
+    )
+
+    def has_add_permission(self, request):
+
+        return False
+
+    def has_change_permission(self, request, obj=None):
+
+        return False
 
     def has_delete_permission(self, request, obj=None):
 

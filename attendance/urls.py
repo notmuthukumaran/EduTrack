@@ -48,5 +48,10 @@ urlpatterns = [
     views.lunch_return,
     name='lunch_return'
     ),
+    path(
+    'manage/',
+    views.admin_attendance_list,
+    name='admin_attendance_list'
+),
 
 ]

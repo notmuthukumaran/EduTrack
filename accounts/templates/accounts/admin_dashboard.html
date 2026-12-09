@@ -54,6 +54,11 @@
 <a href="{% url 'attendance_qr' %}">
     Generate Attendance QR Code
 </a>
+<p>
+    <a href="{% url 'admin_attendance_list' %}">
+        Manage Attendance
+    </a>
+</p>
 
     <form method="POST" action="{% url 'logout' %}">
         {% csrf_token %}
