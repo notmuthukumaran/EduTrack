@@ -93,4 +93,15 @@ path(
     views.admin_installment_tracking,
     name='admin_installment_tracking'
 ),
+path(
+    'analytics/',
+    views.fee_analytics,
+    name='fee_analytics'
+),
+
+path(
+    'analytics/export/',
+    views.export_fee_analytics,
+    name='export_fee_analytics'
+),
 ]

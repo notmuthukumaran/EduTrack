@@ -5,6 +5,11 @@ from django.utils import timezone
 from decimal import Decimal
 from datetime import timedelta
 from django.utils import timezone
+from decimal import Decimal
+from django.db.models import Sum
+from django.db.models.functions import ExtractMonth
+from calendar import month_abbr
+from .models import FeeAccount, FeePayment
 
 def fee_account_snapshot(fee_account):
 
@@ -401,5 +406,240 @@ def get_fee_due_summary(fee_account):
         'overdue_count': overdue_count,
 
         'status': status,
+
+    }
+def get_fee_analytics(year, course_id=None):
+
+    zero = Decimal('0.00')
+
+    accounts = FeeAccount.objects.select_related(
+        'enrollment__course'
+    )
+
+    if course_id:
+
+        accounts = accounts.filter(
+            enrollment__course_id=course_id
+        )
+
+    payments = FeePayment.objects.filter(
+        fee_account__in=accounts,
+        status='completed'
+    )
+
+    account_totals = accounts.aggregate(
+        original=Sum('original_fee'),
+        discount=Sum('discount')
+    )
+
+    total_original = account_totals['original'] or zero
+
+    total_discount = account_totals['discount'] or zero
+
+    total_payable = total_original - total_discount
+
+    total_collected = payments.aggregate(
+        total=Sum('amount')
+    )['total'] or zero
+
+    total_outstanding = total_payable - total_collected
+
+    if total_payable > 0:
+
+        collection_percentage = round(
+            total_collected / total_payable * 100,
+            2
+        )
+
+    else:
+
+        collection_percentage = zero
+
+    yearly_payments = payments.filter(
+        payment_date__year=year
+    )
+
+    yearly_collection = yearly_payments.aggregate(
+        total=Sum('amount')
+    )['total'] or zero
+
+    monthly_records = yearly_payments.annotate(
+
+        month=ExtractMonth('payment_date')
+
+    ).values('month').annotate(
+
+        total=Sum('amount')
+
+    ).order_by('month')
+
+    monthly_totals = {
+
+        record['month']: record['total']
+
+        for record in monthly_records
+
+    }
+
+    monthly_report = []
+
+    for month in range(1, 13):
+
+        monthly_report.append({
+
+            'month': month_abbr[month],
+
+            'amount': monthly_totals.get(month, zero),
+
+        })
+
+    method_records = yearly_payments.values(
+
+        'payment_method'
+
+    ).annotate(
+
+        total=Sum('amount')
+
+    ).order_by('-total')
+
+    method_choices = dict(
+        FeePayment.PAYMENT_METHODS
+    )
+
+    payment_method_report = []
+
+    for record in method_records:
+
+        payment_method_report.append({
+
+            'method': method_choices.get(
+                record['payment_method'],
+                record['payment_method']
+            ),
+
+            'amount': record['total'],
+
+        })
+
+    course_records = {}
+
+    paid_accounts = payments.values(
+
+        'fee_account_id'
+
+    ).annotate(
+
+        total=Sum('amount')
+
+    )
+
+    paid_totals = {
+
+        record['fee_account_id']: record['total']
+
+        for record in paid_accounts
+
+    }
+
+    for account in accounts:
+
+        course = account.enrollment.course
+
+        if course.id not in course_records:
+
+            course_records[course.id] = {
+
+                'course_code': course.course_code,
+
+                'course_name': course.course_name,
+
+                'account_count': 0,
+
+                'original_fee': zero,
+
+                'discount': zero,
+
+                'payable': zero,
+
+                'collected': zero,
+
+                'outstanding': zero,
+
+            }
+
+        record = course_records[course.id]
+
+        paid = paid_totals.get(account.id, zero)
+
+        record['account_count'] += 1
+
+        record['original_fee'] += account.original_fee
+
+        record['discount'] += account.discount
+
+        record['payable'] += account.total_fee
+
+        record['collected'] += paid
+
+        record['outstanding'] += account.total_fee - paid
+
+    course_report = sorted(
+
+        course_records.values(),
+
+        key=lambda record: record['course_name']
+
+    )
+
+    return {
+
+        'total_original': total_original,
+
+        'total_discount': total_discount,
+
+        'total_payable': total_payable,
+
+        'total_collected': total_collected,
+
+        'total_outstanding': total_outstanding,
+
+        'collection_percentage': collection_percentage,
+
+        'yearly_collection': yearly_collection,
+
+        'monthly_report': monthly_report,
+
+        'payment_method_report': payment_method_report,
+
+        'course_report': course_report,
+
+        'monthly_chart_labels': [
+
+            record['month']
+            for record in monthly_report
+
+        ],
+
+        'monthly_chart_values': [
+
+            float(record['amount'])
+            for record in monthly_report
+
+        ],
+
+        'method_chart_labels': [
+
+            record['method']
+            for record in payment_method_report
+
+        ],
+
+        'method_chart_values': [
+
+            float(record['amount'])
+            for record in payment_method_report
+
+        ],
 
     }

@@ -28,7 +28,11 @@ from .utils import get_installment_payment_details
 from .utils import payment_snapshot
 from .forms import PaymentCancellationForm
 from .models import FeeAuditLog
+import csv
 
+from django.http import HttpResponse
+from courses.models import Course
+from .utils import get_fee_analytics
 from django.views.decorators.cache import never_cache
 
 from .utils import (
@@ -1614,3 +1618,304 @@ def admin_installment_tracking(request, id):
         context
 
     )
+def get_analytics_filters(request):
+
+    current_year = timezone.localdate().year
+
+    try:
+
+        selected_year = int(
+            request.GET.get('year', current_year)
+        )
+
+    except (ValueError, TypeError):
+
+        selected_year = current_year
+
+    if selected_year < 1900 or selected_year > current_year:
+
+        selected_year = current_year
+
+    course_id = request.GET.get('course', '')
+
+    if course_id:
+
+        try:
+
+            course_id = int(course_id)
+
+        except (ValueError, TypeError):
+
+            course_id = None
+
+        if course_id and not Course.objects.filter(
+            id=course_id
+        ).exists():
+
+            course_id = None
+
+    else:
+
+        course_id = None
+
+    return selected_year, course_id
+
+
+@login_required
+@never_cache
+def fee_analytics(request):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    selected_year, course_id = get_analytics_filters(
+        request
+    )
+
+    analytics = get_fee_analytics(
+        selected_year,
+        course_id
+    )
+
+    current_year = timezone.localdate().year
+
+    earliest_payment = FeePayment.objects.order_by(
+        'payment_date'
+    ).first()
+
+    earliest_year = (
+
+        earliest_payment.payment_date.year
+
+        if earliest_payment
+
+        else current_year
+
+    )
+
+    years = range(
+        current_year,
+        min(earliest_year, selected_year) - 1,
+        -1
+    )
+
+    context = {
+
+        **analytics,
+
+        'selected_year': selected_year,
+
+        'selected_course': course_id,
+
+        'years': years,
+
+        'courses': Course.objects.order_by(
+            'course_name'
+        ),
+
+        'today': timezone.localdate(),
+
+    }
+
+    return render(
+
+        request,
+
+        'fees/fee_analytics.html',
+
+        context
+
+    )
+def safe_csv_text(value):
+
+    value = str(value)
+
+    if value.lstrip().startswith(
+        ('=', '+', '-', '@')
+    ) or value.startswith(('\t', '\r', '\n')):
+
+        return "'" + value
+
+    return value
+
+
+@login_required
+@never_cache
+def export_fee_analytics(request):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    selected_year, course_id = get_analytics_filters(
+        request
+    )
+
+    analytics = get_fee_analytics(
+        selected_year,
+        course_id
+    )
+
+    response = HttpResponse(
+        content_type='text/csv; charset=utf-8'
+    )
+
+    response['Content-Disposition'] = (
+
+        f'attachment; filename="fee_report_{selected_year}.csv"'
+
+    )
+
+    response.write('\ufeff')
+
+    writer = csv.writer(response)
+
+    writer.writerow([
+        'EduTrack - Financial Report'
+    ])
+
+    writer.writerow([
+        'Report Year',
+        selected_year
+    ])
+
+    writer.writerow([
+        'Generated Date',
+        timezone.localdate()
+    ])
+
+    writer.writerow([])
+
+    writer.writerow([
+        'Overall Fee Summary - All Time'
+    ])
+
+    writer.writerow([
+        'Original Fee',
+        analytics['total_original']
+    ])
+
+    writer.writerow([
+        'Total Discount',
+        analytics['total_discount']
+    ])
+
+    writer.writerow([
+        'Total Payable',
+        analytics['total_payable']
+    ])
+
+    writer.writerow([
+        'Total Collected',
+        analytics['total_collected']
+    ])
+
+    writer.writerow([
+        'Outstanding Balance',
+        analytics['total_outstanding']
+    ])
+
+    writer.writerow([
+        'Collection Percentage',
+        analytics['collection_percentage']
+    ])
+
+    writer.writerow([])
+
+    writer.writerow([
+        'Selected Year Collection',
+        analytics['yearly_collection']
+    ])
+
+    writer.writerow([])
+
+    writer.writerow([
+        'Monthly Collection Report'
+    ])
+
+    writer.writerow([
+        'Month',
+        'Amount Collected'
+    ])
+
+    for record in analytics['monthly_report']:
+
+        writer.writerow([
+
+            record['month'],
+
+            record['amount']
+
+        ])
+
+    writer.writerow([])
+
+    writer.writerow([
+        'Payment Method Report'
+    ])
+
+    writer.writerow([
+        'Payment Method',
+        'Amount'
+    ])
+
+    for record in analytics['payment_method_report']:
+
+        writer.writerow([
+
+            record['method'],
+
+            record['amount']
+
+        ])
+
+    writer.writerow([])
+
+    writer.writerow([
+        'Course-wise Financial Report - All Time'
+    ])
+
+    writer.writerow([
+
+        'Course Code',
+
+        'Course Name',
+
+        'Fee Accounts',
+
+        'Original Fee',
+
+        'Discount',
+
+        'Payable Fee',
+
+        'Collected Amount',
+
+        'Outstanding Balance'
+
+    ])
+
+    for record in analytics['course_report']:
+
+        writer.writerow([
+
+            safe_csv_text(record['course_code']),
+
+            safe_csv_text(record['course_name']),
+
+            record['account_count'],
+
+            record['original_fee'],
+
+            record['discount'],
+
+            record['payable'],
+
+            record['collected'],
+
+            record['outstanding']
+
+        ])
+
+    return response
