@@ -1,8 +1,8 @@
+import uuid
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.contrib import messages
-from django.db import transaction
 from django.db.models import Q
 from django.core.paginator import Paginator
 from .utils import prepare_audit_rows
@@ -10,13 +10,12 @@ from courses.models import Enrollment
 from decimal import Decimal
 from django.db.models import Sum
 from students.models import Student
-from .utils import get_installment_payment_details
 from .models import FeeAccount
 from .forms import FeeAccountForm
 from .utils import fee_account_snapshot, create_fee_audit_log
 from django.db.models import Max
 from django.utils import timezone
-
+from django.db import transaction, IntegrityError
 from .models import FeeInstallment
 
 from .forms import FeeInstallmentForm
@@ -719,36 +718,58 @@ def record_payment(request, id):
 
             )
 
-            if fee_account.balance_amount <= 0:
+            try:
 
-                messages.warning(
-                    request,
-                    'This fee account is already fully paid.'
+                submission_token = uuid.UUID(
+                    request.POST.get('submission_token', '')
                 )
 
-                return redirect(
-                    'fee_account_detail',
-                    id=id
-                )
-
-            installment_summary = get_installment_summary(
-                fee_account
-            )
-
-            if (
-                fee_account.installments.exists()
-                and not installment_summary['schedule_complete']
-            ):
+            except (ValueError, TypeError, AttributeError):
 
                 messages.error(
                     request,
-                    'Complete the installment schedule before recording payment.'
+                    'Invalid payment submission. Please try again.'
                 )
 
-                return redirect(
-                    'installment_list',
-                    id=id
+                return redirect('record_payment', id=id)
+
+            if FeePayment.objects.filter(
+                submission_token=submission_token
+            ).exists():
+
+                messages.warning(
+                    request,
+                    'This payment submission has already been processed.'
                 )
+
+                return redirect('payment_history', id=id)
+
+            if fee_account.balance_amount <= 0:
+
+                messages.error(
+                    request,
+                    'No outstanding fees available.'
+                )
+
+                return redirect('payment_history', id=id)
+
+            if fee_account.installments.exists():
+
+                summary = get_installment_summary(
+                    fee_account
+                )
+
+                if not summary['schedule_complete']:
+
+                    messages.error(
+                        request,
+                        'Complete the installment schedule before recording payments.'
+                    )
+
+                    return redirect(
+                        'installment_list',
+                        id=id
+                    )
 
             form = FeePaymentForm(
 
@@ -772,7 +793,31 @@ def record_payment(request, id):
 
                 payment.status = 'completed'
 
-                payment.save()
+                payment.submission_token = submission_token
+
+                try:
+
+                    with transaction.atomic():
+
+                        payment.save()
+
+                except IntegrityError:
+
+                    if FeePayment.objects.filter(
+                        submission_token=submission_token
+                    ).exists():
+
+                        messages.warning(
+                            request,
+                            'This payment has already been recorded.'
+                        )
+
+                        return redirect(
+                            'payment_history',
+                            id=id
+                        )
+
+                    raise
 
                 create_fee_audit_log(
 
@@ -786,9 +831,7 @@ def record_payment(request, id):
 
                     updated_data={
 
-                        'payment': payment_snapshot(
-                            payment
-                        ),
+                        'payment': payment_snapshot(payment),
 
                         'fee_account': fee_account_snapshot(
                             fee_account
@@ -802,12 +845,12 @@ def record_payment(request, id):
 
                 messages.success(
                     request,
-                    f'Payment of ₹{payment.amount} recorded successfully.'
+                    'Payment recorded successfully.'
                 )
 
                 return redirect(
                     'payment_history',
-                    id=fee_account.id
+                    id=id
                 )
 
     else:
@@ -821,32 +864,28 @@ def record_payment(request, id):
 
             messages.warning(
                 request,
-                'This fee account is already fully paid.'
+                'No outstanding fees available.'
             )
 
-            return redirect(
-                'fee_account_detail',
-                id=id
+            return redirect('payment_history', id=id)
+
+        if fee_account.installments.exists():
+
+            summary = get_installment_summary(
+                fee_account
             )
 
-        installment_summary = get_installment_summary(
-            fee_account
-        )
+            if not summary['schedule_complete']:
 
-        if (
-            fee_account.installments.exists()
-            and not installment_summary['schedule_complete']
-        ):
+                messages.error(
+                    request,
+                    'Complete the installment schedule before recording payments.'
+                )
 
-            messages.error(
-                request,
-                'Complete the installment schedule before recording payment.'
-            )
-
-            return redirect(
-                'installment_list',
-                id=id
-            )
+                return redirect(
+                    'installment_list',
+                    id=id
+                )
 
         form = FeePaymentForm(
 
@@ -858,9 +897,19 @@ def record_payment(request, id):
 
                 'payment_method': 'cash',
 
+                'submission_token': uuid.uuid4(),
+
             }
 
         )
+
+    context = {
+
+        'fee_account': fee_account,
+
+        'form': form,
+
+    }
 
     return render(
 
@@ -868,13 +917,7 @@ def record_payment(request, id):
 
         'fees/payment_form.html',
 
-        {
-
-            'form': form,
-
-            'fee_account': fee_account,
-
-        }
+        context
 
     )
 @login_required
@@ -1106,17 +1149,19 @@ def cancel_payment(request, id):
         form = PaymentCancellationForm()
 
     return render(
-    request,
-    'fees/cancel_payment.html',
-    {
-        'form': form,
-        'payment': payment,
-        'fee_account': fee_account,
-        'balance_after_cancellation': (
-            fee_account.balance_amount + payment.amount
-        ),
-    }
-)
+        request,
+        'fees/cancel_payment.html',
+        {
+            'form': form,
+            'payment': payment,
+            'fee_account': fee_account,
+            'balance_after_cancellation': (
+                fee_account.balance_amount + payment.amount
+            ),
+        }
+    )
+
+
 @login_required
 @never_cache
 def fee_audit_history(request, id):

@@ -184,6 +184,12 @@ class FeeInstallment(models.Model):
 
 class FeePayment(models.Model):
 
+    submission_token = models.UUIDField(
+    unique=True,
+    default=uuid.uuid4,
+    editable=False
+)
+
     PAYMENT_METHODS = (
 
         ('cash', 'Cash'),

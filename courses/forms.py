@@ -1,10 +1,10 @@
 from django import forms
-from .models import Course,CourseTopic
-from trainers.models import Trainer
-from .models import CourseTrainer
 from django.utils import timezone
+
+from .models import Course, CourseTopic, CourseTrainer, Enrollment
+from trainers.models import Trainer
 from students.models import Student
-from .models import Enrollment
+
 
 class CourseForm(forms.ModelForm):
 
@@ -79,7 +79,6 @@ class CourseForm(forms.ModelForm):
         return poster
 
 
-
 class CourseTopicForm(forms.ModelForm):
 
     class Meta:
@@ -93,9 +92,11 @@ class CourseTopicForm(forms.ModelForm):
         ]
 
         widgets = {
+
             'description': forms.Textarea(
                 attrs={'rows': 3}
             ),
+
         }
 
     def __init__(self, *args, course, **kwargs):
@@ -114,6 +115,7 @@ class CourseTopicForm(forms.ModelForm):
         ).exclude(pk=self.instance.pk)
 
         if topics.exists():
+
             raise forms.ValidationError(
                 'This topic already exists in this course.'
             )
@@ -125,11 +127,14 @@ class CourseTopicForm(forms.ModelForm):
         order = self.cleaned_data['order']
 
         if order < 1:
+
             raise forms.ValidationError(
                 'Order must be at least 1.'
             )
 
         return order
+
+
 class CourseTrainerForm(forms.ModelForm):
 
     class Meta:
@@ -159,13 +164,15 @@ class CourseTrainerForm(forms.ModelForm):
             course=self.course,
             trainer=trainer,
             is_active=True
-        ).exists():
+        ).exclude(pk=self.instance.pk).exists():
 
             raise forms.ValidationError(
                 'This trainer is already assigned to this course.'
             )
 
         return trainer
+
+
 class EnrollmentForm(forms.ModelForm):
 
     class Meta:
@@ -179,10 +186,12 @@ class EnrollmentForm(forms.ModelForm):
         ]
 
         widgets = {
+
             'enrollment_date': forms.DateInput(
                 attrs={'type': 'date'},
                 format='%Y-%m-%d'
             ),
+
         }
 
     def __init__(self, *args, course, **kwargs):
@@ -245,23 +254,36 @@ class EnrollmentUpdateForm(forms.ModelForm):
         ]
 
         widgets = {
+
             'enrollment_date': forms.DateInput(
                 attrs={'type': 'date'},
                 format='%Y-%m-%d'
             ),
+
         }
 
     def clean_agreed_fee(self):
 
-        fee = self.cleaned_data['agreed_fee']
+        agreed_fee = self.cleaned_data['agreed_fee']
 
-        if fee < 0:
+        if agreed_fee < 0:
 
             raise forms.ValidationError(
                 'Course fee cannot be negative.'
             )
 
-        return fee
+        if self.instance.pk:
+
+            if hasattr(self.instance, 'fee_account'):
+
+                if agreed_fee != self.instance.agreed_fee:
+
+                    raise forms.ValidationError(
+                        'The enrollment fee cannot be changed after '
+                        'the fee account has been configured.'
+                    )
+
+        return agreed_fee
 
     def clean_status(self):
 

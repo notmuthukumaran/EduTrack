@@ -224,6 +224,9 @@ class FeeInstallmentForm(forms.ModelForm):
 
         return cleaned_data
 class FeePaymentForm(forms.ModelForm):
+    submission_token = forms.UUIDField(
+    widget=forms.HiddenInput()
+)
 
     class Meta:
 

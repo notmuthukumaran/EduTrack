@@ -91,6 +91,7 @@
     <form method="POST" id="paymentForm">
 
         {% csrf_token %}
+        {{ form.submission_token }}
 
         {{ form.as_p }}
 
