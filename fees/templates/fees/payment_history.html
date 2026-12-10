@@ -4,6 +4,9 @@
 
     <meta charset="UTF-8">
 
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>Payment History | EduTrack</title>
 
     <style>
@@ -29,6 +32,10 @@
             background-color: #eee;
         }
 
+        .table-container {
+            overflow-x: auto;
+        }
+
         .completed, .success {
             color: green;
         }
@@ -51,6 +58,28 @@
             padding: 8px;
         }
 
+        .receipt-link {
+            color: blue;
+        }
+
+        .cancel-link {
+            color: red;
+        }
+
+        details {
+            text-align: left;
+        }
+
+        summary {
+            cursor: pointer;
+            color: blue;
+        }
+
+        .pagination {
+            margin-top: 20px;
+            text-align: center;
+        }
+
     </style>
 
 </head>
@@ -60,6 +89,18 @@
 
     <a href="{% url 'fee_account_detail' fee_account.id %}">
         Back to Fee Details
+    </a>
+
+    |
+
+    <a href="{% url 'fee_enrollment_list' %}">
+        Manage Fees
+    </a>
+
+    |
+
+    <a href="{% url 'fee_audit_history' fee_account.id %}">
+        Financial Audit History
     </a>
 
     <hr>
@@ -72,51 +113,76 @@
 
     {% endfor %}
 
+    <h2>Student Information</h2>
+
     <p>
-        Student ID:
+        <strong>Student ID:</strong>
         {{ fee_account.enrollment.student.student_id }}
     </p>
 
     <p>
-        Student Name:
+        <strong>Student Name:</strong>
         {{ fee_account.enrollment.student.user.get_full_name }}
     </p>
 
     <p>
-        Course:
+        <strong>Course:</strong>
         {{ fee_account.enrollment.course.course_name }}
     </p>
 
     <div class="summary">
 
+        <h2>Fee Summary</h2>
+
         <p>
-            Original Fee:
-            ₹{{ fee_account.original_fee }}
+            <strong>Original Fee:</strong>
+            ₹{{ fee_account.original_fee|floatformat:2 }}
         </p>
 
         <p>
-            Discount:
-            ₹{{ fee_account.discount }}
+            <strong>Discount:</strong>
+            ₹{{ fee_account.discount|floatformat:2 }}
         </p>
 
         <p>
-            Total Payable Fee:
-            ₹{{ fee_account.total_fee }}
+            <strong>Total Payable Fee:</strong>
+            ₹{{ fee_account.total_fee|floatformat:2 }}
         </p>
 
         <p class="completed">
-            Paid Amount:
-            ₹{{ fee_account.paid_amount }}
+            <strong>Paid Amount:</strong>
+            ₹{{ fee_account.paid_amount|floatformat:2 }}
         </p>
 
         <p class="cancelled">
-            Outstanding Balance:
-            ₹{{ fee_account.balance_amount }}
+            <strong>Outstanding Balance:</strong>
+            ₹{{ fee_account.balance_amount|floatformat:2 }}
         </p>
 
         <p>
-            Payment Status:
-            {{ fee_account.payment_status }}
+
+            <strong>Payment Status:</strong>
+
+            {% if fee_account.payment_status == 'Paid' %}
+
+                <span class="completed">
+                    Paid
+                </span>
+
+            {% elif fee_account.payment_status == 'Partially Paid' %}
+
+                <span class="warning">
+                    Partially Paid
+                </span>
+
+            {% else %}
+
+                <span class="cancelled">
+                    Unpaid
+                </span>
+
+            {% endif %}
+
         </p>
 
     </div>
@@ -130,12 +196,14 @@
     {% else %}
 
         <p class="completed">
-            All fees have been paid.
+            No outstanding fees.
         </p>
 
     {% endif %}
 
     <hr>
+
+    <h2>Payment Records</h2>
 
     <form method="GET">
 
@@ -181,7 +249,9 @@
 
         </select>
 
-        <button type="submit">Filter</button>
+        <button type="submit">
+            Filter
+        </button>
 
         <a href="{% url 'payment_history' fee_account.id %}">
             Reset
@@ -191,140 +261,200 @@
 
     <br>
 
-    <table>
+    <div class="table-container">
 
-        <thead>
+        <table>
 
-            <tr>
-
-                <th>Receipt Number</th>
-                <th>Payment Date</th>
-                <th>Amount</th>
-                <th>Payment Method</th>
-                <th>Transaction Reference</th>
-                <th>Received By</th>
-                <th>Status</th>
-                <th>Remarks</th>
-                <th>Actions</th>
-
-            </tr>
-
-        </thead>
-
-        <tbody>
-
-            {% for payment in page_obj %}
+            <thead>
 
                 <tr>
 
-                    <td>
-                        {{ payment.receipt_number }}
-                    </td>
-
-                    <td>
-                        {{ payment.payment_date|date:"d M Y" }}
-                    </td>
-
-                    <td>
-                        ₹{{ payment.amount }}
-                    </td>
-
-                    <td>
-                        {{ payment.get_payment_method_display }}
-                    </td>
-
-                    <td>
-                        {{ payment.transaction_reference|default:"-" }}
-                    </td>
-
-                    <td>
-                        {{ payment.received_by.username }}
-                    </td>
-
-                    <td class="{{ payment.status }}">
-                        {{ payment.get_status_display }}
-                    </td>
-
-                    <td>
-                        {{ payment.remarks|default:"-" }}
-                    </td>
-
-                    <td>
-
-    {% if payment.status == 'completed' %}
-
-        <a href="{% url 'cancel_payment' payment.id %}"
-           style="color: red;">
-
-            Cancel Payment
-
-        </a>
-
-    {% else %}
-
-        <details>
-
-            <summary>Cancellation Details</summary>
-
-            <p>
-                Reason:
-                {{ payment.cancellation_reason }}
-            </p>
-
-            <p>
-                Cancelled By:
-                {{ payment.cancelled_by.username }}
-            </p>
-
-            <p>
-                Cancelled At:
-                {{ payment.cancelled_at|date:"d M Y, h:i A" }}
-            </p>
-
-        </details>
-
-    {% endif %}
-
-</td>
+                    <th>Receipt Number</th>
+                    <th>Payment Date</th>
+                    <th>Amount</th>
+                    <th>Payment Method</th>
+                    <th>Transaction Reference</th>
+                    <th>Received By</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+                    <th>Actions</th>
 
                 </tr>
 
-            {% empty %}
+            </thead>
 
-                <tr>
+            <tbody>
 
-                    <td colspan="9">
-                        No payment records found.
-                    </td>
+                {% for payment in page_obj %}
 
-                </tr>
+                    <tr>
 
-            {% endfor %}
+                        <td>
+                            {{ payment.receipt_number }}
+                        </td>
 
-        </tbody>
+                        <td>
+                            {{ payment.payment_date|date:"d M Y" }}
+                        </td>
 
-    </table>
+                        <td>
 
-    <br>
+                            {% if payment.status == 'cancelled' %}
 
-    {% if page_obj.has_previous %}
+                                <del class="cancelled">
+                                    ₹{{ payment.amount|floatformat:2 }}
+                                </del>
 
-        <a href="?page={{ page_obj.previous_page_number }}&payment_method={{ payment_method|urlencode }}&payment_status={{ payment_status|urlencode }}">
-            Previous
-        </a>
+                            {% else %}
 
-    {% endif %}
+                                ₹{{ payment.amount|floatformat:2 }}
 
-    Page {{ page_obj.number }}
-    of {{ page_obj.paginator.num_pages }}
+                            {% endif %}
 
-    {% if page_obj.has_next %}
+                        </td>
 
-        <a href="?page={{ page_obj.next_page_number }}&payment_method={{ payment_method|urlencode }}&payment_status={{ payment_status|urlencode }}">
-            Next
-        </a>
+                        <td>
+                            {{ payment.get_payment_method_display }}
+                        </td>
 
-    {% endif %}
+                        <td>
+                            {{ payment.transaction_reference|default:"-" }}
+                        </td>
+
+                        <td>
+                            {{ payment.received_by.get_full_name|default:payment.received_by.username }}
+                        </td>
+
+                        <td class="{{ payment.status }}">
+
+                            <strong>
+                                {{ payment.get_status_display }}
+                            </strong>
+
+                        </td>
+
+                        <td>
+                            {{ payment.remarks|default:"-" }}
+                        </td>
+
+                        <td>
+
+                            <a href="{% url 'fee_receipt' payment.id %}"
+                               target="_blank"
+                               rel="noopener"
+                               class="receipt-link">
+
+                                View Receipt
+
+                            </a>
+
+                            <br><br>
+
+                            {% if payment.status == 'completed' %}
+
+                                <a href="{% url 'cancel_payment' payment.id %}"
+                                   class="cancel-link">
+
+                                    Cancel Payment
+
+                                </a>
+
+                            {% else %}
+
+                                <details>
+
+                                    <summary>
+                                        Cancellation Details
+                                    </summary>
+
+                                    <p>
+
+                                        <strong>Reason:</strong>
+
+                                        {{ payment.cancellation_reason }}
+
+                                    </p>
+
+                                    <p>
+
+                                        <strong>Cancelled By:</strong>
+
+                                        {{ payment.cancelled_by.username }}
+
+                                    </p>
+
+                                    <p>
+
+                                        <strong>Cancelled At:</strong>
+
+                                        {{ payment.cancelled_at|date:"d M Y, h:i A" }}
+
+                                    </p>
+
+                                </details>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="9">
+                            No payment records found.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+
+            <a href="?page=1&payment_method={{ payment_method|urlencode }}&payment_status={{ payment_status|urlencode }}">
+                First
+            </a>
+
+            |
+
+            <a href="?page={{ page_obj.previous_page_number }}&payment_method={{ payment_method|urlencode }}&payment_status={{ payment_status|urlencode }}">
+                Previous
+            </a>
+
+            |
+
+        {% endif %}
+
+        Page {{ page_obj.number }}
+        of {{ page_obj.paginator.num_pages }}
+
+        {% if page_obj.has_next %}
+
+            |
+
+            <a href="?page={{ page_obj.next_page_number }}&payment_method={{ payment_method|urlencode }}&payment_status={{ payment_status|urlencode }}">
+                Next
+            </a>
+
+            |
+
+            <a href="?page={{ page_obj.paginator.num_pages }}&payment_method={{ payment_method|urlencode }}&payment_status={{ payment_status|urlencode }}">
+                Last
+            </a>
+
+        {% endif %}
+
+    </div>
 
 </body>
 </html>

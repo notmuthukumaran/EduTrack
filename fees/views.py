@@ -1178,3 +1178,52 @@ def fee_audit_history(request, id):
         context
 
     )
+@login_required
+@never_cache
+def fee_receipt(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    payment = get_object_or_404(
+
+        FeePayment.objects.select_related(
+
+            'fee_account__enrollment__student__user',
+
+            'fee_account__enrollment__course',
+
+            'received_by',
+
+            'cancelled_by'
+
+        ),
+
+        id=id
+
+    )
+
+    context = {
+
+        'payment': payment,
+
+        'fee_account': payment.fee_account,
+
+        'student': payment.fee_account.enrollment.student,
+
+        'course': payment.fee_account.enrollment.course,
+
+        'institute_name': 'EduTrack',
+
+    }
+
+    return render(
+
+        request,
+
+        'fees/fee_receipt.html',
+
+        context
+
+    )

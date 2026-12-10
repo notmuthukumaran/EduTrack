@@ -66,5 +66,9 @@ path(
     views.fee_audit_history,
     name='fee_audit_history'
 ),
-
+path(
+    'payments/receipt/<int:id>/',
+    views.fee_receipt,
+    name='fee_receipt'
+),
 ]
