@@ -77,6 +77,13 @@
     </a>
 
 </p>
+<p>
+
+    <a href="{% url 'pending_fees' %}">
+        Pending and Overdue Fees
+    </a>
+
+</p>
 
     <form method="POST" action="{% url 'logout' %}">
         {% csrf_token %}

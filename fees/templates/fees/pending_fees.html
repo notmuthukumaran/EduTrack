@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Pending Fees | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .summary-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .summary-card {
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 15px;
+        }
+
+        .summary-card h3 {
+            margin-top: 0;
+        }
+
+        .summary-card h2 {
+            margin-bottom: 0;
+        }
+
+        .overdue {
+            color: #dc2626;
+        }
+
+        .due-today {
+            color: #b45309;
+        }
+
+        .upcoming {
+            color: #2563eb;
+        }
+
+        .paid {
+            color: green;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 12px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background-color: #eee;
+        }
+
+        input, select, button {
+            padding: 8px;
+            margin-bottom: 5px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .pagination {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>Pending Fees Management</h1>
+
+    <a href="{% url 'admin_dashboard' %}">
+        Dashboard
+    </a>
+
+    |
+
+    <a href="{% url 'fee_enrollment_list' %}">
+        Manage Fees
+    </a>
+
+    <hr>
+
+    <p>
+        Date: {{ today|date:"d M Y" }}
+    </p>
+
+    <div class="summary-container">
+
+        <div class="summary-card">
+
+            <h3>Total Outstanding</h3>
+
+            <h2 class="overdue">
+                ₹{{ total_pending|floatformat:2 }}
+            </h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <h3>Overdue Amount</h3>
+
+            <h2 class="overdue">
+                ₹{{ total_overdue|floatformat:2 }}
+            </h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <h3>Due Today</h3>
+
+            <h2 class="due-today">
+                ₹{{ total_due_today|floatformat:2 }}
+            </h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <h3>Upcoming - Next 7 Days</h3>
+
+            <h2 class="upcoming">
+                ₹{{ total_upcoming|floatformat:2 }}
+            </h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <h3>Students With Pending Fees</h3>
+
+            <h2>
+                {{ pending_students_count }}
+            </h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <h3>Students With Overdue Fees</h3>
+
+            <h2 class="overdue">
+                {{ overdue_students_count }}
+            </h2>
+
+        </div>
+
+    </div>
+
+    <h2>Pending Fee Records</h2>
+
+    <form method="GET">
+
+        <input type="text"
+               name="search"
+               value="{{ search }}"
+               placeholder="Search student or course">
+
+        <select name="status">
+
+            <option value="">
+                All Pending Fees
+            </option>
+
+            <option value="Overdue"
+                {% if selected_status == 'Overdue' %}
+                    selected
+                {% endif %}>
+                Overdue
+            </option>
+
+            <option value="Due Today"
+                {% if selected_status == 'Due Today' %}
+                    selected
+                {% endif %}>
+                Due Today
+            </option>
+
+            <option value="Upcoming"
+                {% if selected_status == 'Upcoming' %}
+                    selected
+                {% endif %}>
+                Upcoming
+            </option>
+
+            <option value="Pending"
+                {% if selected_status == 'Pending' %}
+                    selected
+                {% endif %}>
+                Pending
+            </option>
+
+            <option value="No Schedule"
+                {% if selected_status == 'No Schedule' %}
+                    selected
+                {% endif %}>
+                No Installment Schedule
+            </option>
+
+        </select>
+
+        <button type="submit">
+            Search / Filter
+        </button>
+
+        <a href="{% url 'pending_fees' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Student ID</th>
+                    <th>Student Name</th>
+                    <th>Course</th>
+                    <th>Payable Fee</th>
+                    <th>Paid Amount</th>
+                    <th>Outstanding</th>
+                    <th>Overdue Amount</th>
+                    <th>Due Today</th>
+                    <th>Upcoming Amount</th>
+                    <th>Earliest Unpaid Due Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for record in page_obj %}
+
+                    <tr>
+
+                        <td>
+                            {{ record.account.enrollment.student.student_id }}
+                        </td>
+
+                        <td>
+                            {{ record.account.enrollment.student.user.get_full_name }}
+                        </td>
+
+                        <td>
+                            {{ record.account.enrollment.course.course_name }}
+                        </td>
+
+                        <td>
+                            ₹{{ record.account.total_fee|floatformat:2 }}
+                        </td>
+
+                        <td class="paid">
+                            ₹{{ record.account.paid_amount|floatformat:2 }}
+                        </td>
+
+                        <td class="overdue">
+                            ₹{{ record.account.balance_amount|floatformat:2 }}
+                        </td>
+
+                        <td class="overdue">
+                            ₹{{ record.due_summary.overdue_amount|floatformat:2 }}
+                        </td>
+
+                        <td class="due-today">
+                            ₹{{ record.due_summary.due_today_amount|floatformat:2 }}
+                        </td>
+
+                        <td class="upcoming">
+                            ₹{{ record.due_summary.upcoming_amount|floatformat:2 }}
+                        </td>
+
+                        <td>
+                            {{ record.due_summary.next_due_date|date:"d M Y"|default:"-" }}
+                        </td>
+
+                        <td>
+
+                            {% if record.due_summary.status == 'Overdue' %}
+
+                                <strong class="overdue">
+                                    Overdue
+                                </strong>
+
+                            {% elif record.due_summary.status == 'Due Today' %}
+
+                                <strong class="due-today">
+                                    Due Today
+                                </strong>
+
+                            {% elif record.due_summary.status == 'Upcoming' %}
+
+                                <strong class="upcoming">
+                                    Upcoming
+                                </strong>
+
+                            {% else %}
+
+                                {{ record.due_summary.status }}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            <a href="{% url 'fee_account_detail' record.account.id %}">
+                                View Fees
+                            </a>
+
+                            <br><br>
+
+                            <a href="{% url 'admin_installment_tracking' record.account.id %}">
+                                Track Installments
+                            </a>
+
+                            <br><br>
+
+                            <a href="{% url 'record_payment' record.account.id %}">
+                                Record Payment
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="12">
+                            No matching pending fee records found.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+
+            <a href="?page={{ page_obj.previous_page_number }}&search={{ search|urlencode }}&status={{ selected_status|urlencode }}">
+                Previous
+            </a>
+
+        {% endif %}
+
+        Page {{ page_obj.number }}
+        of {{ page_obj.paginator.num_pages }}
+
+        {% if page_obj.has_next %}
+
+            <a href="?page={{ page_obj.next_page_number }}&search={{ search|urlencode }}&status={{ selected_status|urlencode }}">
+                Next
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</body>
+</html>

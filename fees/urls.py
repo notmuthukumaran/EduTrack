@@ -82,4 +82,15 @@ path(
     views.student_fee_detail,
     name='student_fee_detail'
 ),
+path(
+    'pending/',
+    views.pending_fees,
+    name='pending_fees'
+),
+
+path(
+    '<int:id>/installment-tracking/',
+    views.admin_installment_tracking,
+    name='admin_installment_tracking'
+),
 ]

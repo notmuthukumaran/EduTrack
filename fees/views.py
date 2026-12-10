@@ -23,7 +23,8 @@ from .forms import FeeInstallmentForm
 from .models import FeePayment
 
 from .forms import FeePaymentForm
-
+from .utils import get_fee_due_summary
+from .utils import get_installment_payment_details
 from .utils import payment_snapshot
 from .forms import PaymentCancellationForm
 from .models import FeeAuditLog
@@ -1397,6 +1398,218 @@ def student_fee_detail(request, id):
         request,
 
         'fees/student_fee_detail.html',
+
+        context
+
+    )
+@login_required
+@never_cache
+def pending_fees(request):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    search = request.GET.get('search', '').strip()
+
+    selected_status = request.GET.get('status', '')
+
+    fee_accounts = FeeAccount.objects.select_related(
+
+        'enrollment__student__user',
+
+        'enrollment__course'
+
+    ).order_by(
+
+        'enrollment__student__student_id',
+
+        'id'
+
+    )
+
+    if search:
+
+        fee_accounts = fee_accounts.filter(
+
+            Q(enrollment__student__student_id__icontains=search) |
+
+            Q(enrollment__student__user__first_name__icontains=search) |
+
+            Q(enrollment__student__user__last_name__icontains=search) |
+
+            Q(enrollment__course__course_name__icontains=search)
+
+        )
+
+    records = []
+
+    total_pending = Decimal('0.00')
+
+    total_overdue = Decimal('0.00')
+
+    total_due_today = Decimal('0.00')
+
+    total_upcoming = Decimal('0.00')
+
+    pending_students = set()
+
+    overdue_students = set()
+
+    for account in fee_accounts:
+
+        if account.balance_amount <= 0:
+
+            continue
+
+        due_summary = get_fee_due_summary(account)
+
+        total_pending += account.balance_amount
+
+        total_overdue += due_summary['overdue_amount']
+
+        total_due_today += due_summary['due_today_amount']
+
+        total_upcoming += due_summary['upcoming_amount']
+
+        pending_students.add(
+            account.enrollment.student_id
+        )
+
+        if due_summary['overdue_amount'] > 0:
+
+            overdue_students.add(
+                account.enrollment.student_id
+            )
+
+        record = {
+
+            'account': account,
+
+            'due_summary': due_summary,
+
+        }
+
+        if selected_status == 'Overdue':
+
+            if due_summary['overdue_amount'] <= 0:
+                continue
+
+        elif selected_status == 'Due Today':
+
+            if due_summary['due_today_amount'] <= 0:
+                continue
+
+        elif selected_status == 'Upcoming':
+
+            if due_summary['upcoming_amount'] <= 0:
+                continue
+
+        elif selected_status:
+
+            if due_summary['status'] != selected_status:
+                continue
+
+        records.append(record)
+
+    records.sort(
+
+        key=lambda record: (
+
+            -record['due_summary']['overdue_amount'],
+
+            -record['due_summary']['due_today_amount'],
+
+            -record['account'].balance_amount
+
+        )
+
+    )
+
+    paginator = Paginator(records, 10)
+
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    context = {
+
+        'page_obj': page_obj,
+
+        'search': search,
+
+        'selected_status': selected_status,
+
+        'total_pending': total_pending,
+
+        'total_overdue': total_overdue,
+
+        'total_due_today': total_due_today,
+
+        'total_upcoming': total_upcoming,
+
+        'pending_students_count': len(pending_students),
+
+        'overdue_students_count': len(overdue_students),
+
+        'today': timezone.localdate(),
+
+    }
+
+    return render(
+
+        request,
+
+        'fees/pending_fees.html',
+
+        context
+
+    )
+@login_required
+@never_cache
+def admin_installment_tracking(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    fee_account = get_object_or_404(
+
+        FeeAccount.objects.select_related(
+
+            'enrollment__student__user',
+
+            'enrollment__course'
+
+        ),
+
+        id=id
+
+    )
+
+    installments = get_installment_payment_details(
+        fee_account
+    )
+
+    due_summary = get_fee_due_summary(
+        fee_account
+    )
+
+    context = {
+
+        'fee_account': fee_account,
+
+        'installments': installments,
+
+        'due_summary': due_summary,
+
+    }
+
+    return render(
+
+        request,
+
+        'fees/admin_installment_tracking.html',
 
         context
 

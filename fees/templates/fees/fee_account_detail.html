@@ -78,6 +78,17 @@
     <a href="{% url 'record_payment' fee_account.id %}">
         Record Payment
     </a>
+    |
+
+<a href="{% url 'admin_installment_tracking' fee_account.id %}">
+    Track Installment Payments
+</a>
+
+|
+
+<a href="{% url 'pending_fees' %}">
+    Pending Fees
+</a>
 
 {% endif %}
 

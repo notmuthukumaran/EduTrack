@@ -2,6 +2,9 @@ from .models import FeeAuditLog
 from decimal import Decimal
 from django.db.models import Sum
 from django.utils import timezone
+from decimal import Decimal
+from datetime import timedelta
+from django.utils import timezone
 
 def fee_account_snapshot(fee_account):
 
@@ -312,3 +315,91 @@ def get_installment_payment_details(fee_account):
         })
 
     return installment_details
+def get_fee_due_summary(fee_account):
+
+    today = timezone.localdate()
+
+    upcoming_date = today + timedelta(days=7)
+
+    installments = get_installment_payment_details(
+        fee_account
+    )
+
+    overdue_amount = Decimal('0.00')
+    due_today_amount = Decimal('0.00')
+    upcoming_amount = Decimal('0.00')
+
+    next_due_date = None
+
+    overdue_count = 0
+
+    for installment in installments:
+
+        balance = installment['balance_amount']
+
+        due_date = installment['due_date']
+
+        if balance <= 0:
+            continue
+
+        if due_date < today:
+
+            overdue_amount += balance
+
+            overdue_count += 1
+
+        elif due_date == today:
+
+            due_today_amount += balance
+
+        elif due_date <= upcoming_date:
+
+            upcoming_amount += balance
+
+        if next_due_date is None:
+
+            next_due_date = due_date
+
+        elif due_date < next_due_date:
+
+            next_due_date = due_date
+
+    if fee_account.balance_amount <= 0:
+
+        status = 'Paid'
+
+    elif overdue_amount > 0:
+
+        status = 'Overdue'
+
+    elif due_today_amount > 0:
+
+        status = 'Due Today'
+
+    elif upcoming_amount > 0:
+
+        status = 'Upcoming'
+
+    elif not installments:
+
+        status = 'No Schedule'
+
+    else:
+
+        status = 'Pending'
+
+    return {
+
+        'overdue_amount': overdue_amount,
+
+        'due_today_amount': due_today_amount,
+
+        'upcoming_amount': upcoming_amount,
+
+        'next_due_date': next_due_date,
+
+        'overdue_count': overdue_count,
+
+        'status': status,
+
+    }
