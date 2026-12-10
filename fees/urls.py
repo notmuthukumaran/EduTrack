@@ -71,4 +71,15 @@ path(
     views.fee_receipt,
     name='fee_receipt'
 ),
+path(
+    'student/my-fees/',
+    views.student_fees,
+    name='student_fees'
+),
+
+path(
+    'student/view/<int:id>/',
+    views.student_fee_detail,
+    name='student_fee_detail'
+),
 ]

@@ -1,6 +1,7 @@
 from .models import FeeAuditLog
 from decimal import Decimal
 from django.db.models import Sum
+from django.utils import timezone
 
 def fee_account_snapshot(fee_account):
 
@@ -244,3 +245,70 @@ def prepare_audit_rows(previous_data, updated_data):
         })
 
     return rows
+def get_installment_payment_details(fee_account):
+
+    remaining_paid = fee_account.paid_amount
+
+    today = timezone.localdate()
+
+    installment_details = []
+
+    installments = fee_account.installments.order_by(
+        'due_date',
+        'installment_number'
+    )
+
+    for installment in installments:
+
+        paid_amount = min(
+            remaining_paid,
+            installment.amount
+        )
+
+        balance_amount = installment.amount - paid_amount
+
+        remaining_paid -= paid_amount
+
+        if balance_amount == 0:
+
+            status = 'Paid'
+
+        elif installment.due_date < today:
+
+            status = 'Overdue'
+
+        elif paid_amount > 0:
+
+            status = 'Partially Paid'
+
+        elif installment.due_date == today:
+
+            status = 'Due Today'
+
+        else:
+
+            status = 'Upcoming'
+
+        installment_details.append({
+
+            'installment_number':
+                installment.installment_number,
+
+            'amount':
+                installment.amount,
+
+            'due_date':
+                installment.due_date,
+
+            'paid_amount':
+                paid_amount,
+
+            'balance_amount':
+                balance_amount,
+
+            'status':
+                status,
+
+        })
+
+    return installment_details

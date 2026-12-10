@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>My Fee Details | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 12px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background-color: #eee;
+        }
+
+        .summary {
+            border: 1px solid #ccc;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .paid, .completed {
+            color: green;
+        }
+
+        .pending, .overdue, .cancelled {
+            color: red;
+        }
+
+        .partial, .due-today {
+            color: #b45309;
+        }
+
+        .upcoming {
+            color: blue;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 20px;
+            background-color: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: #16a34a;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .pagination {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>My Fee Details</h1>
+
+    <a href="{% url 'student_fees' %}">
+        Back to My Fees
+    </a>
+
+    |
+
+    <a href="{% url 'student_dashboard' %}">
+        Dashboard
+    </a>
+
+    <hr>
+
+    <h2>Student Information</h2>
+
+    <p>
+        Student ID:
+        {{ student.student_id }}
+    </p>
+
+    <p>
+        Student Name:
+        {{ student.user.get_full_name }}
+    </p>
+
+    <p>
+        Course:
+        {{ fee_account.enrollment.course.course_name }}
+    </p>
+
+    <div class="summary">
+
+        <h2>Fee Summary</h2>
+
+        <p>
+            Original Fee:
+            ₹{{ fee_account.original_fee|floatformat:2 }}
+        </p>
+
+        <p>
+            Discount:
+            ₹{{ fee_account.discount|floatformat:2 }}
+        </p>
+
+        <p>
+            Total Payable Fee:
+            ₹{{ fee_account.total_fee|floatformat:2 }}
+        </p>
+
+        <p class="paid">
+            Paid Amount:
+            ₹{{ fee_account.paid_amount|floatformat:2 }}
+        </p>
+
+        <p class="pending">
+            Outstanding Balance:
+            ₹{{ fee_account.balance_amount|floatformat:2 }}
+        </p>
+
+        <p>
+            Payment Status:
+            {{ fee_account.payment_status }}
+        </p>
+
+        <h3>Payment Progress</h3>
+
+        <div class="progress-container">
+
+            <div class="progress-bar"
+                 id="paymentProgress">
+            </div>
+
+        </div>
+
+        <p>
+            {{ payment_percentage|floatformat:2 }}% Paid
+        </p>
+
+    </div>
+
+    <h2>Installment Schedule</h2>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Installment</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for installment in installments %}
+
+                    <tr>
+
+                        <td>
+                            {{ installment.installment_number }}
+                        </td>
+
+                        <td>
+                            {{ installment.due_date|date:"d M Y" }}
+                        </td>
+
+                        <td>
+                            ₹{{ installment.amount|floatformat:2 }}
+                        </td>
+
+                        <td class="paid">
+                            ₹{{ installment.paid_amount|floatformat:2 }}
+                        </td>
+
+                        <td>
+                            ₹{{ installment.balance_amount|floatformat:2 }}
+                        </td>
+
+                        <td>
+
+                            {% if installment.status == 'Paid' %}
+
+                                <span class="paid">
+                                    Paid
+                                </span>
+
+                            {% elif installment.status == 'Overdue' %}
+
+                                <span class="overdue">
+                                    Overdue
+                                </span>
+
+                            {% elif installment.status == 'Partially Paid' %}
+
+                                <span class="partial">
+                                    Partially Paid
+                                </span>
+
+                            {% elif installment.status == 'Due Today' %}
+
+                                <span class="due-today">
+                                    Due Today
+                                </span>
+
+                            {% else %}
+
+                                <span class="upcoming">
+                                    Upcoming
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="6">
+                            No installment schedule configured.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <h2>My Payment History</h2>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Receipt Number</th>
+                    <th>Payment Date</th>
+                    <th>Amount</th>
+                    <th>Payment Method</th>
+                    <th>Status</th>
+                    <th>Receipt</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for payment in page_obj %}
+
+                    <tr>
+
+                        <td>
+                            {{ payment.receipt_number }}
+                        </td>
+
+                        <td>
+                            {{ payment.payment_date|date:"d M Y" }}
+                        </td>
+
+                        <td>
+
+                            {% if payment.status == 'cancelled' %}
+
+                                <del class="cancelled">
+                                    ₹{{ payment.amount|floatformat:2 }}
+                                </del>
+
+                            {% else %}
+
+                                ₹{{ payment.amount|floatformat:2 }}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+                            {{ payment.get_payment_method_display }}
+                        </td>
+
+                        <td class="{{ payment.status }}">
+
+                            {{ payment.get_status_display }}
+
+                        </td>
+
+                        <td>
+
+                            <a href="{% url 'fee_receipt' payment.id %}"
+                               target="_blank"
+                               rel="noopener">
+
+                                View Receipt
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="6">
+                            No payments recorded.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+
+            <a href="?page={{ page_obj.previous_page_number }}">
+                Previous
+            </a>
+
+        {% endif %}
+
+        Page {{ page_obj.number }}
+        of {{ page_obj.paginator.num_pages }}
+
+        {% if page_obj.has_next %}
+
+            <a href="?page={{ page_obj.next_page_number }}">
+                Next
+            </a>
+
+        {% endif %}
+
+    </div>
+
+    {{ payment_percentage|json_script:"payment-percentage" }}
+
+    <script>
+
+        const percentage = Number(
+
+            JSON.parse(
+
+                document.getElementById(
+                    'payment-percentage'
+                ).textContent
+
+            )
+
+        );
+
+        document.getElementById(
+            'paymentProgress'
+        ).style.width =
+
+            Math.max(
+                0,
+                Math.min(100, percentage)
+            ) + '%';
+
+    </script>
+
+</body>
+</html>

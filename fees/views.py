@@ -7,7 +7,10 @@ from django.db.models import Q
 from django.core.paginator import Paginator
 from .utils import prepare_audit_rows
 from courses.models import Enrollment
-
+from decimal import Decimal
+from django.db.models import Sum
+from students.models import Student
+from .utils import get_installment_payment_details
 from .models import FeeAccount
 from .forms import FeeAccountForm
 from .utils import fee_account_snapshot, create_fee_audit_log
@@ -1182,27 +1185,45 @@ def fee_audit_history(request, id):
 @never_cache
 def fee_receipt(request, id):
 
-    if request.user.role != 'admin':
+    payments = FeePayment.objects.select_related(
 
-        return HttpResponseForbidden()
+        'fee_account__enrollment__student__user',
 
-    payment = get_object_or_404(
+        'fee_account__enrollment__course',
 
-        FeePayment.objects.select_related(
+        'received_by',
 
-            'fee_account__enrollment__student__user',
-
-            'fee_account__enrollment__course',
-
-            'received_by',
-
-            'cancelled_by'
-
-        ),
-
-        id=id
+        'cancelled_by'
 
     )
+
+    if request.user.role == 'admin':
+
+        payment = get_object_or_404(
+
+            payments,
+
+            id=id
+
+        )
+
+    elif request.user.role == 'student':
+
+        payment = get_object_or_404(
+
+            payments,
+
+            id=id,
+
+            fee_account__enrollment__student__user=request.user,
+
+            fee_account__enrollment__student__status='active'
+
+        )
+
+    else:
+
+        return HttpResponseForbidden()
 
     context = {
 
@@ -1223,6 +1244,159 @@ def fee_receipt(request, id):
         request,
 
         'fees/fee_receipt.html',
+
+        context
+
+    )
+@login_required
+@never_cache
+def student_fees(request):
+
+    if request.user.role != 'student':
+
+        return HttpResponseForbidden()
+
+    student = get_object_or_404(
+        Student,
+        user=request.user,
+        status='active'
+    )
+
+    fee_accounts = FeeAccount.objects.filter(
+
+        enrollment__student=student
+
+    ).select_related(
+
+        'enrollment__course'
+
+    ).order_by('-created_at')
+
+    total_fee = Decimal('0.00')
+
+    total_paid = Decimal('0.00')
+
+    total_balance = Decimal('0.00')
+
+    for account in fee_accounts:
+
+        total_fee += account.total_fee
+
+        total_paid += account.paid_amount
+
+        total_balance += account.balance_amount
+
+    context = {
+
+        'student': student,
+
+        'fee_accounts': fee_accounts,
+
+        'total_fee': total_fee,
+
+        'total_paid': total_paid,
+
+        'total_balance': total_balance,
+
+    }
+
+    return render(
+
+        request,
+
+        'fees/student_fees.html',
+
+        context
+
+    )
+@login_required
+@never_cache
+def student_fee_detail(request, id):
+
+    if request.user.role != 'student':
+
+        return HttpResponseForbidden()
+
+    student = get_object_or_404(
+
+        Student,
+
+        user=request.user,
+
+        status='active'
+
+    )
+
+    fee_account = get_object_or_404(
+
+        FeeAccount.objects.select_related(
+
+            'enrollment__course',
+
+            'enrollment__student__user'
+
+        ),
+
+        id=id,
+
+        enrollment__student=student
+
+    )
+
+    installments = get_installment_payment_details(
+        fee_account
+    )
+
+    payments = fee_account.payments.order_by(
+
+        '-payment_date',
+
+        '-created_at',
+
+        '-id'
+
+    )
+
+    paginator = Paginator(payments, 10)
+
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    if fee_account.total_fee > 0:
+
+        payment_percentage = round(
+
+            fee_account.paid_amount /
+            fee_account.total_fee * 100,
+
+            2
+
+        )
+
+    else:
+
+        payment_percentage = 100
+
+    context = {
+
+        'student': student,
+
+        'fee_account': fee_account,
+
+        'installments': installments,
+
+        'page_obj': page_obj,
+
+        'payment_percentage': payment_percentage,
+
+    }
+
+    return render(
+
+        request,
+
+        'fees/student_fee_detail.html',
 
         context
 
