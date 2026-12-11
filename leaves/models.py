@@ -4,7 +4,10 @@ from django.utils import timezone
 from django.db.models import Q, F
 
 from students.models import Student
-
+from django.contrib.postgres.constraints import ExclusionConstraint
+from django.contrib.postgres.fields import DateRangeField
+from django.contrib.postgres.fields.ranges import RangeOperators
+from django.db.models import Func, Value
 
 class LeaveApplication(models.Model):
 
@@ -156,6 +159,28 @@ class LeaveApplication(models.Model):
                     )
                 ),
                 name='valid_leave_cancellation'
+            ),
+                        ExclusionConstraint(
+                name='prevent_overlapping_active_leave',
+                expressions=[
+                    (
+                        'student',
+                        RangeOperators.EQUAL
+                    ),
+                    (
+                        Func(
+                            F('start_date'),
+                            F('end_date'),
+                            Value('[]'),
+                            function='DATERANGE',
+                            output_field=DateRangeField()
+                        ),
+                        RangeOperators.OVERLAPS
+                    ),
+                ],
+                condition=Q(
+                    status__in=['pending', 'approved']
+                )
             ),
 
         ]

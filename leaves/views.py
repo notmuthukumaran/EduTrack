@@ -20,7 +20,10 @@ from .utils import leave_snapshot, create_leave_audit_log
 from .models import LeaveAuditLog
 import calendar
 import csv
-
+from django.views.decorators.http import (
+    require_GET,
+    require_http_methods
+)
 from django.http import HttpResponse
 
 from .utils import (
@@ -33,6 +36,7 @@ from .utils import (
 
 @login_required
 @never_cache
+@require_http_methods(['GET', 'POST'])
 def apply_leave(request):
 
     if request.user.role != 'student':
@@ -136,6 +140,7 @@ def apply_leave(request):
 
 @login_required
 @never_cache
+@require_GET
 def student_leave_history(request):
 
     if request.user.role != 'student':
@@ -286,6 +291,7 @@ def student_leave_history(request):
 
 @login_required
 @never_cache
+@require_GET
 def student_leave_detail(request, id):
 
     if request.user.role != 'student':
@@ -323,6 +329,7 @@ def student_leave_detail(request, id):
 
 @login_required
 @never_cache
+@require_GET
 def admin_leave_list(request):
 
     if request.user.role != 'admin':
@@ -442,6 +449,7 @@ def admin_leave_list(request):
 
 @login_required
 @never_cache
+@require_GET
 def admin_leave_detail(request, id):
 
     if request.user.role != 'admin':
@@ -480,6 +488,7 @@ def admin_leave_detail(request, id):
 
 @login_required
 @never_cache
+@require_http_methods(['GET', 'POST'])
 def review_leave(request, id):
 
     if request.user.role != 'admin':
@@ -747,6 +756,7 @@ def review_leave(request, id):
     )
 @login_required
 @never_cache
+@require_http_methods(['GET', 'POST'])
 def student_cancel_leave(request, id):
 
     if request.user.role != 'student':
@@ -902,6 +912,7 @@ def student_cancel_leave(request, id):
     )
 @login_required
 @never_cache
+@require_http_methods(['GET', 'POST'])
 def admin_cancel_leave(request, id):
 
     if request.user.role != 'admin':
@@ -1101,6 +1112,8 @@ def admin_cancel_leave(request, id):
     )
 @login_required
 @never_cache
+@require_GET
+
 def admin_leave_audit_history(request, id):
 
     if request.user.role != 'admin':
@@ -1159,6 +1172,8 @@ def admin_leave_audit_history(request, id):
     )
 @login_required
 @never_cache
+@require_GET
+
 def leave_analytics(request):
 
     if request.user.role != 'admin':
@@ -1252,6 +1267,7 @@ def safe_leave_csv_text(value):
 
 @login_required
 @never_cache
+@require_GET
 def export_leave_analytics(request):
 
     if request.user.role != 'admin':
