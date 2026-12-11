@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Leave Audit History - EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 25px;
+        }
+
+        .summary {
+            background: #f5f5f5;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin-bottom: 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #eeeeee;
+        }
+
+        .pending {
+            color: #d97706;
+        }
+
+        .approved {
+            color: green;
+        }
+
+        .rejected {
+            color: red;
+        }
+
+        .cancelled {
+            color: #666666;
+        }
+
+        .pagination {
+            margin-top: 20px;
+        }
+
+        .pagination a {
+            margin: 5px;
+        }
+
+        .remarks {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <h1>Leave Audit History</h1>
+
+    <a href="{% url 'admin_leave_detail' leave.id %}">
+        Back to Leave Details
+    </a>
+
+    |
+
+    <a href="{% url 'admin_leave_list' %}">
+        Manage Leave Applications
+    </a>
+
+    <hr>
+
+    <div class="summary">
+
+        <h2>Application Information</h2>
+
+        <p>
+            <strong>Application ID:</strong>
+            LV-{{ leave.id }}
+        </p>
+
+        <p>
+            <strong>Student ID:</strong>
+            {{ student.student_id }}
+        </p>
+
+        <p>
+            <strong>Student Name:</strong>
+            {{ student.user.get_full_name }}
+        </p>
+
+        <p>
+            <strong>Leave Type:</strong>
+            {{ leave.get_leave_type_display }}
+        </p>
+
+        <p>
+            <strong>Start Date:</strong>
+            {{ leave.start_date|date:"d M Y" }}
+        </p>
+
+        <p>
+            <strong>End Date:</strong>
+            {{ leave.end_date|date:"d M Y" }}
+        </p>
+
+        <p>
+            <strong>Current Status:</strong>
+
+            <strong class="{{ leave.status }}">
+                {{ leave.get_status_display }}
+            </strong>
+        </p>
+
+        <p>
+            <strong>Total Audit Records:</strong>
+            {{ total_logs }}
+        </p>
+
+    </div>
+
+    <h2>Activity History</h2>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>S.No</th>
+                    <th>Action</th>
+                    <th>Performed By</th>
+                    <th>Role</th>
+                    <th>Previous Status</th>
+                    <th>Updated Status</th>
+                    <th>Remarks</th>
+                    <th>Date & Time</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for log in page_obj %}
+
+                    <tr>
+
+                        <td>
+                            {{ page_obj.start_index|add:forloop.counter0 }}
+                        </td>
+
+                        <td class="{{ log.action }}">
+
+                            <strong>
+                                {{ log.get_action_display }}
+                            </strong>
+
+                        </td>
+
+                        <td>
+
+                            {% if log.performed_by.get_full_name %}
+
+                                {{ log.performed_by.get_full_name }}
+
+                            {% else %}
+
+                                {{ log.performed_by.username }}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+                            {{ log.performed_by.get_role_display }}
+                        </td>
+
+                        <td class="{{ log.previous_data.status }}">
+
+                            {{ log.previous_data.status|default:"—"|title }}
+
+                        </td>
+
+                        <td class="{{ log.updated_data.status }}">
+
+                            {{ log.updated_data.status|default:"—"|title }}
+
+                        </td>
+
+                        <td class="remarks">
+
+                            {{ log.remarks|default:"—" }}
+
+                        </td>
+
+                        <td>
+
+                            {{ log.created_at|date:"d M Y" }}
+
+                            <br>
+
+                            {{ log.created_at|date:"h:i:s A" }}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="8">
+
+                            No audit records available.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+
+            <a href="?page=1">
+                First
+            </a>
+
+            <a href="?page={{ page_obj.previous_page_number }}">
+                Previous
+            </a>
+
+        {% endif %}
+
+        <span>
+
+            Page {{ page_obj.number }}
+            of {{ page_obj.paginator.num_pages }}
+
+        </span>
+
+        {% if page_obj.has_next %}
+
+            <a href="?page={{ page_obj.next_page_number }}">
+                Next
+            </a>
+
+            <a href="?page={{ page_obj.paginator.num_pages }}">
+                Last
+            </a>
+
+        {% endif %}
+
+    </div>
+
+    <hr>
+
+    <p>
+
+        Audit history is read-only.
+        Recorded activities cannot be edited or deleted
+        through this page.
+
+    </p>
+
+</body>
+
+</html>

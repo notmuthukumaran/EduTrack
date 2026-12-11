@@ -272,6 +272,15 @@
         {% endif %}
 
     </div>
+{% if leave.status == 'pending' %}
 
+    <a href="{% url 'student_cancel_leave' leave.id %}"
+       style="color: red;">
+
+        Cancel Leave Application
+
+    </a>
+
+{% endif %}
 </body>
 </html>

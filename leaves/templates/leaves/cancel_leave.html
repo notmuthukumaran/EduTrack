@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Cancel Leave - EduTrack</title>
+
+</head>
+
+<body>
+
+    <h1>Cancel Leave Application</h1>
+
+    {% if is_admin %}
+
+        <a href="{% url 'admin_leave_detail' leave.id %}">
+            Back to Leave Details
+        </a>
+
+    {% else %}
+
+        <a href="{% url 'student_leave_detail' leave.id %}">
+            Back to Leave Details
+        </a>
+
+    {% endif %}
+
+    <hr>
+
+    <p>
+        <strong>Application ID:</strong>
+        LV-{{ leave.id }}
+    </p>
+
+    <p>
+        <strong>Student ID:</strong>
+        {{ student.student_id }}
+    </p>
+
+    <p>
+        <strong>Student Name:</strong>
+        {{ student.user.get_full_name }}
+    </p>
+
+    <p>
+        <strong>Leave Type:</strong>
+        {{ leave.get_leave_type_display }}
+    </p>
+
+    <p>
+        <strong>Start Date:</strong>
+        {{ leave.start_date|date:"d M Y" }}
+    </p>
+
+    <p>
+        <strong>End Date:</strong>
+        {{ leave.end_date|date:"d M Y" }}
+    </p>
+
+    <p>
+        <strong>Current Status:</strong>
+        {{ leave.get_status_display }}
+    </p>
+
+    <hr>
+
+    <p style="color: red;">
+
+        Cancelling this application cannot be undone.
+
+    </p>
+
+    <form method="POST" id="cancel-form">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit" id="cancel-button">
+
+            Confirm Cancellation
+
+        </button>
+
+    </form>
+
+    <script>
+
+        document.getElementById('cancel-form')
+            .addEventListener('submit', function(event) {
+
+                const confirmed = confirm(
+                    'Are you sure you want to cancel this leave?'
+                );
+
+                if (!confirmed) {
+
+                    event.preventDefault();
+
+                    return;
+
+                }
+
+                document.getElementById(
+                    'cancel-button'
+                ).disabled = true;
+
+            });
+
+    </script>
+
+</body>
+
+</html>

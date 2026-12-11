@@ -164,3 +164,36 @@ class LeaveReviewForm(forms.Form):
         cleaned_data['admin_remarks'] = admin_remarks
 
         return cleaned_data
+class LeaveCancellationForm(forms.Form):
+
+    cancellation_reason = forms.CharField(
+
+        required=True,
+
+        max_length=1000,
+
+        label='Cancellation Reason',
+
+        widget=forms.Textarea(
+            attrs={
+                'rows': 5,
+                'placeholder': 'Enter the reason for cancellation',
+                'maxlength': 1000
+            }
+        )
+
+    )
+
+    def clean_cancellation_reason(self):
+
+        reason = self.cleaned_data[
+            'cancellation_reason'
+        ].strip()
+
+        if not reason:
+
+            raise forms.ValidationError(
+                'Cancellation reason is required.'
+            )
+
+        return reason

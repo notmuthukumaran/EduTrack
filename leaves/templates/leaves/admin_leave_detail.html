@@ -351,6 +351,39 @@
         {% endif %}
 
     </div>
+{% now "Y-m-d" as today %}
 
+{% if leave.status == 'pending' %}
+
+    <a href="{% url 'admin_cancel_leave' leave.id %}"
+       style="color: red;">
+
+        Cancel Leave Application
+
+    </a>
+    <hr>
+
+<h2>Leave Audit History</h2>
+
+<a href="{% url 'admin_leave_audit_history' leave.id %}">
+
+    View Audit History
+
+</a>
+
+{% elif leave.status == 'approved' %}
+
+    {% if leave.start_date|date:"Y-m-d" >= today %}
+
+        <a href="{% url 'admin_cancel_leave' leave.id %}"
+           style="color: red;">
+
+            Cancel Approved Leave
+
+        </a>
+
+    {% endif %}
+
+{% endif %}
 </body>
 </html>

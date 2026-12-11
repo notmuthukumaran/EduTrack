@@ -114,3 +114,90 @@ def sync_approved_leave_attendance(leave, user):
         updated_count += 1
 
     return updated_count
+@transaction.atomic
+def reverse_leave_attendance(leave, user):
+
+    if leave.status != 'cancelled':
+        return 0
+
+    records = Attendance.objects.select_for_update().filter(
+        student=leave.student,
+        date__range=(
+            leave.start_date,
+            leave.end_date
+        ),
+        date__gte=timezone.localdate(),
+        status='leave'
+    )
+
+    reversed_count = 0
+
+    for attendance in records:
+
+        latest_correction = (
+            AttendanceCorrection.objects.filter(
+                attendance=attendance
+            ).order_by(
+                '-corrected_at',
+                '-id'
+            ).first()
+        )
+
+        if not latest_correction:
+            continue
+
+        expected_reason = (
+            f'Attendance updated automatically '
+            f'after approval of leave LV-{leave.id}'
+        )
+
+        if latest_correction.reason != expected_reason:
+            continue
+
+        current_data = attendance_snapshot(attendance)
+
+        if current_data != latest_correction.updated_data:
+            continue
+
+        original_data = latest_correction.previous_data
+
+        if original_data.get('status') != 'absent':
+            continue
+
+        attendance.status = 'absent'
+
+        attendance.remarks = original_data.get(
+            'remarks',
+            ''
+        )
+
+        attendance.save(
+            update_fields=[
+                'status',
+                'remarks',
+                'updated_at'
+            ]
+        )
+
+        AttendanceCorrection.objects.create(
+
+            attendance=attendance,
+
+            corrected_by=user,
+
+            previous_data=current_data,
+
+            updated_data=attendance_snapshot(
+                attendance
+            ),
+
+            reason=(
+                f'Attendance restored after cancellation '
+                f'of leave LV-{leave.id}'
+            )
+
+        )
+
+        reversed_count += 1
+
+    return reversed_count

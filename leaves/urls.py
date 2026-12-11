@@ -4,8 +4,6 @@ from . import views
 
 urlpatterns = [
 
-    # Student Leave Management
-
     path(
         'student/apply/',
         views.apply_leave,
@@ -24,7 +22,11 @@ urlpatterns = [
         name='student_leave_detail'
     ),
 
-    # Admin Leave Management
+    path(
+        'student/cancel/<int:id>/',
+        views.student_cancel_leave,
+        name='student_cancel_leave'
+    ),
 
     path(
         'manage/',
@@ -42,6 +44,18 @@ urlpatterns = [
         'manage/review/<int:id>/',
         views.review_leave,
         name='review_leave'
+    ),
+
+    path(
+        'manage/cancel/<int:id>/',
+        views.admin_cancel_leave,
+        name='admin_cancel_leave'
+    ),
+
+    path(
+        'manage/audit-history/<int:id>/',
+        views.admin_leave_audit_history,
+        name='admin_leave_audit_history'
     ),
 
 ]

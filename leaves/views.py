@@ -12,11 +12,12 @@ from .attendance_utils import sync_approved_leave_attendance
 from students.models import Student
 from attendance.models import Attendance
 from notifications.utils import notify_admins, create_notification
-
+from .forms import LeaveCancellationForm
+from .attendance_utils import reverse_leave_attendance
 from .models import LeaveApplication
 from .forms import LeaveApplicationForm, LeaveReviewForm
 from .utils import leave_snapshot, create_leave_audit_log
-
+from .models import LeaveAuditLog
 
 # ==================================================
 # STUDENT LEAVE APPLICATION
@@ -735,4 +736,416 @@ def review_leave(request, id):
         request,
         'leaves/review_leave.html',
         context
+    )
+@login_required
+@never_cache
+def student_cancel_leave(request, id):
+
+    if request.user.role != 'student':
+
+        return HttpResponseForbidden()
+
+    student = get_object_or_404(
+        Student,
+        user=request.user,
+        status='active'
+    )
+
+    if request.method == 'POST':
+
+        with transaction.atomic():
+
+            student = get_object_or_404(
+                Student.objects.select_for_update(),
+                id=student.id,
+                status='active'
+            )
+
+            leave = get_object_or_404(
+                LeaveApplication.objects.select_for_update(),
+                id=id,
+                student=student
+            )
+
+            if leave.status != 'pending':
+
+                messages.error(
+                    request,
+                    'Only pending leave applications can be cancelled.'
+                )
+
+                return redirect(
+                    'student_leave_detail',
+                    id=leave.id
+                )
+
+            form = LeaveCancellationForm(request.POST)
+
+            if form.is_valid():
+
+                previous_data = leave_snapshot(leave)
+
+                leave.status = 'cancelled'
+
+                leave.cancelled_by = request.user
+
+                leave.cancelled_at = timezone.now()
+
+                leave.cancellation_reason = (
+                    form.cleaned_data['cancellation_reason']
+                )
+
+                leave.save(
+                    update_fields=[
+                        'status',
+                        'cancelled_by',
+                        'cancelled_at',
+                        'cancellation_reason',
+                        'updated_at'
+                    ]
+                )
+
+                create_leave_audit_log(
+
+                    leave_application=leave,
+
+                    action='cancelled',
+
+                    user=request.user,
+
+                    previous_data=previous_data,
+
+                    updated_data=leave_snapshot(leave),
+
+                    remarks=leave.cancellation_reason
+
+                )
+
+                notify_admins(
+
+                    title='Leave Application Cancelled',
+
+                    message=(
+                        f'{student.user.get_full_name()} '
+                        f'({student.student_id}) cancelled '
+                        f'leave application LV-{leave.id}.'
+                    ),
+
+                    event_key=f'leave:{leave.id}:cancelled',
+
+                    category='leave',
+
+                    priority='normal',
+
+                    sender=request.user,
+
+                    target_url=reverse(
+                        'admin_leave_detail',
+                        args=[leave.id]
+                    )
+
+                )
+
+                messages.success(
+                    request,
+                    'Leave application cancelled successfully.'
+                )
+
+                return redirect(
+                    'student_leave_detail',
+                    id=leave.id
+                )
+
+    else:
+
+        leave = get_object_or_404(
+            LeaveApplication,
+            id=id,
+            student=student
+        )
+
+        if leave.status != 'pending':
+
+            messages.error(
+                request,
+                'Only pending leave applications can be cancelled.'
+            )
+
+            return redirect(
+                'student_leave_detail',
+                id=leave.id
+            )
+
+        form = LeaveCancellationForm()
+
+    return render(
+
+        request,
+
+        'leaves/cancel_leave.html',
+
+        {
+            'leave': leave,
+            'student': student,
+            'form': form,
+            'is_admin': False
+        }
+
+    )
+@login_required
+@never_cache
+def admin_cancel_leave(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    if request.method == 'POST':
+
+        with transaction.atomic():
+
+            existing_leave = get_object_or_404(
+                LeaveApplication,
+                id=id
+            )
+
+            student = get_object_or_404(
+                Student.objects.select_for_update(),
+                id=existing_leave.student_id
+            )
+
+            leave = get_object_or_404(
+                LeaveApplication.objects.select_for_update(),
+                id=id,
+                student=student
+            )
+
+            if leave.status not in ['pending', 'approved']:
+
+                messages.error(
+                    request,
+                    'This leave application cannot be cancelled.'
+                )
+
+                return redirect(
+                    'admin_leave_detail',
+                    id=leave.id
+                )
+
+            if (
+                leave.status == 'approved'
+                and leave.start_date < timezone.localdate()
+            ):
+
+                messages.error(
+                    request,
+                    'Approved leave that has already started '
+                    'on a past date cannot be cancelled.'
+                )
+
+                return redirect(
+                    'admin_leave_detail',
+                    id=leave.id
+                )
+
+            form = LeaveCancellationForm(request.POST)
+
+            if form.is_valid():
+
+                previous_data = leave_snapshot(leave)
+
+                was_approved = leave.status == 'approved'
+
+                leave.status = 'cancelled'
+
+                leave.cancelled_by = request.user
+
+                leave.cancelled_at = timezone.now()
+
+                leave.cancellation_reason = (
+                    form.cleaned_data['cancellation_reason']
+                )
+
+                leave.save(
+                    update_fields=[
+                        'status',
+                        'cancelled_by',
+                        'cancelled_at',
+                        'cancellation_reason',
+                        'updated_at'
+                    ]
+                )
+
+                reversed_count = 0
+
+                if was_approved:
+
+                    reversed_count = reverse_leave_attendance(
+                        leave,
+                        request.user
+                    )
+
+                create_leave_audit_log(
+
+                    leave_application=leave,
+
+                    action='cancelled',
+
+                    user=request.user,
+
+                    previous_data=previous_data,
+
+                    updated_data=leave_snapshot(leave),
+
+                    remarks=leave.cancellation_reason
+
+                )
+
+                create_notification(
+
+                    recipient=student.user,
+
+                    sender=request.user,
+
+                    title='Leave Application Cancelled',
+
+                    message=(
+                        f'Your leave application LV-{leave.id} '
+                        f'has been cancelled by the administrator.'
+                    ),
+
+                    event_key=f'leave:{leave.id}:cancelled',
+
+                    category='leave',
+
+                    priority='important',
+
+                    target_url=reverse(
+                        'student_leave_detail',
+                        args=[leave.id]
+                    )
+
+                )
+
+                messages.success(
+                    request,
+                    'Leave cancelled successfully. '
+                    f'{reversed_count} attendance record(s) restored.'
+                )
+
+                return redirect(
+                    'admin_leave_detail',
+                    id=leave.id
+                )
+
+    else:
+
+        leave = get_object_or_404(
+            LeaveApplication,
+            id=id
+        )
+
+        student = leave.student
+
+        if leave.status not in ['pending', 'approved']:
+
+            messages.error(
+                request,
+                'This leave application cannot be cancelled.'
+            )
+
+            return redirect(
+                'admin_leave_detail',
+                id=leave.id
+            )
+
+        if (
+            leave.status == 'approved'
+            and leave.start_date < timezone.localdate()
+        ):
+
+            messages.error(
+                request,
+                'Approved leave that has already started '
+                'on a past date cannot be cancelled.'
+            )
+
+            return redirect(
+                'admin_leave_detail',
+                id=leave.id
+            )
+
+        form = LeaveCancellationForm()
+
+    return render(
+
+        request,
+
+        'leaves/cancel_leave.html',
+
+        {
+            'leave': leave,
+            'student': student,
+            'form': form,
+            'is_admin': True
+        }
+
+    )
+@login_required
+@never_cache
+def admin_leave_audit_history(request, id):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    leave = get_object_or_404(
+        LeaveApplication.objects.select_related(
+            'student',
+            'student__user'
+        ),
+        id=id
+    )
+
+    audit_logs = LeaveAuditLog.objects.filter(
+
+        leave_application=leave
+
+    ).select_related(
+
+        'performed_by'
+
+    ).order_by(
+
+        '-created_at',
+        '-id'
+
+    )
+
+    paginator = Paginator(audit_logs, 10)
+
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    context = {
+
+        'leave': leave,
+
+        'student': leave.student,
+
+        'page_obj': page_obj,
+
+        'total_logs': paginator.count
+
+    }
+
+    return render(
+
+        request,
+
+        'leaves/admin_leave_audit_history.html',
+
+        context
+
     )
