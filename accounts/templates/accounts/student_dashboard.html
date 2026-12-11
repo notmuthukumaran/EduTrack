@@ -69,6 +69,19 @@
     </a>
 
 </p>
+<hr>
+
+<!-- Notifications -->
+
+<h3>Notifications</h3>
+
+<p>
+    <a href="{% url 'notification_list' %}">
+        View Notifications
+    </a>
+</p>
+
+<hr>
 
     <form method="POST" action="{% url 'logout' %}">
 
@@ -77,6 +90,6 @@
         <button type="submit">Logout</button>
 
     </form>
-
+{% include 'notifications/notification_widget.html' %}
 </body>
 </html>

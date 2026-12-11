@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from students.models import Student
 from attendance.models import Attendance
-from notifications.utils import notify_admins
+from notifications.utils import notify_admins, create_notification
 
 from .models import LeaveApplication
 from .forms import LeaveApplicationForm, LeaveReviewForm
@@ -522,7 +522,6 @@ def review_leave(request, id):
                 # Approval validation
                 if decision == 'approved':
 
-                    # Check student status
                     if student.status != 'active':
 
                         messages.error(
@@ -538,15 +537,10 @@ def review_leave(request, id):
                     # Check overlapping approved leave
                     overlapping_leave = (
                         LeaveApplication.objects.filter(
-
                             student=student,
-
                             status='approved',
-
                             start_date__lte=leave.end_date,
-
                             end_date__gte=leave.start_date
-
                         )
                         .exclude(id=leave.id)
                         .exists()
@@ -564,17 +558,14 @@ def review_leave(request, id):
                             id=id
                         )
 
-                    # Check existing attendance
+                    # Check attendance conflict
                     attendance_conflict = (
                         Attendance.objects.filter(
-
                             student=student,
-
                             date__range=(
                                 leave.start_date,
                                 leave.end_date
                             )
-
                         ).filter(
 
                             Q(status='present') |
@@ -605,52 +596,90 @@ def review_leave(request, id):
                 # Save previous application data
                 previous_data = leave_snapshot(leave)
 
-                # Update leave status
+                # Update leave application
                 leave.status = decision
-
                 leave.reviewed_by = request.user
-
                 leave.reviewed_at = timezone.now()
-
                 leave.admin_remarks = admin_remarks
 
                 leave.save(
-
                     update_fields=[
-
                         'status',
                         'reviewed_by',
                         'reviewed_at',
                         'admin_remarks',
                         'updated_at'
-
                     ]
-
                 )
 
                 # Create audit log
                 create_leave_audit_log(
-
                     leave_application=leave,
-
                     action=decision,
-
                     user=request.user,
-
                     previous_data=previous_data,
-
                     updated_data=leave_snapshot(leave),
-
                     remarks=admin_remarks
+                )
+
+                # Format leave dates
+                start_date = leave.start_date.strftime(
+                    '%d %b %Y'
+                )
+
+                end_date = leave.end_date.strftime(
+                    '%d %b %Y'
+                )
+
+                # Prepare student notification
+                if decision == 'approved':
+
+                    notification_title = 'Leave Approved'
+
+                    notification_message = (
+                        f'Your leave application LV-{leave.id} '
+                        f'from {start_date} to {end_date} '
+                        f'has been approved.'
+                    )
+
+                else:
+
+                    notification_title = 'Leave Rejected'
+
+                    notification_message = (
+                        f'Your leave application LV-{leave.id} '
+                        f'from {start_date} to {end_date} '
+                        f'has been rejected. '
+                        f'View details for administrator remarks.'
+                    )
+
+                # Send notification to student
+                create_notification(
+
+                    recipient=student.user,
+
+                    sender=request.user,
+
+                    title=notification_title,
+
+                    message=notification_message,
+
+                    event_key=f'leave:{leave.id}:{decision}',
+
+                    category='leave',
+
+                    priority='important',
+
+                    target_url=reverse(
+                        'student_leave_detail',
+                        args=[leave.id]
+                    )
 
                 )
 
                 messages.success(
-
                     request,
-
                     f'Leave application {decision} successfully.'
-
                 )
 
                 return redirect(
