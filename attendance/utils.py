@@ -94,3 +94,42 @@ def verify_gps(latitude, longitude, accuracy):
         )
 
     return verify_location(latitude, longitude)
+def attendance_snapshot(attendance):
+
+    fields = [
+        'status',
+        'check_in',
+        'check_out',
+        'lunch_out',
+        'lunch_in',
+        'morning_session',
+        'afternoon_session',
+        'check_in_latitude',
+        'check_in_longitude',
+        'check_out_latitude',
+        'check_out_longitude',
+        'remarks',
+    ]
+
+    data = {
+        'student_id': attendance.student_id,
+        'date': attendance.date.isoformat(),
+    }
+
+    for field in fields:
+
+        value = getattr(attendance, field)
+
+        if hasattr(value, 'isoformat'):
+
+            value = value.isoformat()
+
+        elif value is not None and not isinstance(
+            value, (str, int, float, bool)
+        ):
+
+            value = str(value)
+
+        data[field] = value
+
+    return data

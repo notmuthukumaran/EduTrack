@@ -1,6 +1,8 @@
 from django import forms
 from django.utils import timezone
+
 from .models import Attendance
+from leaves.attendance_utils import has_approved_leave
 
 
 class AttendanceForm(forms.ModelForm):
@@ -71,7 +73,7 @@ class AttendanceForm(forms.ModelForm):
                 attrs={'rows': 3}
             ),
 
-        } 
+        }
 
     def __init__(self, *args, **kwargs):
 
@@ -96,6 +98,7 @@ class AttendanceForm(forms.ModelForm):
 
         cleaned_data = super().clean()
 
+        student = cleaned_data.get('student')
         date = cleaned_data.get('date')
         status = cleaned_data.get('status')
 
@@ -108,6 +111,7 @@ class AttendanceForm(forms.ModelForm):
         morning = cleaned_data.get('morning_session')
         afternoon = cleaned_data.get('afternoon_session')
 
+        # Prevent future attendance
         if date and date > timezone.localdate():
 
             self.add_error(
@@ -115,6 +119,7 @@ class AttendanceForm(forms.ModelForm):
                 'Future attendance is not allowed.'
             )
 
+        # Validate attendance timestamps
         timestamps = {
             'check_in': check_in,
             'check_out': check_out,
@@ -140,6 +145,7 @@ class AttendanceForm(forms.ModelForm):
                         'Future time is not allowed.'
                     )
 
+        # Validate check-in and check-out
         if check_out and not check_in:
 
             self.add_error(
@@ -154,6 +160,7 @@ class AttendanceForm(forms.ModelForm):
                 'Check-out cannot be before check-in.'
             )
 
+        # Validate lunch out
         if lunch_out and not check_in:
 
             self.add_error(
@@ -168,6 +175,7 @@ class AttendanceForm(forms.ModelForm):
                 'Lunch out cannot be before check-in.'
             )
 
+        # Validate lunch return
         if lunch_in and not lunch_out:
 
             self.add_error(
@@ -196,6 +204,7 @@ class AttendanceForm(forms.ModelForm):
                 'Check-out cannot be before lunch return.'
             )
 
+        # Validate absent and leave records
         if status in ['absent', 'leave']:
 
             if any([
@@ -207,9 +216,26 @@ class AttendanceForm(forms.ModelForm):
                 afternoon
             ]):
 
-                raise forms.ValidationError(
+                self.add_error(
+                    None,
                     'Absent or leave records cannot contain '
                     'attendance times or attended sessions.'
+                )
+
+        # Validate attendance against approved leave
+        if student and date and status:
+
+            approved_leave = has_approved_leave(
+                student,
+                date
+            )
+
+            if approved_leave and status != 'leave':
+
+                self.add_error(
+                    'status',
+                    'This student has approved leave for this date. '
+                    'Attendance status must be Leave.'
                 )
 
         return cleaned_data

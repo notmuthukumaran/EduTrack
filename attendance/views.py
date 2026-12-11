@@ -1,33 +1,25 @@
-from django.shortcuts import render
-from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden, JsonResponse
-from django.views.decorators.http import require_POST
 import time
-from django.views.decorators.cache import never_cache
-from django.conf import settings
-from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET
+from datetime import datetime, time as datetime_time
 
-from .qr_utils import generate_qr_token, generate_qr_image
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db import transaction, IntegrityError
+from django.db.models import Count, Q
+from django.http import HttpResponseForbidden, JsonResponse
+from django.shortcuts import render, redirect, get_object_or_404
+from django.utils import timezone
+from django.utils.dateparse import parse_date
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
 
 from students.models import Student
-from .utils import verify_gps
-from django.utils import timezone
-from django.db import transaction, IntegrityError
-
-from .models import Attendance
-from .qr_utils import verify_qr_token
-from datetime import time as datetime_time
-from django.db.models import Q
-from django.core.paginator import Paginator
-from django.utils.dateparse import parse_date
-from django.shortcuts import redirect, get_object_or_404
-from django.contrib import messages
+from leaves.attendance_utils import get_approved_leave
 from .forms import AttendanceForm
-from .models import AttendanceCorrection
-from datetime import datetime
-from django.db.models import Count, Q
-from datetime import datetime
+from .models import Attendance, AttendanceCorrection
+from .qr_utils import generate_qr_token, generate_qr_image, verify_qr_token
+from .utils import verify_gps, attendance_snapshot
 
 
 # Student Attendance Page
@@ -61,7 +53,8 @@ def student_attendance(request):
         {
             'student': student,
             'attendance': attendance,
-            'today': today
+            'today': today,
+            'approved_leave': get_approved_leave(student, today)
         }
     )
 
@@ -188,16 +181,6 @@ def attendance_check_in(request):
 
     today = timezone.localdate()
 
-    if Attendance.objects.filter(
-        student=student,
-        date=today
-    ).exists():
-
-        return JsonResponse({
-            'success': False,
-            'message': 'An attendance record already exists for today.'
-        })
-
     qr_valid, qr_message = verify_qr_token(token)
 
     if not qr_valid:
@@ -225,6 +208,38 @@ def attendance_check_in(request):
     try:
 
         with transaction.atomic():
+
+            student = Student.objects.select_for_update().filter(
+                id=student.id, status='active'
+            ).first()
+
+            if not student:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Active student profile required.'
+                }, status=403)
+
+            now = timezone.now()
+            today = timezone.localtime(now).date()
+
+            approved_leave = get_approved_leave(student, today)
+
+            if approved_leave:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'You cannot mark attendance today because you are on approved leave.',
+                    'leave_id': approved_leave.id
+                }, status=400)
+
+            if Attendance.objects.filter(
+                student=student,
+                date=today
+            ).exists():
+
+                return JsonResponse({
+                    'success': False,
+                    'message': 'An attendance record already exists for today.'
+                })
 
             Attendance.objects.create(
 
@@ -298,6 +313,18 @@ def attendance_check_out(request):
     today = timezone.localdate()
 
     with transaction.atomic():
+
+        student = Student.objects.select_for_update().filter(
+            id=student.id, status='active'
+        ).first()
+
+        if not student:
+            return JsonResponse({
+                'success': False,
+                'message': 'Active student profile required.'
+            }, status=403)
+
+        today = timezone.localdate()
 
         attendance = Attendance.objects.select_for_update().filter(
             student=student,
@@ -413,6 +440,18 @@ def lunch_out(request):
 
     with transaction.atomic():
 
+        student = Student.objects.select_for_update().filter(
+            id=student.id, status='active'
+        ).first()
+
+        if not student:
+            return JsonResponse({
+                'success': False,
+                'message': 'Active student profile required.'
+            }, status=403)
+
+        today = timezone.localdate()
+
         attendance = Attendance.objects.select_for_update().filter(
             student=student,
             date=today
@@ -506,6 +545,18 @@ def lunch_return(request):
     today = timezone.localdate()
 
     with transaction.atomic():
+
+        student = Student.objects.select_for_update().filter(
+            id=student.id, status='active'
+        ).first()
+
+        if not student:
+            return JsonResponse({
+                'success': False,
+                'message': 'Active student profile required.'
+            }, status=403)
+
+        today = timezone.localdate()
 
         attendance = Attendance.objects.select_for_update().filter(
             student=student,
@@ -713,45 +764,6 @@ def admin_attendance_list(request):
         'attendance/admin_attendance_list.html',
         context
     )
-def attendance_snapshot(attendance):
-
-    fields = [
-        'status',
-        'check_in',
-        'check_out',
-        'lunch_out',
-        'lunch_in',
-        'morning_session',
-        'afternoon_session',
-        'check_in_latitude',
-        'check_in_longitude',
-        'check_out_latitude',
-        'check_out_longitude',
-        'remarks',
-    ]
-
-    data = {
-        'student_id': attendance.student_id,
-        'date': attendance.date.isoformat(),
-    }
-
-    for field in fields:
-
-        value = getattr(attendance, field)
-
-        if hasattr(value, 'isoformat'):
-
-            value = value.isoformat()
-
-        elif value is not None and not isinstance(
-            value, (str, int, float, bool)
-        ):
-
-            value = str(value)
-
-        data[field] = value
-
-    return data
 @login_required
 def admin_add_attendance(request):
 
@@ -760,51 +772,42 @@ def admin_add_attendance(request):
         return HttpResponseForbidden()
 
     if request.method == 'POST':
-
         form = AttendanceForm(request.POST)
 
-        if form.is_valid():
+        try:
+            with transaction.atomic():
+                # Lock the selected student before form validation.
+                raw_id = request.POST.get('student', '')
+                try:
+                    student_id = int(raw_id)
+                except (ValueError, TypeError):
+                    student_id = None
 
-            try:
+                student = None
+                if student_id is not None and 0 < student_id <= 9223372036854775807:
+                    student = Student.objects.select_for_update().filter(
+                        pk=student_id, status='active'
+                    ).first()
 
-                with transaction.atomic():
+                if form.is_valid():
+                    if student is None or form.cleaned_data['student'].pk != student.pk:
+                        form.add_error('student', 'Select an active student.')
+                    else:
+                        attendance = form.save()
+                        AttendanceCorrection.objects.create(
+                            attendance=attendance,
+                            corrected_by=request.user,
+                            previous_data={},
+                            updated_data=attendance_snapshot(attendance),
+                            reason=form.cleaned_data['reason']
+                        )
+                        messages.success(request, 'Attendance added successfully.')
+                        return redirect('admin_attendance_list')
 
-                    attendance = form.save()
-
-                    AttendanceCorrection.objects.create(
-
-                        attendance=attendance,
-
-                        corrected_by=request.user,
-
-                        previous_data={},
-
-                        updated_data=attendance_snapshot(
-                            attendance
-                        ),
-
-                        reason=form.cleaned_data['reason']
-                    )
-
-            except IntegrityError:
-
-                form.add_error(
-                    None,
-                    'Unable to save attendance. '
-                    'Check whether a record already exists.'
-                )
-
-            else:
-
-                messages.success(
-                    request,
-                    'Attendance added successfully.'
-                )
-
-                return redirect('admin_attendance_list')
+        except IntegrityError:
+            form.add_error(None, 'Unable to save attendance. Check whether a record already exists.')
 
     else:
-
         form = AttendanceForm()
 
     return render(
@@ -829,11 +832,17 @@ def admin_edit_attendance(request, id):
 
         with transaction.atomic():
 
+            existing = get_object_or_404(Attendance, id=id)
+            student = get_object_or_404(
+                Student.objects.select_for_update(),
+                id=existing.student_id
+            )
+
             attendance = get_object_or_404(
 
                 Attendance.objects.select_for_update(),
 
-                id=id
+                id=id, student=student
             )
 
             previous_data = attendance_snapshot(attendance)

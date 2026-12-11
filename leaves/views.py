@@ -8,7 +8,7 @@ from django.views.decorators.cache import never_cache
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.urls import reverse
-
+from .attendance_utils import sync_approved_leave_attendance
 from students.models import Student
 from attendance.models import Attendance
 from notifications.utils import notify_admins, create_notification
@@ -611,6 +611,13 @@ def review_leave(request, id):
                         'updated_at'
                     ]
                 )
+                # Synchronize approved leave with attendance
+                if decision == 'approved':
+
+                     sync_approved_leave_attendance(
+                        leave=leave,
+                        user=request.user
+                    )
 
                 # Create audit log
                 create_leave_audit_log(

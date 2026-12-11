@@ -1,6 +1,58 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    {% if approved_leave %}
+
+    <div style="
+        background-color: #fff7ed;
+        border: 1px solid #fdba74;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+    ">
+
+        <h3 style="color: #c2410c;">
+            Approved Leave
+        </h3>
+
+        <p>
+            You are on approved leave today.
+        </p>
+
+        <p>
+            <strong>Application ID:</strong>
+            LV-{{ approved_leave.id }}
+        </p>
+
+        <p>
+            <strong>Leave Type:</strong>
+            {{ approved_leave.get_leave_type_display }}
+        </p>
+
+        <p>
+            <strong>Start Date:</strong>
+            {{ approved_leave.start_date|date:"d M Y" }}
+        </p>
+
+        <p>
+            <strong>End Date:</strong>
+            {{ approved_leave.end_date|date:"d M Y" }}
+        </p>
+
+        <p>
+            Attendance check-in is unavailable
+            during approved leave.
+        </p>
+
+        <a href="{% url 'student_leave_detail' approved_leave.id %}">
+
+            View Leave Details
+
+        </a>
+
+    </div>
+
+{% endif %}
 
     <meta charset="UTF-8">
 
