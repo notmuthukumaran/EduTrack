@@ -7,16 +7,21 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from .forms import LeaveReviewForm
-from attendance.models import Attendance
+from django.urls import reverse
+
 from students.models import Student
+from attendance.models import Attendance
+from notifications.utils import notify_admins
 
 from .models import LeaveApplication
-from .forms import LeaveApplicationForm
+from .forms import LeaveApplicationForm, LeaveReviewForm
 from .utils import leave_snapshot, create_leave_audit_log
 
 
-# Apply Leave
+# ==================================================
+# STUDENT LEAVE APPLICATION
+# ==================================================
+
 @login_required
 @never_cache
 def apply_leave(request):
@@ -42,16 +47,43 @@ def apply_leave(request):
             if form.is_valid():
 
                 leave = form.save(commit=False)
+
                 leave.student = student
                 leave.status = 'pending'
+
                 leave.save()
 
+                # Create audit log
                 create_leave_audit_log(
                     leave_application=leave,
                     action='applied',
                     user=request.user,
                     updated_data=leave_snapshot(leave),
                     remarks='Student submitted leave application'
+                )
+
+                # Send notification to admin
+                notify_admins(
+                    title='New Leave Application',
+
+                    message=(
+                        f'{student.user.get_full_name()} '
+                        f'({student.student_id}) '
+                        f'has submitted a leave application.'
+                    ),
+
+                    event_key=f'leave:{leave.id}:applied',
+
+                    category='leave',
+
+                    priority='important',
+
+                    sender=request.user,
+
+                    target_url=reverse(
+                        'admin_leave_detail',
+                        args=[leave.id]
+                    )
                 )
 
                 messages.success(
@@ -73,13 +105,13 @@ def apply_leave(request):
             student=student,
             initial={
                 'start_date': timezone.localdate(),
-                'end_date': timezone.localdate(),
+                'end_date': timezone.localdate()
             }
         )
 
     context = {
         'student': student,
-        'form': form,
+        'form': form
     }
 
     return render(
@@ -89,7 +121,10 @@ def apply_leave(request):
     )
 
 
-# Student Leave History
+# ==================================================
+# STUDENT LEAVE HISTORY
+# ==================================================
+
 @login_required
 @never_cache
 def student_leave_history(request):
@@ -120,6 +155,7 @@ def student_leave_history(request):
         )
     ]
 
+    # Year filter
     if selected_year:
 
         try:
@@ -135,11 +171,14 @@ def student_leave_history(request):
                 selected_year = str(year)
 
             else:
+
                 selected_year = ''
 
         except (ValueError, TypeError):
+
             selected_year = ''
 
+    # Leave summary
     summary = leaves.aggregate(
 
         total=Count('id'),
@@ -171,6 +210,7 @@ def student_leave_history(request):
         for leave in leaves.filter(status='approved')
     )
 
+    # Status filter
     if selected_status in dict(
         LeaveApplication.STATUS_CHOICES
     ):
@@ -180,8 +220,10 @@ def student_leave_history(request):
         )
 
     else:
+
         selected_status = ''
 
+    # Leave type filter
     if selected_type in dict(
         LeaveApplication.LEAVE_TYPES
     ):
@@ -191,10 +233,16 @@ def student_leave_history(request):
         )
 
     else:
+
         selected_type = ''
 
-    leaves = leaves.order_by('-applied_at', '-id')
+    # Ordering
+    leaves = leaves.order_by(
+        '-applied_at',
+        '-id'
+    )
 
+    # Pagination
     paginator = Paginator(leaves, 10)
 
     page_obj = paginator.get_page(
@@ -223,7 +271,10 @@ def student_leave_history(request):
     )
 
 
-# Student Leave Details
+# ==================================================
+# STUDENT LEAVE DETAILS
+# ==================================================
+
 @login_required
 @never_cache
 def student_leave_detail(request, id):
@@ -255,7 +306,12 @@ def student_leave_detail(request, id):
         'leaves/student_leave_detail.html',
         context
     )
-# Admin Leave Management
+
+
+# ==================================================
+# ADMIN LEAVE MANAGEMENT
+# ==================================================
+
 @login_required
 @never_cache
 def admin_leave_list(request):
@@ -275,6 +331,7 @@ def admin_leave_list(request):
 
     selected_type = request.GET.get('leave_type', '')
 
+    # Search student
     if search:
 
         leaves = leaves.filter(
@@ -285,6 +342,7 @@ def admin_leave_list(request):
 
         )
 
+    # Leave summary
     summary = leaves.aggregate(
 
         total=Count('id'),
@@ -311,6 +369,7 @@ def admin_leave_list(request):
 
     )
 
+    # Status filter
     if selected_status in dict(
         LeaveApplication.STATUS_CHOICES
     ):
@@ -320,8 +379,10 @@ def admin_leave_list(request):
         )
 
     else:
+
         selected_status = ''
 
+    # Leave type filter
     if selected_type in dict(
         LeaveApplication.LEAVE_TYPES
     ):
@@ -331,13 +392,16 @@ def admin_leave_list(request):
         )
 
     else:
+
         selected_type = ''
 
+    # Ordering
     leaves = leaves.order_by(
         '-applied_at',
         '-id'
     )
 
+    # Pagination
     paginator = Paginator(leaves, 10)
 
     page_obj = paginator.get_page(
@@ -361,7 +425,12 @@ def admin_leave_list(request):
         'leaves/admin_leave_list.html',
         context
     )
-# Admin Leave Application Details
+
+
+# ==================================================
+# ADMIN LEAVE APPLICATION DETAILS
+# ==================================================
+
 @login_required
 @never_cache
 def admin_leave_detail(request, id):
@@ -394,7 +463,12 @@ def admin_leave_detail(request, id):
         'leaves/admin_leave_detail.html',
         context
     )
-# Admin Leave Approval and Rejection
+
+
+# ==================================================
+# ADMIN LEAVE APPROVAL AND REJECTION
+# ==================================================
+
 @login_required
 @never_cache
 def review_leave(request, id):
@@ -422,6 +496,7 @@ def review_leave(request, id):
                 student=student
             )
 
+            # Prevent duplicate review
             if leave.status != 'pending':
 
                 messages.warning(
@@ -444,8 +519,10 @@ def review_leave(request, id):
                     'admin_remarks'
                 ]
 
+                # Approval validation
                 if decision == 'approved':
 
+                    # Check student status
                     if student.status != 'active':
 
                         messages.error(
@@ -458,12 +535,18 @@ def review_leave(request, id):
                             id=id
                         )
 
+                    # Check overlapping approved leave
                     overlapping_leave = (
                         LeaveApplication.objects.filter(
+
                             student=student,
+
                             status='approved',
+
                             start_date__lte=leave.end_date,
+
                             end_date__gte=leave.start_date
+
                         )
                         .exclude(id=leave.id)
                         .exists()
@@ -481,26 +564,29 @@ def review_leave(request, id):
                             id=id
                         )
 
-                    attendance_conflict = Attendance.objects.filter(
+                    # Check existing attendance
+                    attendance_conflict = (
+                        Attendance.objects.filter(
 
-                        student=student,
+                            student=student,
 
-                        date__range=(
-                            leave.start_date,
-                            leave.end_date
-                        )
+                            date__range=(
+                                leave.start_date,
+                                leave.end_date
+                            )
 
-                    ).filter(
+                        ).filter(
 
-                        Q(status='present') |
-                        Q(check_in__isnull=False) |
-                        Q(check_out__isnull=False) |
-                        Q(lunch_out__isnull=False) |
-                        Q(lunch_in__isnull=False) |
-                        Q(morning_session=True) |
-                        Q(afternoon_session=True)
+                            Q(status='present') |
+                            Q(check_in__isnull=False) |
+                            Q(check_out__isnull=False) |
+                            Q(lunch_out__isnull=False) |
+                            Q(lunch_in__isnull=False) |
+                            Q(morning_session=True) |
+                            Q(afternoon_session=True)
 
-                    ).exists()
+                        ).exists()
+                    )
 
                     if attendance_conflict:
 
@@ -516,8 +602,10 @@ def review_leave(request, id):
                             id=id
                         )
 
+                # Save previous application data
                 previous_data = leave_snapshot(leave)
 
+                # Update leave status
                 leave.status = decision
 
                 leave.reviewed_by = request.user
@@ -527,15 +615,20 @@ def review_leave(request, id):
                 leave.admin_remarks = admin_remarks
 
                 leave.save(
+
                     update_fields=[
+
                         'status',
                         'reviewed_by',
                         'reviewed_at',
                         'admin_remarks',
                         'updated_at'
+
                     ]
+
                 )
 
+                # Create audit log
                 create_leave_audit_log(
 
                     leave_application=leave,

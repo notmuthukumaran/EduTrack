@@ -2,10 +2,14 @@
 <html lang="en">
 
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
     <title>Admin Dashboard | EduTrack</title>
+
 </head>
 
 <body>
@@ -120,19 +124,29 @@
 
     <hr>
 
+    <!-- Leave & Absence Management -->
+
     <h3>Leave & Absence Management</h3>
 
-<p>
+    <p>
+        <a href="{% url 'admin_leave_list' %}">
+            Manage Leave Applications
+        </a>
+    </p>
 
-    <a href="{% url 'admin_leave_list' %}">
+    <hr>
 
-        Manage Leave Applications
+    <!-- Notifications -->
 
-    </a>
+    <h3>Notifications</h3>
 
-</p>
+    <p>
+        <a href="{% url 'notification_list' %}">
+            View Notifications
+        </a>
+    </p>
 
-<hr>
+    <hr>
 
     <!-- Logout -->
 
@@ -145,6 +159,10 @@
         </button>
 
     </form>
+
+    <!-- Automatic Notification System -->
+
+    {% include 'notifications/notification_widget.html' %}
 
 </body>
 

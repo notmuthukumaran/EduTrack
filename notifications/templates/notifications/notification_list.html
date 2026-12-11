@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Notifications | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f8f9fa;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        .notification {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .unread {
+            border-left: 5px solid #2563eb;
+            background: #eff6ff;
+        }
+
+        .meta {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        select {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        .pagination {
+            text-align: center;
+            margin: 25px 0;
+        }
+
+        .pagination a {
+            margin: 8px;
+        }
+
+    </style>
+
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Notifications</h1>
+
+    <a href="{% url 'dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    <hr>
+
+    <h3>
+        Unread Notifications: {{ unread_count }}
+    </h3>
+
+    <form id="csrfForm">
+        {% csrf_token %}
+    </form>
+
+    <button type="button"
+            onclick="markAllRead()">
+
+        Mark All as Read
+
+    </button>
+
+    <br><br>
+
+    <form method="GET">
+
+        <select name="status">
+
+            <option value="">
+                All Notifications
+            </option>
+
+            <option value="unread"
+                {% if selected_status == 'unread' %}
+                    selected
+                {% endif %}>
+
+                Unread
+
+            </option>
+
+            <option value="read"
+                {% if selected_status == 'read' %}
+                    selected
+                {% endif %}>
+
+                Read
+
+            </option>
+
+        </select>
+
+        <select name="category">
+
+            <option value="">
+                All Categories
+            </option>
+
+            {% for value, label in categories %}
+
+                <option value="{{ value }}"
+                    {% if selected_category == value %}
+                        selected
+                    {% endif %}>
+
+                    {{ label }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit">
+            Filter
+        </button>
+
+        <a href="{% url 'notification_list' %}">
+            Reset
+        </a>
+
+    </form>
+
+    {% for notification in page_obj %}
+
+        <div class="notification
+            {% if not notification.is_read %}
+                unread
+            {% endif %}">
+
+            <h3>{{ notification.title }}</h3>
+
+            <p>{{ notification.message }}</p>
+
+            <p class="meta">
+
+                {{ notification.get_category_display }}
+
+                |
+
+                {{ notification.created_at|date:"d M Y, h:i A" }}
+
+                |
+
+                {% if notification.is_read %}
+
+                    Read
+
+                {% else %}
+
+                    Unread
+
+                {% endif %}
+
+            </p>
+
+            {% if notification.target_url %}
+
+                <button type="button"
+                        data-url="{% url 'notification_mark_read' notification.id %}"
+                        onclick="markRead(this, true)">
+
+                    View Details
+
+                </button>
+
+            {% endif %}
+
+            {% if not notification.is_read %}
+
+                <button type="button"
+                        data-url="{% url 'notification_mark_read' notification.id %}"
+                        onclick="markRead(this, false)">
+
+                    Mark as Read
+
+                </button>
+
+            {% endif %}
+
+        </div>
+
+    {% empty %}
+
+        <p>No notifications found.</p>
+
+    {% endfor %}
+
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+
+            <a href="?page={{ page_obj.previous_page_number }}&status={{ selected_status }}&category={{ selected_category }}">
+
+                Previous
+
+            </a>
+
+        {% endif %}
+
+        Page {{ page_obj.number }}
+        of {{ page_obj.paginator.num_pages }}
+
+        {% if page_obj.has_next %}
+
+            <a href="?page={{ page_obj.next_page_number }}&status={{ selected_status }}&category={{ selected_category }}">
+
+                Next
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<script>
+
+    const csrfToken = document.querySelector(
+        '[name="csrfmiddlewaretoken"]'
+    ).value;
+
+
+    async function markRead(button, openDetails) {
+
+        button.disabled = true;
+
+        try {
+
+            const response = await fetch(
+                button.dataset.url,
+                {
+
+                    method: 'POST',
+
+                    headers: {
+                        'X-CSRFToken': csrfToken
+                    },
+
+                    credentials: 'same-origin'
+
+                }
+            );
+
+            if (!response.ok) {
+
+                throw new Error('Request failed');
+
+            }
+
+            const data = await response.json();
+
+            if (!data.success) {
+
+                throw new Error('Update failed');
+
+            }
+
+            if (openDetails && data.target_url) {
+
+                const target = new URL(
+                    data.target_url,
+                    window.location.origin
+                );
+
+                if (
+                    target.origin ===
+                    window.location.origin
+                ) {
+
+                    window.location.href = target.href;
+
+                    return;
+
+                }
+
+            }
+
+            window.location.reload();
+
+        } catch (error) {
+
+            alert('Unable to update notification.');
+
+            button.disabled = false;
+
+        }
+
+    }
+
+
+    async function markAllRead() {
+
+        try {
+
+            const response = await fetch(
+                "{% url 'notification_mark_all_read' %}",
+                {
+
+                    method: 'POST',
+
+                    headers: {
+                        'X-CSRFToken': csrfToken
+                    },
+
+                    credentials: 'same-origin'
+
+                }
+            );
+
+            if (!response.ok) {
+
+                throw new Error('Request failed');
+
+            }
+
+            const data = await response.json();
+
+            if (data.success) {
+
+                window.location.reload();
+
+            } else {
+
+                throw new Error('Update failed');
+
+            }
+
+        } catch (error) {
+
+            alert('Unable to update notifications.');
+
+        }
+
+    }
+
+</script>
+
+</body>
+</html>

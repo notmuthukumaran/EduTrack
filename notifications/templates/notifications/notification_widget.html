@@ -1,0 +1,907 @@
+<style>
+
+    .notification-widget {
+        position: fixed;
+        top: 15px;
+        right: 20px;
+        z-index: 9999;
+        font-family: Arial, sans-serif;
+    }
+
+    .notification-bell {
+        position: relative;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 50%;
+        width: 48px;
+        height: 48px;
+        cursor: pointer;
+        font-size: 24px;
+    }
+
+    .notification-count {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #dc2626;
+        color: white;
+        border-radius: 20px;
+        padding: 4px 7px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .notification-dropdown {
+        display: none;
+        position: absolute;
+        top: 60px;
+        right: 0;
+        width: 360px;
+        max-width: calc(100vw - 40px);
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+        overflow: hidden;
+    }
+
+    .notification-dropdown.active {
+        display: block;
+    }
+
+    .notification-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .notification-header h3 {
+        margin: 0;
+        font-size: 17px;
+    }
+
+    .notification-mark-all {
+        background: none;
+        border: none;
+        color: #2563eb;
+        cursor: pointer;
+        font-size: 12px;
+    }
+
+    .notification-items {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .notification-item {
+        padding: 15px;
+        border-bottom: 1px solid #eee;
+        background: #eff6ff;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+    }
+
+    .notification-item:hover {
+        background: #dbeafe;
+    }
+
+    .notification-item h4 {
+        margin: 0 0 8px;
+        font-size: 14px;
+    }
+
+    .notification-item p {
+        margin: 0 0 8px;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .notification-time {
+        font-size: 11px;
+        color: #64748b;
+    }
+
+    .notification-empty {
+        padding: 25px;
+        text-align: center;
+        color: #64748b;
+        font-size: 14px;
+    }
+
+    .notification-footer {
+        padding: 15px;
+        text-align: center;
+    }
+
+    .notification-footer a {
+        color: #2563eb;
+        text-decoration: none;
+        font-size: 14px;
+    }
+
+    .notification-toast-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 10000;
+        width: 350px;
+        max-width: calc(100vw - 40px);
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+
+    .notification-toast {
+        background: white;
+        border: 1px solid #ddd;
+        border-left: 5px solid #2563eb;
+        border-radius: 8px;
+        padding: 18px;
+        margin-top: 10px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        animation: notificationSlideIn 0.3s ease;
+        overflow-wrap: anywhere;
+    }
+
+    .notification-toast h4 {
+        margin: 0 0 10px;
+        font-size: 15px;
+    }
+
+    .notification-toast p {
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .notification-toast-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+    }
+
+    .notification-view-button {
+        background: #2563eb;
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .notification-close-button {
+        background: #e5e7eb;
+        color: #333;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    @keyframes notificationSlideIn {
+
+        from {
+            opacity: 0;
+            transform: translateX(30px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+    }
+
+</style>
+
+
+<div class="notification-widget"
+     id="notificationWidget"
+     data-user-id="{{ request.user.id }}">
+
+    <form id="notificationCsrfForm" hidden>
+
+        {% csrf_token %}
+
+    </form>
+
+    <button type="button"
+            class="notification-bell"
+            id="notificationBell"
+            aria-label="Notifications"
+            aria-expanded="false">
+
+        🔔
+
+        <span class="notification-count"
+              id="notificationCount"
+              hidden>
+
+            0
+
+        </span>
+
+    </button>
+
+    <div class="notification-dropdown"
+         id="notificationDropdown">
+
+        <div class="notification-header">
+
+            <h3>Notifications</h3>
+
+            <button type="button"
+                    class="notification-mark-all"
+                    id="notificationMarkAll">
+
+                Mark All as Read
+
+            </button>
+
+        </div>
+
+        <div class="notification-items"
+             id="notificationItems">
+
+            <div class="notification-empty">
+
+                Loading notifications...
+
+            </div>
+
+        </div>
+
+        <div class="notification-footer">
+
+            <a href="{% url 'notification_list' %}">
+
+                View All Notifications
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="notification-toast-container"
+     id="notificationToastContainer"
+     aria-live="polite">
+
+</div>
+
+
+<script>
+
+(function () {
+
+    const widget = document.getElementById(
+        'notificationWidget'
+    );
+
+    const bell = document.getElementById(
+        'notificationBell'
+    );
+
+    const countBadge = document.getElementById(
+        'notificationCount'
+    );
+
+    const dropdown = document.getElementById(
+        'notificationDropdown'
+    );
+
+    const itemsContainer = document.getElementById(
+        'notificationItems'
+    );
+
+    const toastContainer = document.getElementById(
+        'notificationToastContainer'
+    );
+
+    const markAllButton = document.getElementById(
+        'notificationMarkAll'
+    );
+
+    const csrfToken = document.querySelector(
+        '#notificationCsrfForm [name="csrfmiddlewaretoken"]'
+    ).value;
+
+    const feedUrl =
+        "{% url 'notification_feed' %}";
+
+    const historyUrl =
+        "{% url 'notification_list' %}";
+
+    const markAllUrl =
+        "{% url 'notification_mark_all_read' %}";
+
+    const markReadUrl =
+        "{% url 'notification_mark_read' 0 %}";
+
+    const storageKey =
+        'edutrack_seen_notifications_' +
+        widget.dataset.userId;
+
+    let seenNotifications = new Set();
+
+    let isFetching = false;
+
+    let pollingStopped = false;
+
+
+    // Restore previously displayed notifications
+
+    try {
+
+        const stored = JSON.parse(
+            sessionStorage.getItem(storageKey) || '[]'
+        );
+
+        if (Array.isArray(stored)) {
+
+            seenNotifications = new Set(stored);
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+    }
+
+
+    function saveSeenNotifications() {
+
+        try {
+
+            sessionStorage.setItem(
+
+                storageKey,
+
+                JSON.stringify(
+                    Array.from(seenNotifications)
+                )
+
+            );
+
+        } catch (error) {
+
+            console.error(error);
+
+        }
+
+    }
+
+
+    // Open and close notification dropdown
+
+    bell.addEventListener('click', function () {
+
+        const isOpen = dropdown.classList.toggle(
+            'active'
+        );
+
+        bell.setAttribute(
+            'aria-expanded',
+            String(isOpen)
+        );
+
+        if (isOpen) {
+
+            fetchNotifications();
+
+        }
+
+    });
+
+
+    // Close dropdown when clicking outside
+
+    document.addEventListener('click', function (event) {
+
+        if (!widget.contains(event.target)) {
+
+            dropdown.classList.remove('active');
+
+            bell.setAttribute(
+                'aria-expanded',
+                'false'
+            );
+
+        }
+
+    });
+
+
+    // Update unread notification count
+
+    function updateCount(count) {
+
+        countBadge.textContent =
+            count > 99 ? '99+' : count;
+
+        countBadge.hidden = count === 0;
+
+    }
+
+
+    // Format notification date and time
+
+    function formatTime(value) {
+
+        return new Date(value).toLocaleString(
+
+            'en-IN',
+
+            {
+                dateStyle: 'medium',
+                timeStyle: 'short'
+            }
+
+        );
+
+    }
+
+
+    // Render notification dropdown
+
+    function renderNotifications(notifications) {
+
+        itemsContainer.replaceChildren();
+
+        if (notifications.length === 0) {
+
+            const empty = document.createElement('div');
+
+            empty.className = 'notification-empty';
+
+            empty.textContent =
+                'No unread notifications.';
+
+            itemsContainer.appendChild(empty);
+
+            return;
+
+        }
+
+        notifications.forEach(function (notification) {
+
+            const item = document.createElement('div');
+
+            item.className = 'notification-item';
+
+            item.tabIndex = 0;
+
+            item.setAttribute('role', 'button');
+
+            const title = document.createElement('h4');
+
+            title.textContent = notification.title;
+
+            const message = document.createElement('p');
+
+            message.textContent = notification.message;
+
+            const time = document.createElement('span');
+
+            time.className = 'notification-time';
+
+            time.textContent = formatTime(
+                notification.created_at
+            );
+
+            item.appendChild(title);
+
+            item.appendChild(message);
+
+            item.appendChild(time);
+
+            item.addEventListener('click', function () {
+
+                openNotification(notification.id);
+
+            });
+
+            item.addEventListener('keydown', function (event) {
+
+                if (
+                    event.key === 'Enter' ||
+                    event.key === ' '
+                ) {
+
+                    event.preventDefault();
+
+                    openNotification(notification.id);
+
+                }
+
+            });
+
+            itemsContainer.appendChild(item);
+
+        });
+
+    }
+
+
+    // Show automatic notification pop-up
+
+    function showNotificationToast(notification) {
+
+        const toast = document.createElement('div');
+
+        toast.className = 'notification-toast';
+
+        toast.dataset.notificationId = notification.id;
+
+        const title = document.createElement('h4');
+
+        title.textContent =
+            '🔔 ' + notification.title;
+
+        const message = document.createElement('p');
+
+        message.textContent = notification.message;
+
+        const actions = document.createElement('div');
+
+        actions.className =
+            'notification-toast-actions';
+
+        const viewButton = document.createElement('button');
+
+        viewButton.type = 'button';
+
+        viewButton.className =
+            'notification-view-button';
+
+        viewButton.textContent = 'View Details';
+
+        viewButton.addEventListener('click', function () {
+
+            openNotification(notification.id);
+
+        });
+
+        const closeButton = document.createElement('button');
+
+        closeButton.type = 'button';
+
+        closeButton.className =
+            'notification-close-button';
+
+        closeButton.textContent = 'Dismiss';
+
+        closeButton.addEventListener('click', function () {
+
+            toast.remove();
+
+        });
+
+        actions.appendChild(viewButton);
+
+        actions.appendChild(closeButton);
+
+        toast.appendChild(title);
+
+        toast.appendChild(message);
+
+        toast.appendChild(actions);
+
+        toastContainer.appendChild(toast);
+
+        // Automatically close after 10 seconds
+
+        setTimeout(function () {
+
+            toast.remove();
+
+        }, 10000);
+
+    }
+
+
+    // Fetch notifications from Django backend
+
+    async function fetchNotifications() {
+
+        if (isFetching || pollingStopped) {
+
+            return;
+
+        }
+
+        isFetching = true;
+
+        try {
+
+            const response = await fetch(
+
+                feedUrl,
+
+                {
+
+                    method: 'GET',
+
+                    credentials: 'same-origin',
+
+                    cache: 'no-store'
+
+                }
+
+            );
+
+            if (
+                response.redirected ||
+                response.status === 401 ||
+                response.status === 403
+            ) {
+
+                pollingStopped = true;
+
+                return;
+
+            }
+
+            if (!response.ok) {
+
+                throw new Error(
+                    'Unable to fetch notifications.'
+                );
+
+            }
+
+            const data = await response.json();
+
+            if (!data.success) {
+
+                return;
+
+            }
+
+            updateCount(data.unread_count);
+
+            renderNotifications(data.notifications);
+
+            const unreadIds = new Set(
+                data.notifications.map(
+                    notification => String(notification.id)
+                )
+            );
+
+            toastContainer.querySelectorAll(
+                '.notification-toast'
+            ).forEach(function (toast) {
+
+                if (
+                    !unreadIds.has(
+                        toast.dataset.notificationId
+                    )
+                ) {
+
+                    toast.remove();
+
+                }
+
+            });
+
+            const newNotifications =
+                data.notifications.filter(
+
+                    notification =>
+                        !seenNotifications.has(
+                            notification.id
+                        )
+
+                );
+
+            newNotifications.forEach(function (notification) {
+
+                seenNotifications.add(notification.id);
+
+            });
+
+            // Limit simultaneous pop-ups
+
+            newNotifications.slice(0, 3).forEach(
+                showNotificationToast
+            );
+
+            saveSeenNotifications();
+
+        } catch (error) {
+
+            console.error(
+                'Notification polling error:',
+                error
+            );
+
+        } finally {
+
+            isFetching = false;
+
+        }
+
+    }
+
+
+    // Mark notification as read and open details
+
+    async function openNotification(id) {
+
+        try {
+
+            const url = markReadUrl.replace(
+                '/0/',
+                '/' + id + '/'
+            );
+
+            const response = await fetch(
+
+                url,
+
+                {
+
+                    method: 'POST',
+
+                    credentials: 'same-origin',
+
+                    headers: {
+
+                        'X-CSRFToken': csrfToken
+
+                    }
+
+                }
+
+            );
+
+            if (!response.ok || response.redirected) {
+
+                throw new Error(
+                    'Unable to open notification.'
+                );
+
+            }
+
+            const data = await response.json();
+
+            if (!data.success) {
+
+                return;
+
+            }
+
+            updateCount(data.unread_count);
+
+            if (data.target_url) {
+
+                const target = new URL(
+
+                    data.target_url,
+
+                    window.location.origin
+
+                );
+
+                if (
+                    target.origin ===
+                    window.location.origin
+                ) {
+
+                    window.location.href = target.href;
+
+                    return;
+
+                }
+
+            }
+
+            window.location.href = historyUrl;
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert('Unable to open notification.');
+
+        }
+
+    }
+
+
+    // Mark all notifications as read
+
+    markAllButton.addEventListener(
+        'click',
+
+        async function () {
+
+            markAllButton.disabled = true;
+
+            try {
+
+                const response = await fetch(
+
+                    markAllUrl,
+
+                    {
+
+                        method: 'POST',
+
+                        credentials: 'same-origin',
+
+                        headers: {
+
+                            'X-CSRFToken': csrfToken
+
+                        }
+
+                    }
+
+                );
+
+                if (!response.ok || response.redirected) {
+
+                    throw new Error(
+                        'Unable to update notifications.'
+                    );
+
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+
+                    updateCount(data.unread_count);
+
+                    toastContainer.replaceChildren();
+
+                    await fetchNotifications();
+
+                }
+
+            } catch (error) {
+
+                console.error(error);
+
+                alert('Unable to update notifications.');
+
+            } finally {
+
+                markAllButton.disabled = false;
+
+            }
+
+        }
+
+    );
+
+
+    // Fetch immediately when dashboard opens
+
+    fetchNotifications();
+
+
+    // Fetch automatically every 10 seconds
+
+    const pollingInterval = setInterval(function () {
+
+        if (pollingStopped) {
+
+            clearInterval(pollingInterval);
+
+            return;
+
+        }
+
+        fetchNotifications();
+
+    }, 10000);
+
+})();
+
+</script>
