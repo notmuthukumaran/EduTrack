@@ -18,7 +18,15 @@ from .models import LeaveApplication
 from .forms import LeaveApplicationForm, LeaveReviewForm
 from .utils import leave_snapshot, create_leave_audit_log
 from .models import LeaveAuditLog
+import calendar
+import csv
 
+from django.http import HttpResponse
+
+from .utils import (
+    get_leave_analytics,
+    get_leave_analytics_filters
+)
 # ==================================================
 # STUDENT LEAVE APPLICATION
 # ==================================================
@@ -1149,3 +1157,297 @@ def admin_leave_audit_history(request, id):
         context
 
     )
+@login_required
+@never_cache
+def leave_analytics(request):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    year, month, search = (
+        get_leave_analytics_filters(request)
+    )
+
+    analytics = get_leave_analytics(
+        year,
+        month,
+        search
+    )
+
+    current_year = timezone.localdate().year
+
+    years = set(range(
+        current_year - 5,
+        current_year + 2
+    ))
+
+    years.add(year)
+
+    for start_date, end_date in (
+        LeaveApplication.objects.values_list(
+            'start_date',
+            'end_date'
+        )
+    ):
+
+        years.update(
+            range(
+                start_date.year,
+                end_date.year + 1
+            )
+        )
+
+    years = sorted(years, reverse=True)
+
+    months = [
+
+        (number, calendar.month_name[number])
+
+        for number in range(1, 13)
+
+    ]
+
+    context = {
+
+        'analytics': analytics,
+
+        'selected_year': year,
+
+        'selected_month': month,
+
+        'search': search,
+
+        'years': years,
+
+        'months': months,
+
+        'today': timezone.localdate()
+
+    }
+
+    return render(
+
+        request,
+
+        'leaves/leave_analytics.html',
+
+        context
+
+    )
+def safe_leave_csv_text(value):
+
+    value = str(value)
+
+    if value.lstrip().startswith(
+        ('=', '+', '-', '@')
+    ) or value.startswith(
+        ('\t', '\r', '\n')
+    ):
+
+        return "'" + value
+
+    return value
+
+
+@login_required
+@never_cache
+def export_leave_analytics(request):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden()
+
+    year, month, search = (
+        get_leave_analytics_filters(request)
+    )
+
+    analytics = get_leave_analytics(
+        year,
+        month,
+        search
+    )
+
+    summary = analytics['summary']
+
+    response = HttpResponse(
+        content_type='text/csv; charset=utf-8'
+    )
+
+    response['Content-Disposition'] = (
+
+        f'attachment; '
+        f'filename="leave_report_{year}_{month}.csv"'
+
+    )
+
+    response.write('\ufeff')
+
+    writer = csv.writer(response)
+
+    writer.writerow([
+        'EduTrack - Leave Analytics Report'
+    ])
+
+    writer.writerow([
+        'Generated Date',
+        timezone.localdate()
+    ])
+
+    writer.writerow([
+        'Period Start',
+        analytics['period_start']
+    ])
+
+    writer.writerow([
+        'Period End',
+        analytics['period_end']
+    ])
+
+    writer.writerow([])
+
+    writer.writerow([
+        'Leave Summary'
+    ])
+
+    writer.writerow([
+        'Total Applications',
+        summary['total']
+    ])
+
+    writer.writerow([
+        'Pending',
+        summary['pending']
+    ])
+
+    writer.writerow([
+        'Approved',
+        summary['approved']
+    ])
+
+    writer.writerow([
+        'Rejected',
+        summary['rejected']
+    ])
+
+    writer.writerow([
+        'Cancelled',
+        summary['cancelled']
+    ])
+
+    writer.writerow([
+        'Approved Calendar Leave Days',
+        analytics['approved_days']
+    ])
+
+    writer.writerow([
+        'Approval Percentage',
+        analytics['approval_percentage']
+    ])
+
+    writer.writerow([])
+
+    writer.writerow([
+        'Student-wise Leave Report'
+    ])
+
+    writer.writerow([
+
+        'Student ID',
+
+        'Student Name',
+
+        'Total Applications',
+
+        'Pending',
+
+        'Approved',
+
+        'Rejected',
+
+        'Cancelled',
+
+        'Approved Calendar Leave Days'
+
+    ])
+
+    for student in analytics['student_report']:
+
+        writer.writerow([
+
+            safe_leave_csv_text(
+                student['student_id']
+            ),
+
+            safe_leave_csv_text(
+                student['student_name']
+            ),
+
+            student['total'],
+
+            student['pending'],
+
+            student['approved'],
+
+            student['rejected'],
+
+            student['cancelled'],
+
+            student['approved_days']
+
+        ])
+
+    writer.writerow([])
+
+    writer.writerow([
+        'Leave Type Distribution'
+    ])
+
+    writer.writerow([
+        'Leave Type',
+        'Applications'
+    ])
+
+    for record in analytics['leave_type_report']:
+
+        writer.writerow([
+
+            record['type'],
+
+            record['count']
+
+        ])
+
+    writer.writerow([])
+
+    writer.writerow([
+        'Monthly Applications - Full Selected Year'
+    ])
+
+    writer.writerow([
+
+        'Month',
+
+        'Total',
+
+        'Approved',
+
+        'Rejected'
+
+    ])
+
+    for record in analytics['monthly_report']:
+
+        writer.writerow([
+
+            record['month'],
+
+            record['total'],
+
+            record['approved'],
+
+            record['rejected']
+
+        ])
+
+    return response

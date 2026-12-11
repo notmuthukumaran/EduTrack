@@ -57,5 +57,16 @@ urlpatterns = [
         views.admin_leave_audit_history,
         name='admin_leave_audit_history'
     ),
+    path(
+    'manage/analytics/',
+    views.leave_analytics,
+    name='leave_analytics'
+),
+
+path(
+    'manage/analytics/export/',
+    views.export_leave_analytics,
+    name='export_leave_analytics'
+),
 
 ]
