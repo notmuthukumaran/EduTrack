@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>My Leave History | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+
+        .summary-container {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .summary-card {
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .summary-card h3 {
+            font-size: 15px;
+            margin-top: 0;
+        }
+
+        .summary-card h2 {
+            margin-bottom: 0;
+        }
+
+        .pending {
+            color: #b45309;
+        }
+
+        .approved {
+            color: #15803d;
+        }
+
+        .rejected {
+            color: #dc2626;
+        }
+
+        .cancelled {
+            color: #64748b;
+        }
+
+        .status {
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            margin: 20px 0;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #eee;
+        }
+
+        select, button {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .pagination {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .pagination a {
+            margin: 5px;
+        }
+
+        .apply-button {
+            display: inline-block;
+            background-color: #2563eb;
+            color: white;
+            padding: 10px 15px;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>My Leave History</h1>
+
+    <a href="{% url 'student_dashboard' %}">
+        Dashboard
+    </a>
+
+    |
+
+    <a href="{% url 'apply_leave' %}">
+        Apply for Leave
+    </a>
+
+    <hr>
+
+    {% for message in messages %}
+
+        <p>{{ message }}</p>
+
+    {% endfor %}
+
+    <p>
+        <strong>Student ID:</strong>
+        {{ student.student_id }}
+    </p>
+
+    <p>
+        <strong>Student Name:</strong>
+        {{ student.user.get_full_name }}
+    </p>
+
+    <div class="summary-container">
+
+        <div class="summary-card">
+
+            <h3>Total Applications</h3>
+
+            <h2>{{ summary.total }}</h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <h3>Pending Applications</h3>
+
+            <h2 class="pending">
+                {{ summary.pending }}
+            </h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <h3>Approved Applications</h3>
+
+            <h2 class="approved">
+                {{ summary.approved }}
+            </h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <h3>Rejected Applications</h3>
+
+            <h2 class="rejected">
+                {{ summary.rejected }}
+            </h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <h3>Cancelled Applications</h3>
+
+            <h2 class="cancelled">
+                {{ summary.cancelled }}
+            </h2>
+
+        </div>
+
+        <div class="summary-card">
+
+            <h3>Approved Calendar Days</h3>
+
+            <h2 class="approved">
+                {{ approved_days }}
+            </h2>
+
+        </div>
+
+    </div>
+
+    <a href="{% url 'apply_leave' %}"
+       class="apply-button">
+
+        + New Leave Application
+
+    </a>
+
+    <h2>Leave Applications</h2>
+
+    <form method="GET">
+
+        <label>Status:</label>
+
+        <select name="status">
+
+            <option value="">All Statuses</option>
+
+            {% for value, label in status_choices %}
+
+                <option value="{{ value }}"
+                    {% if selected_status == value %}
+                        selected
+                    {% endif %}>
+
+                    {{ label }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <label>Leave Type:</label>
+
+        <select name="leave_type">
+
+            <option value="">All Types</option>
+
+            {% for value, label in leave_types %}
+
+                <option value="{{ value }}"
+                    {% if selected_type == value %}
+                        selected
+                    {% endif %}>
+
+                    {{ label }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <label>Year:</label>
+
+        <select name="year">
+
+            <option value="">All Years</option>
+
+            {% for year in years %}
+
+                <option value="{{ year }}"
+                    {% if selected_year == year|stringformat:"s" %}
+                        selected
+                    {% endif %}>
+
+                    {{ year }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit">
+            Apply Filters
+        </button>
+
+        <a href="{% url 'student_leave_history' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Application ID</th>
+                    <th>Leave Type</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Total Days</th>
+                    <th>Applied On</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for leave in page_obj %}
+
+                    <tr>
+
+                        <td>LV-{{ leave.id }}</td>
+
+                        <td>
+                            {{ leave.get_leave_type_display }}
+                        </td>
+
+                        <td>
+                            {{ leave.start_date|date:"d M Y" }}
+                        </td>
+
+                        <td>
+                            {{ leave.end_date|date:"d M Y" }}
+                        </td>
+
+                        <td>
+                            {{ leave.total_days }}
+                        </td>
+
+                        <td>
+                            {{ leave.applied_at|date:"d M Y, h:i A" }}
+                        </td>
+
+                        <td class="status {{ leave.status }}">
+
+                            {{ leave.get_status_display }}
+
+                        </td>
+
+                        <td>
+
+                            <a href="{% url 'student_leave_detail' leave.id %}">
+
+                                View Details
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="8">
+                            No leave applications found.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+
+            <a href="?page=1&status={{ selected_status }}&leave_type={{ selected_type }}&year={{ selected_year }}">
+                First
+            </a>
+
+            <a href="?page={{ page_obj.previous_page_number }}&status={{ selected_status }}&leave_type={{ selected_type }}&year={{ selected_year }}">
+                Previous
+            </a>
+
+        {% endif %}
+
+        <span>
+
+            Page {{ page_obj.number }}
+            of {{ page_obj.paginator.num_pages }}
+
+        </span>
+
+        {% if page_obj.has_next %}
+
+            <a href="?page={{ page_obj.next_page_number }}&status={{ selected_status }}&leave_type={{ selected_type }}&year={{ selected_year }}">
+                Next
+            </a>
+
+            <a href="?page={{ page_obj.paginator.num_pages }}&status={{ selected_status }}&leave_type={{ selected_type }}&year={{ selected_year }}">
+                Last
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</body>
+</html>

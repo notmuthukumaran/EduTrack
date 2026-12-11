@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 
     <meta charset="UTF-8">
@@ -74,6 +75,7 @@
             border: 1px solid #ccc;
             padding: 15px;
             margin-bottom: 20px;
+            border-radius: 5px;
         }
 
         .duration-box {
@@ -91,12 +93,19 @@
     </style>
 
 </head>
+
 <body>
 
     <h1>Apply for Leave</h1>
 
     <a href="{% url 'student_dashboard' %}">
         Back to Dashboard
+    </a>
+
+    |
+
+    <a href="{% url 'student_leave_history' %}">
+        My Leave History
     </a>
 
     <hr>
@@ -111,24 +120,20 @@
 
         {% endfor %}
 
+        <!-- Student Information -->
+
         <div class="student-info">
 
             <h3>Student Information</h3>
 
             <p>
-
                 <strong>Student ID:</strong>
-
                 {{ student.student_id }}
-
             </p>
 
             <p>
-
                 <strong>Student Name:</strong>
-
                 {{ student.user.get_full_name }}
-
             </p>
 
         </div>
@@ -140,6 +145,13 @@
             {% csrf_token %}
 
             {{ form.non_field_errors }}
+
+            {% for hidden in form.hidden_fields %}
+                {{ hidden }}
+                {{ hidden.errors }}
+            {% endfor %}
+
+            <!-- Leave Type -->
 
             <div class="form-group">
 
@@ -153,6 +165,8 @@
 
             </div>
 
+            <!-- Start Date -->
+
             <div class="form-group">
 
                 <label for="{{ form.start_date.id_for_label }}">
@@ -164,6 +178,8 @@
                 {{ form.start_date.errors }}
 
             </div>
+
+            <!-- End Date -->
 
             <div class="form-group">
 
@@ -177,15 +193,19 @@
 
             </div>
 
+            <!-- Leave Duration -->
+
             <div class="duration-box">
 
                 <strong>Total Leave Duration:</strong>
 
-                <span id="totalDays">1</span>
-
-                Day(s)
+                <span id="totalDays" aria-live="polite">
+                    0 Day(s)
+                </span>
 
             </div>
+
+            <!-- Leave Reason -->
 
             <div class="form-group">
 
@@ -226,11 +246,11 @@
     <script>
 
         const startDate = document.getElementById(
-            'id_start_date'
+            '{{ form.start_date.id_for_label|escapejs }}'
         );
 
         const endDate = document.getElementById(
-            'id_end_date'
+            '{{ form.end_date.id_for_label|escapejs }}'
         );
 
         const totalDays = document.getElementById(
@@ -238,7 +258,7 @@
         );
 
         const reason = document.getElementById(
-            'id_reason'
+            '{{ form.reason.id_for_label|escapejs }}'
         );
 
         const characterCount = document.getElementById(
@@ -254,31 +274,35 @@
         );
 
 
+        // Calculate total leave duration
+
         function calculateLeaveDays() {
 
             if (!startDate.value || !endDate.value) {
 
-                totalDays.textContent = '0';
+                totalDays.textContent = '0 Day(s)';
 
                 return;
 
             }
 
-            const start = new Date(startDate.value);
+            const start = new Date(
+                startDate.value + 'T00:00:00Z'
+            );
 
-            const end = new Date(endDate.value);
+            const end = new Date(
+                endDate.value + 'T00:00:00Z'
+            );
 
             const difference = end - start;
 
             const days = Math.round(
-
                 difference / (1000 * 60 * 60 * 24)
-
             ) + 1;
 
             if (days > 0) {
 
-                totalDays.textContent = days;
+                totalDays.textContent = days + ' Day(s)';
 
             } else {
 
@@ -289,18 +313,45 @@
         }
 
 
+        // Update character count
+
         function updateCharacterCount() {
 
             characterCount.textContent = reason.value.length;
 
+            if (reason.value.length > 1000) {
+
+                characterCount.style.color = 'red';
+
+            } else {
+
+                characterCount.style.color = '';
+
+            }
+
         }
 
 
-        startDate.addEventListener('change', function() {
+        // Update minimum end date
+
+        function updateEndDateMinimum() {
 
             endDate.min = startDate.value;
 
-            if (endDate.value < startDate.value) {
+        }
+
+
+        // Start date change
+
+        startDate.addEventListener('change', function() {
+
+            updateEndDateMinimum();
+
+            if (
+                startDate.value &&
+                endDate.value &&
+                endDate.value < startDate.value
+            ) {
 
                 endDate.value = startDate.value;
 
@@ -311,30 +362,65 @@
         });
 
 
+        // End date change
+
         endDate.addEventListener(
-
             'change',
-
             calculateLeaveDays
-
         );
 
+
+        // Reason character count
+
+        reason.maxLength = 1000;
 
         reason.addEventListener(
-
             'input',
-
             updateCharacterCount
-
         );
 
+
+        // Form submission protection
 
         leaveForm.addEventListener('submit', function(event) {
 
+            if (submitButton.disabled) {
+
+                event.preventDefault();
+
+                return;
+
+            }
+
+            if (
+                !startDate.value ||
+                !endDate.value ||
+                endDate.value < startDate.value
+            ) {
+
+                event.preventDefault();
+
+                alert('Please select a valid leave date range.');
+
+                return;
+
+            }
+
+            if (
+                reason.value.trim().length === 0 ||
+                reason.value.length > 1000
+            ) {
+
+                event.preventDefault();
+
+                alert('Please enter a valid reason for leave.');
+
+                return;
+
+            }
+
             const confirmed = confirm(
-
                 'Are you sure you want to submit this leave application?'
-
             );
 
             if (!confirmed) {
@@ -352,6 +438,21 @@
         });
 
 
+        // Restore button when returning to the page
+
+        window.addEventListener('pageshow', function() {
+
+            submitButton.disabled = false;
+
+            submitButton.textContent = 'Submit Leave Application';
+
+        });
+
+
+        // Initial page setup
+
+        updateEndDateMinimum();
+
         calculateLeaveDays();
 
         updateCharacterCount();
@@ -359,4 +460,5 @@
     </script>
 
 </body>
+
 </html>

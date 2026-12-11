@@ -1,8 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Admin Dashboard | EduTrack</title>
 </head>
+
 <body>
 
     <h1>EduTrack - Admin Dashboard</h1>
@@ -13,91 +18,134 @@
 
     <hr>
 
-    <h2>Management</h2>
+    <!-- Student Management -->
 
-    <a href="{% url 'student_list' %}">
-        Manage Students
-    </a>
+    <h3>Student Management</h3>
 
-    <br><br>
+    <p>
+        <a href="{% url 'student_list' %}">
+            Manage Students
+        </a>
+    </p>
 
-    <a href="{% url 'add_student' %}">
-        Add Student
-    </a>
+    <p>
+        <a href="{% url 'add_student' %}">
+            Add Student
+        </a>
+    </p>
+
     <hr>
 
-<h3>Trainer Management</h3>
+    <!-- Trainer Management -->
 
-<a href="{% url 'trainer_list' %}">
-    Manage Trainers
-</a>
+    <h3>Trainer Management</h3>
 
-<a href="{% url 'add_trainer' %}">
-    Add Trainer
-</a>
+    <p>
+        <a href="{% url 'trainer_list' %}">
+            Manage Trainers
+        </a>
+    </p>
+
+    <p>
+        <a href="{% url 'add_trainer' %}">
+            Add Trainer
+        </a>
+    </p>
+
+    <hr>
+
+    <!-- Course Management -->
+
+    <h3>Course Management</h3>
+
+    <p>
+        <a href="{% url 'course_list' %}">
+            Manage Courses
+        </a>
+    </p>
+
+    <p>
+        <a href="{% url 'add_course' %}">
+            Add Course
+        </a>
+    </p>
+
+    <hr>
+
+    <!-- Attendance Management -->
+
+    <h3>Attendance Management</h3>
+
+    <p>
+        <a href="{% url 'attendance_qr' %}">
+            Generate Attendance QR Code
+        </a>
+    </p>
+
+    <p>
+        <a href="{% url 'admin_attendance_list' %}">
+            Manage Attendance
+        </a>
+    </p>
+
+    <p>
+        <a href="{% url 'admin_attendance_analytics' %}">
+            Attendance Analytics
+        </a>
+    </p>
+
+    <hr>
+
+    <!-- Fees Management -->
+
+    <h3>Fees Management</h3>
+
+    <p>
+        <a href="{% url 'fee_enrollment_list' %}">
+            Manage Fees
+        </a>
+    </p>
+
+    <p>
+        <a href="{% url 'pending_fees' %}">
+            Pending and Overdue Fees
+        </a>
+    </p>
+
+    <p>
+        <a href="{% url 'fee_analytics' %}">
+            Financial Analytics and Reports
+        </a>
+    </p>
+
+    <hr>
+
+    <h3>Leave & Absence Management</h3>
+
+<p>
+
+    <a href="{% url 'admin_leave_list' %}">
+
+        Manage Leave Applications
+
+    </a>
+
+</p>
+
 <hr>
 
-<h3>Course Management</h3>
-
-<a href="{% url 'course_list' %}">
-    Manage Courses
-</a>
-
-<a href="{% url 'add_course' %}">
-    Add Course
-</a>
-    <hr>
-    <hr>
-
-<h3>Attendance Management</h3>
-
-<a href="{% url 'attendance_qr' %}">
-    Generate Attendance QR Code
-</a>
-<p>
-    <a href="{% url 'admin_attendance_list' %}">
-        Manage Attendance
-    </a>
-</p>
-<p>
-
-    <a href="{% url 'admin_attendance_analytics' %}">
-
-        Attendance Analytics
-
-    </a>
-
-</p>
-<p>
-
-    <a href="{% url 'fee_enrollment_list' %}">
-
-        Manage Fees
-
-    </a>
-
-</p>
-<p>
-
-    <a href="{% url 'pending_fees' %}">
-        Pending and Overdue Fees
-    </a>
-
-</p>
-<p>
-
-    <a href="{% url 'fee_analytics' %}">
-
-        Financial Analytics and Reports
-
-    </a>
-
-</p>
+    <!-- Logout -->
 
     <form method="POST" action="{% url 'logout' %}">
+
         {% csrf_token %}
-        <button type="submit">Logout</button>
+
+        <button type="submit">
+            Logout
+        </button>
+
     </form>
 
 </body>
+
 </html>

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Leave Application Details | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 25px auto;
+            padding: 25px;
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 14px;
+            text-align: left;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            width: 35%;
+            background-color: #f1f5f9;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .pending {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .approved {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .rejected {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .cancelled {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+
+        .note {
+            background-color: #f1f5f9;
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>Leave Application Details</h1>
+
+    <a href="{% url 'admin_leave_list' %}">
+        Back to Leave Management
+    </a>
+
+    |
+
+    <a href="{% url 'admin_dashboard' %}">
+        Dashboard
+    </a>
+
+    <hr>
+
+    {% for message in messages %}
+
+        <p>{{ message }}</p>
+
+    {% endfor %}
+
+    <div class="container">
+
+        <h2>Application LV-{{ leave.id }}</h2>
+
+        <div class="status {{ leave.status }}">
+
+            Current Status:
+            {{ leave.get_status_display }}
+
+        </div>
+
+        <h3>Student Information</h3>
+
+        <table>
+
+            <tr>
+
+                <th>Student ID</th>
+
+                <td>{{ student.student_id }}</td>
+
+            </tr>
+
+            <tr>
+
+                <th>Student Name</th>
+
+                <td>
+                    {{ student.user.get_full_name }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>Email</th>
+
+                <td>{{ student.user.email }}</td>
+
+            </tr>
+
+            <tr>
+
+                <th>Phone Number</th>
+
+                <td>{{ student.phone }}</td>
+
+            </tr>
+
+            <tr>
+
+                <th>Student Status</th>
+
+                <td>
+                    {{ student.get_status_display }}
+                </td>
+
+            </tr>
+
+        </table>
+
+        <h3>Leave Application Information</h3>
+
+        <table>
+
+            <tr>
+
+                <th>Leave Type</th>
+
+                <td>
+                    {{ leave.get_leave_type_display }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>Start Date</th>
+
+                <td>
+                    {{ leave.start_date|date:"d M Y" }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>End Date</th>
+
+                <td>
+                    {{ leave.end_date|date:"d M Y" }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>Total Duration</th>
+
+                <td>
+                    {{ leave.total_days }} Calendar Day(s)
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>Reason for Leave</th>
+
+                <td>
+                    {{ leave.reason|linebreaksbr }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>Applied On</th>
+
+                <td>
+                    {{ leave.applied_at|date:"d M Y, h:i A" }}
+                </td>
+
+            </tr>
+
+        </table>
+
+        {% if leave.status == 'pending' %}
+
+            <h3>Administrator Review</h3>
+
+            <div class="note">
+
+                This leave application is waiting
+                for administrator review.
+
+            </div>
+
+        {% endif %}
+
+        {% if leave.reviewed_at %}
+
+            <h3>Review Information</h3>
+
+            <table>
+
+                <tr>
+
+                    <th>Reviewed By</th>
+
+                    <td>
+
+                        {{ leave.reviewed_by.get_full_name|default:leave.reviewed_by.username }}
+
+                    </td>
+
+                </tr>
+
+                <tr>
+
+                    <th>Reviewed On</th>
+
+                    <td>
+
+                        {{ leave.reviewed_at|date:"d M Y, h:i A" }}
+
+                    </td>
+
+                </tr>
+
+                <tr>
+
+                    <th>Admin Remarks</th>
+
+                    <td>
+
+                        {{ leave.admin_remarks|default:"No remarks provided."|linebreaksbr }}
+
+                    </td>
+
+                </tr>
+
+            </table>
+
+        {% endif %}
+
+        {% if leave.status == 'cancelled' %}
+
+            <h3>Cancellation Information</h3>
+
+            <table>
+
+                <tr>
+
+                    <th>Cancelled By</th>
+
+                    <td>
+
+                        {{ leave.cancelled_by.username }}
+
+                    </td>
+
+                </tr>
+
+                <tr>
+
+                    <th>Cancelled On</th>
+
+                    <td>
+
+                        {{ leave.cancelled_at|date:"d M Y, h:i A" }}
+
+                    </td>
+
+                </tr>
+
+                <tr>
+
+                    <th>Cancellation Reason</th>
+
+                    <td>
+
+                        {{ leave.cancellation_reason|linebreaksbr }}
+
+                    </td>
+
+                </tr>
+
+            </table>
+
+        {% endif %}
+
+    </div>
+
+</body>
+</html>
