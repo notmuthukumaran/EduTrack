@@ -231,16 +231,32 @@
 
         {% if leave.status == 'pending' %}
 
-            <h3>Administrator Review</h3>
+    <h3>Administrator Review</h3>
 
-            <div class="note">
+    <div class="note">
 
-                This leave application is waiting
-                for administrator review.
+        This leave application is waiting
+        for administrator review.
 
-            </div>
+        <br><br>
 
-        {% endif %}
+        <a href="{% url 'review_leave' leave.id %}"
+           style="
+               display: inline-block;
+               background-color: #2563eb;
+               color: white;
+               padding: 12px 20px;
+               border-radius: 5px;
+               text-decoration: none;
+           ">
+
+            Review Leave Application
+
+        </a>
+
+    </div>
+
+{% endif %}
 
         {% if leave.reviewed_at %}
 

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Review Leave Application | EduTrack</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 25px auto;
+            padding: 25px;
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            width: 35%;
+            background-color: #f1f5f9;
+        }
+
+        .pending {
+            background-color: #fef3c7;
+            color: #92400e;
+            padding: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .approve-button {
+            background-color: #15803d;
+        }
+
+        .reject-button {
+            background-color: #dc2626;
+        }
+
+        .errorlist, .error {
+            color: #dc2626;
+        }
+
+        .note {
+            font-size: 14px;
+            color: #555;
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>Review Leave Application</h1>
+
+    <a href="{% url 'admin_leave_detail' leave.id %}">
+        Back to Application Details
+    </a>
+
+    |
+
+    <a href="{% url 'admin_leave_list' %}">
+        Leave Management
+    </a>
+
+    <hr>
+
+    <div class="container">
+
+        {% for message in messages %}
+
+            <p class="{{ message.tags }}">
+                {{ message }}
+            </p>
+
+        {% endfor %}
+
+        <h2>Application LV-{{ leave.id }}</h2>
+
+        <p class="pending">
+            Current Status: Pending
+        </p>
+
+        <h3>Application Information</h3>
+
+        <table>
+
+            <tr>
+
+                <th>Student ID</th>
+
+                <td>{{ student.student_id }}</td>
+
+            </tr>
+
+            <tr>
+
+                <th>Student Name</th>
+
+                <td>
+                    {{ student.user.get_full_name }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>Leave Type</th>
+
+                <td>
+                    {{ leave.get_leave_type_display }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>Start Date</th>
+
+                <td>
+                    {{ leave.start_date|date:"d M Y" }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>End Date</th>
+
+                <td>
+                    {{ leave.end_date|date:"d M Y" }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>Total Duration</th>
+
+                <td>
+                    {{ leave.total_days }} Calendar Day(s)
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>Reason for Leave</th>
+
+                <td>
+                    {{ leave.reason|linebreaksbr }}
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <th>Applied On</th>
+
+                <td>
+                    {{ leave.applied_at|date:"d M Y, h:i A" }}
+                </td>
+
+            </tr>
+
+        </table>
+
+        <h3>Administrator Decision</h3>
+
+        <form method="POST" id="reviewForm">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            <div class="form-group">
+
+                <strong>Select Decision</strong>
+
+                {{ form.decision }}
+
+                {{ form.decision.errors }}
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="{{ form.admin_remarks.id_for_label }}">
+
+                    <strong>Admin Remarks</strong>
+
+                </label>
+
+                <br><br>
+
+                {{ form.admin_remarks }}
+
+                {{ form.admin_remarks.errors }}
+
+                <p class="note" id="remarksNote">
+
+                    Remarks are optional for approval
+                    and mandatory for rejection.
+
+                </p>
+
+                <p class="note">
+
+                    <span id="characterCount">0</span>
+                    / 1000 characters
+
+                </p>
+
+            </div>
+
+            <p class="note">
+
+                Once submitted, this decision cannot
+                be changed through this review form.
+
+            </p>
+
+            <button type="submit" id="submitButton">
+
+                Submit Decision
+
+            </button>
+
+        </form>
+
+    </div>
+
+    <script>
+
+        const decisions = document.querySelectorAll(
+            'input[name="decision"]'
+        );
+
+        const remarks = document.getElementById(
+            'id_admin_remarks'
+        );
+
+        const remarksNote = document.getElementById(
+            'remarksNote'
+        );
+
+        const characterCount = document.getElementById(
+            'characterCount'
+        );
+
+        const submitButton = document.getElementById(
+            'submitButton'
+        );
+
+        const reviewForm = document.getElementById(
+            'reviewForm'
+        );
+
+
+        function updateDecision() {
+
+            const selected = document.querySelector(
+                'input[name="decision"]:checked'
+            );
+
+            if (!selected) {
+
+                return;
+
+            }
+
+            submitButton.classList.remove(
+                'approve-button',
+                'reject-button'
+            );
+
+            if (selected.value === 'approved') {
+
+                remarks.required = false;
+
+                remarksNote.textContent =
+                    'Remarks are optional for approval.';
+
+                submitButton.textContent =
+                    'Approve Leave';
+
+                submitButton.classList.add(
+                    'approve-button'
+                );
+
+            } else {
+
+                remarks.required = true;
+
+                remarksNote.textContent =
+                    'Remarks are mandatory for rejection.';
+
+                submitButton.textContent =
+                    'Reject Leave';
+
+                submitButton.classList.add(
+                    'reject-button'
+                );
+
+            }
+
+        }
+
+
+        decisions.forEach(function(decision) {
+
+            decision.addEventListener(
+                'change',
+                updateDecision
+            );
+
+        });
+
+
+        function updateCharacterCount() {
+
+            characterCount.textContent =
+                remarks.value.length;
+
+        }
+
+
+        remarks.addEventListener(
+            'input',
+            updateCharacterCount
+        );
+
+
+        reviewForm.addEventListener(
+            'submit',
+            function(event) {
+
+                const selected = document.querySelector(
+                    'input[name="decision"]:checked'
+                );
+
+                if (!selected) {
+
+                    event.preventDefault();
+
+                    alert('Please select a decision.');
+
+                    return;
+
+                }
+
+                if (
+                    selected.value === 'rejected' &&
+                    !remarks.value.trim()
+                ) {
+
+                    event.preventDefault();
+
+                    alert('Please enter rejection remarks.');
+
+                    return;
+
+                }
+
+                const action =
+                    selected.value === 'approved'
+                    ? 'approve'
+                    : 'reject';
+
+                const confirmed = confirm(
+
+                    'Are you sure you want to ' +
+                    action +
+                    ' this leave application?'
+
+                );
+
+                if (!confirmed) {
+
+                    event.preventDefault();
+
+                    return;
+
+                }
+
+                submitButton.disabled = true;
+
+                submitButton.textContent = 'Processing...';
+
+            }
+        );
+
+
+        updateDecision();
+
+        updateCharacterCount();
+
+    </script>
+
+</body>
+</html>

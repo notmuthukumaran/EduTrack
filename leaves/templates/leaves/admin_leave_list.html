@@ -323,14 +323,34 @@
 
                         <td>
 
-                            <a class="view-button"
-                               href="{% url 'admin_leave_detail' leave.id %}">
+    <a class="view-button"
+       href="{% url 'admin_leave_detail' leave.id %}">
 
-                                View Details
+        View Details
 
-                            </a>
+    </a>
 
-                        </td>
+    {% if leave.status == 'pending' %}
+
+        <br><br>
+
+        <a href="{% url 'review_leave' leave.id %}"
+           style="
+               display: inline-block;
+               background-color: #15803d;
+               color: white;
+               padding: 8px 12px;
+               text-decoration: none;
+               border-radius: 4px;
+           ">
+
+            Review
+
+        </a>
+
+    {% endif %}
+
+</td>
 
                     </tr>
 

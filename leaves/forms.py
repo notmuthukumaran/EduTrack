@@ -121,3 +121,46 @@ class LeaveApplicationForm(forms.ModelForm):
                 )
 
         return cleaned_data
+class LeaveReviewForm(forms.Form):
+
+    DECISION_CHOICES = (
+        ('approved', 'Approve Leave'),
+        ('rejected', 'Reject Leave'),
+    )
+
+    decision = forms.ChoiceField(
+        choices=DECISION_CHOICES,
+        widget=forms.RadioSelect
+    )
+
+    admin_remarks = forms.CharField(
+        required=False,
+        max_length=1000,
+        widget=forms.Textarea(
+            attrs={
+                'rows': 5,
+                'placeholder': 'Enter your remarks'
+            }
+        )
+    )
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        decision = cleaned_data.get('decision')
+
+        admin_remarks = cleaned_data.get(
+            'admin_remarks', ''
+        ).strip()
+
+        if decision == 'rejected' and not admin_remarks:
+
+            self.add_error(
+                'admin_remarks',
+                'Remarks are required when rejecting leave.'
+            )
+
+        cleaned_data['admin_remarks'] = admin_remarks
+
+        return cleaned_data

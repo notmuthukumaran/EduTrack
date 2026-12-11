@@ -38,4 +38,10 @@ urlpatterns = [
         name='admin_leave_detail'
     ),
 
+    path(
+        'manage/review/<int:id>/',
+        views.review_leave,
+        name='review_leave'
+    ),
+
 ]

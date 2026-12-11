@@ -7,7 +7,8 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-
+from .forms import LeaveReviewForm
+from attendance.models import Attendance
 from students.models import Student
 
 from .models import LeaveApplication
@@ -391,5 +392,218 @@ def admin_leave_detail(request, id):
     return render(
         request,
         'leaves/admin_leave_detail.html',
+        context
+    )
+# Admin Leave Approval and Rejection
+@login_required
+@never_cache
+def review_leave(request, id):
+
+    if request.user.role != 'admin':
+        return HttpResponseForbidden()
+
+    if request.method == 'POST':
+
+        with transaction.atomic():
+
+            application = get_object_or_404(
+                LeaveApplication,
+                id=id
+            )
+
+            student = get_object_or_404(
+                Student.objects.select_for_update(),
+                id=application.student_id
+            )
+
+            leave = get_object_or_404(
+                LeaveApplication.objects.select_for_update(),
+                id=id,
+                student=student
+            )
+
+            if leave.status != 'pending':
+
+                messages.warning(
+                    request,
+                    'This leave application has already been processed.'
+                )
+
+                return redirect(
+                    'admin_leave_detail',
+                    id=id
+                )
+
+            form = LeaveReviewForm(request.POST)
+
+            if form.is_valid():
+
+                decision = form.cleaned_data['decision']
+
+                admin_remarks = form.cleaned_data[
+                    'admin_remarks'
+                ]
+
+                if decision == 'approved':
+
+                    if student.status != 'active':
+
+                        messages.error(
+                            request,
+                            'Leave cannot be approved for an inactive student.'
+                        )
+
+                        return redirect(
+                            'admin_leave_detail',
+                            id=id
+                        )
+
+                    overlapping_leave = (
+                        LeaveApplication.objects.filter(
+                            student=student,
+                            status='approved',
+                            start_date__lte=leave.end_date,
+                            end_date__gte=leave.start_date
+                        )
+                        .exclude(id=leave.id)
+                        .exists()
+                    )
+
+                    if overlapping_leave:
+
+                        messages.error(
+                            request,
+                            'An approved leave already exists for these dates.'
+                        )
+
+                        return redirect(
+                            'admin_leave_detail',
+                            id=id
+                        )
+
+                    attendance_conflict = Attendance.objects.filter(
+
+                        student=student,
+
+                        date__range=(
+                            leave.start_date,
+                            leave.end_date
+                        )
+
+                    ).filter(
+
+                        Q(status='present') |
+                        Q(check_in__isnull=False) |
+                        Q(check_out__isnull=False) |
+                        Q(lunch_out__isnull=False) |
+                        Q(lunch_in__isnull=False) |
+                        Q(morning_session=True) |
+                        Q(afternoon_session=True)
+
+                    ).exists()
+
+                    if attendance_conflict:
+
+                        messages.error(
+                            request,
+                            'Leave cannot be approved because attendance '
+                            'has already been recorded as present '
+                            'within the selected dates.'
+                        )
+
+                        return redirect(
+                            'admin_leave_detail',
+                            id=id
+                        )
+
+                previous_data = leave_snapshot(leave)
+
+                leave.status = decision
+
+                leave.reviewed_by = request.user
+
+                leave.reviewed_at = timezone.now()
+
+                leave.admin_remarks = admin_remarks
+
+                leave.save(
+                    update_fields=[
+                        'status',
+                        'reviewed_by',
+                        'reviewed_at',
+                        'admin_remarks',
+                        'updated_at'
+                    ]
+                )
+
+                create_leave_audit_log(
+
+                    leave_application=leave,
+
+                    action=decision,
+
+                    user=request.user,
+
+                    previous_data=previous_data,
+
+                    updated_data=leave_snapshot(leave),
+
+                    remarks=admin_remarks
+
+                )
+
+                messages.success(
+
+                    request,
+
+                    f'Leave application {decision} successfully.'
+
+                )
+
+                return redirect(
+                    'admin_leave_detail',
+                    id=id
+                )
+
+    else:
+
+        leave = get_object_or_404(
+
+            LeaveApplication.objects.select_related(
+                'student',
+                'student__user'
+            ),
+
+            id=id
+
+        )
+
+        if leave.status != 'pending':
+
+            messages.warning(
+                request,
+                'Only pending applications can be reviewed.'
+            )
+
+            return redirect(
+                'admin_leave_detail',
+                id=id
+            )
+
+        form = LeaveReviewForm()
+
+    context = {
+
+        'leave': leave,
+
+        'student': leave.student,
+
+        'form': form,
+
+    }
+
+    return render(
+        request,
+        'leaves/review_leave.html',
         context
     )
