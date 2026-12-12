@@ -23,6 +23,7 @@ urlpatterns = [
     path('leaves/', include('leaves.urls')),
 
     path('notifications/', include('notifications.urls')),
+    path('learning/', include('learning.urls')),
 
 ]
 
