@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Practical Task Details</title>
+</head>
+<body>
+
+    <h1>Practical Task Details</h1>
+
+    {% if is_student %}
+
+        <a href="{% url 'student_practical_tasks' %}">
+            Back to My Tasks
+        </a>
+
+    {% else %}
+
+        <a href="{% url 'practical_task_list' %}">
+            Back to Practical Tasks
+        </a>
+
+    {% endif %}
+
+    {% for message in messages %}
+        <p>{{ message }}</p>
+    {% endfor %}
+
+    <hr>
+
+    <h2>{{ task.title }}</h2>
+
+    <p>Task ID: PT-{{ task.id }}</p>
+
+    <p>
+        Student:
+        {{ task.enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Course:
+        {{ task.enrollment.course.course_name }}
+    </p>
+
+    <p>Topic: {{ task.topic.topic_name }}</p>
+
+    <p>
+        Assigned By:
+        {{ task.assigned_by.get_full_name }}
+    </p>
+
+    <p>
+        Assigned On:
+        {{ task.assigned_at|date:"d M Y, h:i A" }}
+    </p>
+
+    <p>
+        Deadline:
+        {{ task.due_date|date:"d M Y" }}
+    </p>
+
+    <p>
+        Status:
+        <strong>{{ task.get_status_display }}</strong>
+    </p>
+
+    {% if task.is_overdue %}
+
+        <p style="color: red;">
+            This task is overdue.
+        </p>
+
+    {% endif %}
+
+    {% if task.completed_at %}
+
+        <p>
+            Completed On:
+            {{ task.completed_at|date:"d M Y, h:i A" }}
+        </p>
+
+    {% endif %}
+
+    <h3>Instructions</h3>
+
+    {{ task.instructions|linebreaks }}
+
+    {% if task.reference_url %}
+
+        <a href="{{ task.reference_url }}"
+           target="_blank"
+           rel="noopener noreferrer">
+            Open Reference Resource
+        </a>
+
+    {% endif %}
+
+    <hr>
+
+    {% if can_submit %}
+
+        <a href="{% url 'submit_practical_task' task.id %}">
+
+            {% if task.status == 'revision_required' %}
+                Resubmit Task
+            {% else %}
+                Submit Task
+            {% endif %}
+
+        </a>
+
+    {% endif %}
+
+    {% if can_review %}
+
+        <a href="{% url 'review_practical_task' task.id %}">
+            Review Submission
+        </a>
+
+    {% endif %}
+
+    <h2>Submission History</h2>
+
+    {% for submission in submissions %}
+
+        <div style="border: 1px solid gray; padding: 15px;">
+
+            <h3>
+                Attempt {{ submission.attempt_number }}
+            </h3>
+
+            <p>
+                Submitted On:
+                {{ submission.submitted_at|date:"d M Y, h:i A" }}
+            </p>
+
+            <p>
+                Submission Timing:
+
+                {% if submission.is_late %}
+                    Late
+                {% else %}
+                    On Time
+                {% endif %}
+            </p>
+
+            <p>
+                Review Status:
+                {{ submission.get_review_status_display }}
+            </p>
+
+            {% if submission.submission_text %}
+
+                <h4>Student Answer</h4>
+
+                {{ submission.submission_text|linebreaks }}
+
+            {% endif %}
+
+            {% if submission.submission_url %}
+
+                <a href="{{ submission.submission_url }}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Open Submitted Project
+                </a>
+
+            {% endif %}
+
+            {% if submission.review_status != 'pending' %}
+
+                <h4>Trainer Feedback</h4>
+
+                {{ submission.trainer_feedback|linebreaks }}
+
+                {% if submission.score != None %}
+
+                    <p>Score: {{ submission.score }}/10</p>
+
+                {% endif %}
+
+                <p>
+                    Reviewed By:
+                    {{ submission.reviewed_by.get_full_name }}
+                </p>
+
+                <p>
+                    Reviewed On:
+                    {{ submission.reviewed_at|date:"d M Y, h:i A" }}
+                </p>
+
+            {% else %}
+
+                <p>Waiting for trainer review.</p>
+
+            {% endif %}
+
+        </div>
+
+        <br>
+
+    {% empty %}
+
+        <p>No submissions yet.</p>
+
+    {% endfor %}
+
+</body>
+</html>

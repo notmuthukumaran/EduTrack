@@ -1,0 +1,65 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Submit Practical Task</title>
+</head>
+<body>
+
+    <h1>Submit Practical Task</h1>
+
+    <a href="{% url 'student_practical_task_detail' task.id %}">
+        Back to Task
+    </a>
+
+    <hr>
+
+    <h2>{{ task.title }}</h2>
+
+    <p>Topic: {{ task.topic.topic_name }}</p>
+
+    <p>
+        Deadline:
+        {{ task.due_date|date:"d M Y" }}
+    </p>
+
+    <h3>Instructions</h3>
+
+    {{ task.instructions|linebreaks }}
+
+    {% if task.is_overdue %}
+
+        <p style="color: red;">
+            The deadline has passed.
+            Your submission will be recorded as late.
+        </p>
+
+    {% endif %}
+
+    <hr>
+
+    <form method="POST"
+          onsubmit="return confirm('Submit your practical task?');">
+
+        {% csrf_token %}
+
+        <p>
+            Enter a written answer, a GitHub project link,
+            or both.
+        </p>
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Submit Task
+        </button>
+
+        <a href="{% url 'student_practical_task_detail' task.id %}">
+            Cancel
+        </a>
+
+    </form>
+
+</body>
+</html>

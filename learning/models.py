@@ -6,7 +6,13 @@ from django.core.validators import URLValidator
 from courses.models import Course, CourseTopic
 from django.utils import timezone
 from django.db.models import Q
-
+from django.db.models import Q, F
+from django.utils import timezone
+from django.core.validators import (
+    URLValidator,
+    MinValueValidator,
+    MaxValueValidator,
+)
 from courses.models import Enrollment
 
 class LearningMaterial(models.Model):
@@ -243,4 +249,280 @@ class StudentTopicProgress(models.Model):
             f'{self.enrollment.student.student_id} - '
             f'{self.topic.topic_name} - '
             f'{self.status}'
+        )
+class PracticalTask(models.Model):
+
+    STATUS_CHOICES = (
+        ('assigned', 'Assigned'),
+        ('submitted', 'Submitted'),
+        ('revision_required', 'Revision Required'),
+        ('completed', 'Completed'),
+    )
+
+    enrollment = models.ForeignKey(
+        Enrollment,
+        on_delete=models.PROTECT,
+        related_name='practical_tasks'
+    )
+
+    topic = models.ForeignKey(
+        CourseTopic,
+        on_delete=models.PROTECT,
+        related_name='practical_tasks'
+    )
+
+    title = models.CharField(max_length=200)
+
+    instructions = models.TextField()
+
+    reference_url = models.URLField(
+        max_length=1000,
+        blank=True,
+        validators=[
+            URLValidator(schemes=['http', 'https'])
+        ]
+    )
+
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='assigned_practical_tasks'
+    )
+
+    due_date = models.DateField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='assigned'
+    )
+
+    assigned_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    completed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    @property
+    def is_overdue(self):
+
+        return (
+            self.status in [
+                'assigned',
+                'revision_required',
+            ]
+            and self.due_date < timezone.localdate()
+        )
+
+    def clean(self):
+
+        super().clean()
+
+        if self.enrollment_id and self.topic_id:
+
+            if self.enrollment.course_id != self.topic.course_id:
+
+                raise ValidationError({
+                    'topic': 'Topic must belong to the enrolled course.'
+                })
+
+    class Meta:
+
+        ordering = ['-assigned_at', '-id']
+
+        constraints = [
+
+            models.CheckConstraint(
+                condition=Q(
+                    status__in=[
+                        'assigned',
+                        'submitted',
+                        'revision_required',
+                        'completed',
+                    ]
+                ),
+                name='valid_practical_task_status'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        status='completed',
+                        completed_at__isnull=False
+                    )
+                    | (
+                        ~Q(status='completed')
+                        & Q(completed_at__isnull=True)
+                    )
+                ),
+                name='valid_task_completion_date'
+            ),
+
+        ]
+
+        indexes = [
+
+            models.Index(
+                fields=['enrollment', 'status']
+            ),
+
+            models.Index(
+                fields=['due_date', 'status']
+            ),
+
+        ]
+
+    def __str__(self):
+
+        return (
+            f'{self.enrollment.student.student_id} - '
+            f'{self.title}'
+        )
+
+
+class TaskSubmission(models.Model):
+
+    REVIEW_CHOICES = (
+        ('pending', 'Pending Review'),
+        ('accepted', 'Accepted'),
+        ('revision_required', 'Revision Required'),
+    )
+
+    task = models.ForeignKey(
+        PracticalTask,
+        on_delete=models.PROTECT,
+        related_name='submissions'
+    )
+
+    attempt_number = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)]
+    )
+
+    submission_text = models.TextField(
+        blank=True
+    )
+
+    submission_url = models.URLField(
+        max_length=1000,
+        blank=True,
+        validators=[
+            URLValidator(schemes=['http', 'https'])
+        ]
+    )
+
+    submitted_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    is_late = models.BooleanField(
+        default=False
+    )
+
+    review_status = models.CharField(
+        max_length=20,
+        choices=REVIEW_CHOICES,
+        default='pending'
+    )
+
+    trainer_feedback = models.TextField(
+        blank=True
+    )
+
+    score = models.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(0),
+            MaxValueValidator(10),
+        ]
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='reviewed_task_submissions',
+        null=True,
+        blank=True
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+
+        ordering = ['-attempt_number']
+
+        constraints = [
+
+            models.UniqueConstraint(
+                fields=['task', 'attempt_number'],
+                name='unique_task_submission_attempt'
+            ),
+
+            models.UniqueConstraint(
+                fields=['task'],
+                condition=Q(review_status='pending'),
+                name='unique_pending_task_submission'
+            ),
+
+            models.CheckConstraint(
+                condition=Q(attempt_number__gte=1),
+                name='valid_task_attempt_number'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    ~Q(submission_text='')
+                    | ~Q(submission_url='')
+                ),
+                name='required_task_submission_content'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    Q(score__isnull=True)
+                    | Q(score__gte=0, score__lte=10)
+                ),
+                name='valid_task_submission_score'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        review_status='pending',
+                        reviewed_by__isnull=True,
+                        reviewed_at__isnull=True,
+                        score__isnull=True,
+                        trainer_feedback=''
+                    )
+                    | Q(
+                        review_status__in=[
+                            'accepted',
+                            'revision_required',
+                        ],
+                        reviewed_by__isnull=False,
+                        reviewed_at__isnull=False
+                    )
+                ),
+                name='valid_task_review_details'
+            ),
+
+        ]
+
+    def __str__(self):
+
+        return (
+            f'{self.task.title} - '
+            f'Attempt {self.attempt_number}'
         )

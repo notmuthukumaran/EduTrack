@@ -1,6 +1,6 @@
 from courses.models import Course
 from django.db.models import Count, Q
-
+from .models import PracticalTask
 from courses.models import Enrollment, CourseTopic
 from .models import StudentTopicProgress
 
@@ -168,3 +168,46 @@ def get_enrollment_progress(enrollment):
         'not_started': not_started,
         'percentage': percentage,
     }
+def get_manageable_tasks(user):
+
+    enrollments = get_manageable_enrollments(user)
+
+    return PracticalTask.objects.filter(
+        enrollment__in=enrollments
+    ).select_related(
+        'enrollment',
+        'enrollment__student',
+        'enrollment__student__user',
+        'enrollment__course',
+        'topic',
+        'assigned_by',
+    )
+
+
+def get_student_tasks(user):
+
+    enrollments = get_student_enrollments(user)
+
+    return PracticalTask.objects.filter(
+        enrollment__in=enrollments
+    ).select_related(
+        'enrollment',
+        'enrollment__course',
+        'enrollment__student',
+        'enrollment__student__user',
+        'topic',
+        'assigned_by',
+    )
+
+
+def get_editable_task_enrollments(user):
+
+    if user.role != 'trainer':
+
+        return Enrollment.objects.none()
+
+    return get_manageable_enrollments(user).filter(
+        status='active',
+        student__status='active',
+        course__status='active',
+    )

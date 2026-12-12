@@ -62,5 +62,46 @@ path(
     views.student_course_progress,
     name='student_course_progress'
 ),
+path(
+    'tasks/manage/',
+    views.practical_task_list,
+    name='practical_task_list'
+),
+
+path(
+    'tasks/assign/<int:enrollment_id>/',
+    views.assign_practical_task,
+    name='assign_practical_task'
+),
+
+path(
+    'tasks/manage/<int:id>/',
+    views.practical_task_detail,
+    name='practical_task_detail'
+),
+
+path(
+    'tasks/review/<int:id>/',
+    views.review_practical_task,
+    name='review_practical_task'
+),
+
+path(
+    'student/tasks/',
+    views.student_practical_tasks,
+    name='student_practical_tasks'
+),
+
+path(
+    'student/tasks/<int:id>/',
+    views.student_practical_task_detail,
+    name='student_practical_task_detail'
+),
+
+path(
+    'student/tasks/submit/<int:id>/',
+    views.submit_practical_task,
+    name='submit_practical_task'
+),
 
 ]

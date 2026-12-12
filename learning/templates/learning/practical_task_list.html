@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Practical Tasks</title>
+</head>
+<body>
+
+    {% if is_student %}
+        <h1>My Practical Tasks</h1>
+    {% else %}
+        <h1>Practical Task Management</h1>
+    {% endif %}
+
+    <a href="{% url 'dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    {% if request.user.role == 'trainer' %}
+
+        <a href="{% url 'learning_progress_list' %}">
+            Assign New Task
+        </a>
+
+    {% endif %}
+
+    {% for message in messages %}
+        <p>{{ message }}</p>
+    {% endfor %}
+
+    <hr>
+
+    <h2>Task Summary</h2>
+
+    <p>Total Tasks: {{ summary.total }}</p>
+    <p>Assigned: {{ summary.assigned }}</p>
+    <p>Submitted: {{ summary.submitted }}</p>
+    <p>Revision Required: {{ summary.revision }}</p>
+    <p>Completed: {{ summary.completed }}</p>
+    <p>Overdue: {{ summary.overdue }}</p>
+
+    <hr>
+
+    <form method="GET">
+
+        <input
+            type="text"
+            name="search"
+            value="{{ search }}"
+            placeholder="Search tasks"
+        >
+
+        <select name="status">
+
+            <option value="">All Statuses</option>
+
+            {% for value, label in status_choices %}
+
+                <option value="{{ value }}"
+                    {% if selected_status == value %}
+                        selected
+                    {% endif %}
+                >
+                    {{ label }}
+                </option>
+
+            {% endfor %}
+
+            <option value="overdue"
+                {% if selected_status == 'overdue' %}
+                    selected
+                {% endif %}
+            >
+                Overdue
+            </option>
+
+        </select>
+
+        <button type="submit">Filter</button>
+
+        <a href="?">Reset</a>
+
+    </form>
+
+    <br>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+                <th>Task ID</th>
+
+                {% if not is_student %}
+                    <th>Student</th>
+                {% endif %}
+
+                <th>Title</th>
+                <th>Course</th>
+                <th>Topic</th>
+                <th>Deadline</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for task in page_obj %}
+
+                <tr>
+
+                    <td>PT-{{ task.id }}</td>
+
+                    {% if not is_student %}
+
+                        <td>
+                            {{ task.enrollment.student.student_id }}
+                            -
+                            {{ task.enrollment.student.user.get_full_name }}
+                        </td>
+
+                    {% endif %}
+
+                    <td>{{ task.title }}</td>
+
+                    <td>
+                        {{ task.enrollment.course.course_name }}
+                    </td>
+
+                    <td>{{ task.topic.topic_name }}</td>
+
+                    <td>{{ task.due_date|date:"d M Y" }}</td>
+
+                    <td>
+
+                        {{ task.get_status_display }}
+
+                        {% if task.is_overdue %}
+
+                            <strong style="color: red;">
+                                (Overdue)
+                            </strong>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if is_student %}
+
+                            <a href="{% url 'student_practical_task_detail' task.id %}">
+                                View Task
+                            </a>
+
+                        {% else %}
+
+                            <a href="{% url 'practical_task_detail' task.id %}">
+                                View Task
+                            </a>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+                    <td colspan="{% if is_student %}7{% else %}8{% endif %}">
+                        No practical tasks found.
+                    </td>
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    {% include 'learning/pagination.html' %}
+
+</body>
+</html>

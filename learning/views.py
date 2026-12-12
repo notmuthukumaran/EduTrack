@@ -15,7 +15,21 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.db import transaction, IntegrityError
+from django.db.models import Max
 
+from .models import PracticalTask, TaskSubmission
+
+from .forms import (
+    PracticalTaskForm,
+    TaskSubmissionForm,
+    TaskReviewForm,
+)
+
+from .utils import (
+    get_manageable_tasks,
+    get_student_tasks,
+    get_editable_task_enrollments,
+)
 from .models import LearningMaterial
 from .forms import LearningMaterialForm
 from .utils import (
@@ -739,5 +753,554 @@ def student_course_progress(
             'progress': progress,
             'can_update': False,
             'is_student': True,
+        }
+    )
+@login_required
+@never_cache
+@require_GET
+def practical_task_list(request):
+
+    if request.user.role not in ['admin', 'trainer']:
+
+        return HttpResponseForbidden('Access denied.')
+
+    tasks = get_manageable_tasks(request.user)
+
+    search = request.GET.get('search', '').strip()
+    status = request.GET.get('status', '')
+
+    if search:
+
+        tasks = tasks.filter(
+            Q(title__icontains=search)
+            | Q(topic__topic_name__icontains=search)
+            | Q(enrollment__student__student_id__icontains=search)
+            | Q(enrollment__student__user__first_name__icontains=search)
+            | Q(enrollment__student__user__last_name__icontains=search)
+            | Q(enrollment__course__course_name__icontains=search)
+        )
+
+    summary = {
+        'total': tasks.count(),
+        'assigned': tasks.filter(status='assigned').count(),
+        'submitted': tasks.filter(status='submitted').count(),
+        'revision': tasks.filter(
+            status='revision_required'
+        ).count(),
+        'completed': tasks.filter(status='completed').count(),
+        'overdue': tasks.filter(
+            status__in=['assigned', 'revision_required'],
+            due_date__lt=timezone.localdate(),
+        ).count(),
+    }
+
+    if status in dict(PracticalTask.STATUS_CHOICES):
+
+        tasks = tasks.filter(status=status)
+
+    elif status == 'overdue':
+
+        tasks = tasks.filter(
+            status__in=['assigned', 'revision_required'],
+            due_date__lt=timezone.localdate(),
+        )
+
+    paginator = Paginator(
+        tasks.order_by('-assigned_at', '-id'),
+        10
+    )
+
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    query = request.GET.copy()
+    query.pop('page', None)
+
+    return render(
+        request,
+        'learning/practical_task_list.html',
+        {
+            'page_obj': page_obj,
+            'summary': summary,
+            'search': search,
+            'selected_status': status,
+            'status_choices': PracticalTask.STATUS_CHOICES,
+            'filter_query': query.urlencode(),
+            'is_student': False,
+        }
+    )
+@login_required
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def assign_practical_task(request, enrollment_id):
+
+    if request.user.role != 'trainer':
+
+        return HttpResponseForbidden(
+            'Only trainers can assign tasks.'
+        )
+
+    enrollment = get_object_or_404(
+        get_editable_task_enrollments(request.user),
+        id=enrollment_id
+    )
+
+    if request.method == 'POST':
+
+        with transaction.atomic():
+
+            enrollment = get_object_or_404(
+                get_editable_task_enrollments(
+                    request.user
+                ).select_for_update(of=('self',)),
+                id=enrollment_id
+            )
+
+            form = PracticalTaskForm(
+                request.POST,
+                enrollment=enrollment
+            )
+
+            if form.is_valid():
+
+                task = form.save(commit=False)
+
+                task.enrollment = enrollment
+                task.assigned_by = request.user
+                task.status = 'assigned'
+
+                task.save()
+
+                messages.success(
+                    request,
+                    'Practical task assigned successfully.'
+                )
+
+                return redirect(
+                    'practical_task_detail',
+                    id=task.id
+                )
+
+    else:
+
+        form = PracticalTaskForm(
+            enrollment=enrollment,
+            initial={
+                'due_date': timezone.localdate()
+            }
+        )
+
+    return render(
+        request,
+        'learning/assign_practical_task.html',
+        {
+            'form': form,
+            'enrollment': enrollment,
+        }
+    )
+@login_required
+@never_cache
+@require_GET
+def practical_task_detail(request, id):
+
+    if request.user.role not in ['admin', 'trainer']:
+
+        return HttpResponseForbidden('Access denied.')
+
+    task = get_object_or_404(
+        get_manageable_tasks(request.user),
+        id=id
+    )
+
+    submissions = task.submissions.select_related(
+        'reviewed_by'
+    ).order_by('-attempt_number')
+
+    can_review = (
+        request.user.role == 'trainer'
+        and task.status == 'submitted'
+        and get_editable_task_enrollments(
+            request.user
+        ).filter(id=task.enrollment_id).exists()
+    )
+
+    return render(
+        request,
+        'learning/practical_task_detail.html',
+        {
+            'task': task,
+            'submissions': submissions,
+            'can_review': can_review,
+            'can_submit': False,
+            'is_student': False,
+        }
+    )
+@login_required
+@never_cache
+@require_GET
+def student_practical_tasks(request):
+
+    if request.user.role != 'student':
+
+        return HttpResponseForbidden('Access denied.')
+
+    tasks = get_student_tasks(request.user)
+
+    search = request.GET.get('search', '').strip()
+    status = request.GET.get('status', '')
+
+    if search:
+
+        tasks = tasks.filter(
+            Q(title__icontains=search)
+            | Q(topic__topic_name__icontains=search)
+            | Q(enrollment__course__course_name__icontains=search)
+        )
+
+    summary = {
+        'total': tasks.count(),
+        'assigned': tasks.filter(status='assigned').count(),
+        'submitted': tasks.filter(status='submitted').count(),
+        'revision': tasks.filter(
+            status='revision_required'
+        ).count(),
+        'completed': tasks.filter(status='completed').count(),
+        'overdue': tasks.filter(
+            status__in=['assigned', 'revision_required'],
+            due_date__lt=timezone.localdate(),
+        ).count(),
+    }
+
+    if status in dict(PracticalTask.STATUS_CHOICES):
+
+        tasks = tasks.filter(status=status)
+
+    elif status == 'overdue':
+
+        tasks = tasks.filter(
+            status__in=['assigned', 'revision_required'],
+            due_date__lt=timezone.localdate(),
+        )
+
+    paginator = Paginator(
+        tasks.order_by('-assigned_at', '-id'),
+        10
+    )
+
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    query = request.GET.copy()
+    query.pop('page', None)
+
+    return render(
+        request,
+        'learning/practical_task_list.html',
+        {
+            'page_obj': page_obj,
+            'summary': summary,
+            'search': search,
+            'selected_status': status,
+            'status_choices': PracticalTask.STATUS_CHOICES,
+            'filter_query': query.urlencode(),
+            'is_student': True,
+        }
+    )
+@login_required
+@never_cache
+@require_GET
+def student_practical_task_detail(request, id):
+
+    if request.user.role != 'student':
+
+        return HttpResponseForbidden('Access denied.')
+
+    task = get_object_or_404(
+        get_student_tasks(request.user),
+        id=id
+    )
+
+    submissions = task.submissions.select_related(
+        'reviewed_by'
+    ).order_by('-attempt_number')
+
+    can_submit = (
+        task.enrollment.status == 'active'
+        and task.status in [
+            'assigned',
+            'revision_required',
+        ]
+    )
+
+    return render(
+        request,
+        'learning/practical_task_detail.html',
+        {
+            'task': task,
+            'submissions': submissions,
+            'can_submit': can_submit,
+            'can_review': False,
+            'is_student': True,
+        }
+    )
+@login_required
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def submit_practical_task(request, id):
+
+    if request.user.role != 'student':
+
+        return HttpResponseForbidden('Access denied.')
+
+    task = get_object_or_404(
+        get_student_tasks(request.user).filter(
+            enrollment__status='active'
+        ),
+        id=id
+    )
+
+    allowed_statuses = [
+        'assigned',
+        'revision_required',
+    ]
+
+    if task.status not in allowed_statuses:
+
+        messages.error(
+            request,
+            'This task is not accepting submissions.'
+        )
+
+        return redirect(
+            'student_practical_task_detail',
+            id=id
+        )
+
+    if request.method == 'POST':
+
+        form = TaskSubmissionForm(request.POST)
+
+        if form.is_valid():
+
+            try:
+
+                with transaction.atomic():
+
+                    task = get_object_or_404(
+                        get_student_tasks(
+                            request.user
+                        ).filter(
+                            enrollment__status='active'
+                        ).select_for_update(of=('self',)),
+                        id=id
+                    )
+
+                    if task.status not in allowed_statuses:
+
+                        messages.error(
+                            request,
+                            'This task has already been submitted or completed.'
+                        )
+
+                        return redirect(
+                            'student_practical_task_detail',
+                            id=id
+                        )
+
+                    last_attempt = (
+                        task.submissions.aggregate(
+                            maximum=Max('attempt_number')
+                        )['maximum'] or 0
+                    )
+
+                    submission = form.save(commit=False)
+
+                    submission.task = task
+
+                    submission.attempt_number = (
+                        last_attempt + 1
+                    )
+
+                    submission.is_late = (
+                        timezone.localdate() > task.due_date
+                    )
+
+                    submission.review_status = 'pending'
+
+                    submission.save()
+
+                    task.status = 'submitted'
+
+                    task.save(update_fields=[
+                        'status',
+                        'updated_at',
+                    ])
+
+                messages.success(
+                    request,
+                    'Practical task submitted successfully.'
+                )
+
+                return redirect(
+                    'student_practical_task_detail',
+                    id=id
+                )
+
+            except IntegrityError:
+
+                form.add_error(
+                    None,
+                    'Submission could not be saved. Refresh the page and check the task status.'
+                )
+
+    else:
+
+        form = TaskSubmissionForm()
+
+    return render(
+        request,
+        'learning/submit_practical_task.html',
+        {
+            'task': task,
+            'form': form,
+        }
+    )
+@login_required
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def review_practical_task(request, id):
+
+    if request.user.role != 'trainer':
+
+        return HttpResponseForbidden(
+            'Only trainers can review submissions.'
+        )
+
+    task = get_object_or_404(
+        get_manageable_tasks(request.user).filter(
+            enrollment__in=get_editable_task_enrollments(
+                request.user
+            )
+        ),
+        id=id
+    )
+
+    if task.status != 'submitted':
+
+        messages.error(
+            request,
+            'This task is not awaiting review.'
+        )
+
+        return redirect(
+            'practical_task_detail',
+            id=id
+        )
+
+    submission = get_object_or_404(
+        task.submissions,
+        review_status='pending'
+    )
+
+    if request.method == 'POST':
+
+        form = TaskReviewForm(request.POST)
+
+        if form.is_valid():
+
+            with transaction.atomic():
+
+                task = get_object_or_404(
+                    get_manageable_tasks(
+                        request.user
+                    ).filter(
+                        enrollment__in=get_editable_task_enrollments(
+                            request.user
+                        )
+                    ).select_for_update(of=('self',)),
+                    id=id
+                )
+
+                if task.status != 'submitted':
+
+                    messages.error(
+                        request,
+                        'This task has already been reviewed.'
+                    )
+
+                    return redirect(
+                        'practical_task_detail',
+                        id=id
+                    )
+
+                submission = get_object_or_404(
+                    task.submissions.select_for_update(),
+                    review_status='pending'
+                )
+
+                decision = form.cleaned_data['decision']
+
+                now = timezone.now()
+
+                submission.review_status = decision
+
+                submission.trainer_feedback = (
+                    form.cleaned_data['trainer_feedback']
+                )
+
+                submission.score = form.cleaned_data[
+                    'score'
+                ]
+
+                submission.reviewed_by = request.user
+                submission.reviewed_at = now
+
+                submission.save(update_fields=[
+                    'review_status',
+                    'trainer_feedback',
+                    'score',
+                    'reviewed_by',
+                    'reviewed_at',
+                ])
+
+                if decision == 'accepted':
+
+                    task.status = 'completed'
+                    task.completed_at = now
+
+                else:
+
+                    task.status = 'revision_required'
+                    task.completed_at = None
+
+                task.save(update_fields=[
+                    'status',
+                    'completed_at',
+                    'updated_at',
+                ])
+
+            messages.success(
+                request,
+                'Submission reviewed successfully.'
+            )
+
+            return redirect(
+                'practical_task_detail',
+                id=id
+            )
+
+    else:
+
+        form = TaskReviewForm()
+
+    return render(
+        request,
+        'learning/review_practical_task.html',
+        {
+            'task': task,
+            'submission': submission,
+            'form': form,
         }
     )

@@ -76,7 +76,15 @@
     </progress>
 
     <hr>
+    {% if can_update %}
 
+    <a href="{% url 'assign_practical_task' enrollment.id %}">
+        Assign Practical Task
+    </a>
+
+    <br><br>
+
+{% endif %}
     <h2>Topic-wise Progress</h2>
 
     <table border="1" cellpadding="10">

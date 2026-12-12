@@ -1,6 +1,7 @@
 from django.contrib import admin
 from .models import LearningMaterial
 from .models import StudentTopicProgress
+from .models import PracticalTask, TaskSubmission
 
 @admin.register(LearningMaterial)
 class LearningMaterialAdmin(admin.ModelAdmin):
@@ -83,4 +84,67 @@ class StudentTopicProgressAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
 
+        return False
+@admin.register(PracticalTask)
+class PracticalTaskAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'title',
+        'enrollment',
+        'topic',
+        'assigned_by',
+        'due_date',
+        'status',
+    )
+
+    list_filter = (
+        'status',
+        'enrollment__course',
+    )
+
+    search_fields = (
+        'title',
+        'enrollment__student__student_id',
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(TaskSubmission)
+class TaskSubmissionAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'task',
+        'attempt_number',
+        'submitted_at',
+        'is_late',
+        'review_status',
+        'score',
+        'reviewed_by',
+    )
+
+    list_filter = (
+        'review_status',
+        'is_late',
+    )
+
+    search_fields = (
+        'task__title',
+        'task__enrollment__student__student_id',
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
         return False

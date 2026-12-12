@@ -3,7 +3,9 @@ from django.core.validators import URLValidator
 from .models import StudentTopicProgress
 from courses.models import Course, CourseTopic
 from .models import LearningMaterial
+from django.utils import timezone
 
+from .models import PracticalTask, TaskSubmission
 
 class LearningMaterialForm(forms.ModelForm):
 
@@ -157,3 +159,191 @@ class StudentTopicProgressForm(forms.Form):
         return self.cleaned_data[
             'trainer_remarks'
         ].strip()
+class PracticalTaskForm(forms.ModelForm):
+
+    class Meta:
+
+        model = PracticalTask
+
+        fields = [
+            'topic',
+            'title',
+            'instructions',
+            'reference_url',
+            'due_date',
+        ]
+
+        widgets = {
+            'instructions': forms.Textarea(attrs={
+                'rows': 5,
+                'maxlength': 5000,
+            }),
+            'due_date': forms.DateInput(attrs={
+                'type': 'date',
+            }),
+        }
+
+    def __init__(self, *args, enrollment=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.fields['topic'].queryset = (
+            CourseTopic.objects.none()
+        )
+
+        if enrollment:
+
+            self.instance.enrollment = enrollment
+
+            self.fields['topic'].queryset = (
+                CourseTopic.objects.filter(
+                    course_id=enrollment.course_id
+                ).order_by('order', 'id')
+            )
+
+        self.fields['due_date'].widget.attrs['min'] = (
+            timezone.localdate().isoformat()
+        )
+
+    def clean_title(self):
+
+        title = self.cleaned_data['title'].strip()
+
+        if not title:
+
+            raise forms.ValidationError(
+                'Task title is required.'
+            )
+
+        return title
+
+    def clean_instructions(self):
+
+        instructions = self.cleaned_data[
+            'instructions'
+        ].strip()
+
+        if not instructions:
+
+            raise forms.ValidationError(
+                'Task instructions are required.'
+            )
+
+        if len(instructions) > 5000:
+
+            raise forms.ValidationError(
+                'Instructions cannot exceed 5000 characters.'
+            )
+
+        return instructions
+
+    def clean_due_date(self):
+
+        due_date = self.cleaned_data['due_date']
+
+        if due_date < timezone.localdate():
+
+            raise forms.ValidationError(
+                'Deadline cannot be in the past.'
+            )
+
+        return due_date
+
+
+class TaskSubmissionForm(forms.ModelForm):
+
+    class Meta:
+
+        model = TaskSubmission
+
+        fields = [
+            'submission_text',
+            'submission_url',
+        ]
+
+        widgets = {
+            'submission_text': forms.Textarea(attrs={
+                'rows': 6,
+                'maxlength': 10000,
+                'placeholder': 'Enter your answer or project explanation',
+            }),
+            'submission_url': forms.URLInput(attrs={
+                'placeholder': 'https://github.com/username/project',
+            }),
+        }
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        submission_text = cleaned_data.get(
+            'submission_text', ''
+        ).strip()
+
+        submission_url = cleaned_data.get(
+            'submission_url', ''
+        ).strip()
+
+        if not submission_text and not submission_url:
+
+            raise forms.ValidationError(
+                'Enter a written answer or a project link.'
+            )
+
+        if len(submission_text) > 10000:
+
+            self.add_error(
+                'submission_text',
+                'Answer cannot exceed 10000 characters.'
+            )
+
+        cleaned_data['submission_text'] = submission_text
+        cleaned_data['submission_url'] = submission_url
+
+        return cleaned_data
+
+
+class TaskReviewForm(forms.Form):
+
+    decision = forms.ChoiceField(
+        choices=[
+            ('accepted', 'Accept and Complete'),
+            ('revision_required', 'Request Revision'),
+        ],
+        widget=forms.RadioSelect
+    )
+
+    trainer_feedback = forms.CharField(
+        max_length=3000,
+        widget=forms.Textarea(attrs={
+            'rows': 5,
+            'placeholder': 'Enter feedback and corrections',
+        })
+    )
+
+    score = forms.DecimalField(
+        required=False,
+        min_value=0,
+        max_value=10,
+        max_digits=4,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'min': 0,
+            'max': 10,
+            'step': '0.01',
+        })
+    )
+
+    def clean_trainer_feedback(self):
+
+        feedback = self.cleaned_data[
+            'trainer_feedback'
+        ].strip()
+
+        if not feedback:
+
+            raise forms.ValidationError(
+                'Trainer feedback is required.'
+            )
+
+        return feedback

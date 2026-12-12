@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Assign Practical Task</title>
+</head>
+<body>
+
+    <h1>Assign Practical Task</h1>
+
+    <a href="{% url 'learning_progress_detail' enrollment.id %}">
+        Back to Student Progress
+    </a>
+
+    <hr>
+
+    <p>
+        Student ID:
+        {{ enrollment.student.student_id }}
+    </p>
+
+    <p>
+        Student:
+        {{ enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Course:
+        {{ enrollment.course.course_name }}
+    </p>
+
+    <hr>
+
+    <form method="POST"
+          onsubmit="return confirm('Assign this practical task?');">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Assign Task
+        </button>
+
+        <a href="{% url 'learning_progress_detail' enrollment.id %}">
+            Cancel
+        </a>
+
+    </form>
+
+</body>
+</html>
