@@ -103,5 +103,34 @@ path(
     views.submit_practical_task,
     name='submit_practical_task'
 ),
+path(
+    'presentations/',
+    views.presentation_list,
+    name='presentation_list'
+),
+
+path(
+    'presentations/schedule/<int:enrollment_id>/',
+    views.schedule_presentation,
+    name='schedule_presentation'
+),
+
+path(
+    'presentations/view/<int:id>/',
+    views.presentation_detail,
+    name='presentation_detail'
+),
+
+path(
+    'presentations/evaluate/<int:id>/',
+    views.evaluate_presentation,
+    name='evaluate_presentation'
+),
+
+path(
+    'presentations/status/<int:id>/',
+    views.change_presentation_status,
+    name='change_presentation_status'
+),
 
 ]

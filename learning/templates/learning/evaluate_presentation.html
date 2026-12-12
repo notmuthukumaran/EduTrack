@@ -1,0 +1,60 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Evaluate Presentation</title>
+</head>
+<body>
+
+    <h1>Evaluate Student Presentation</h1>
+
+    <a href="{% url 'presentation_detail' presentation.id %}">
+        Back to Presentation
+    </a>
+
+    <hr>
+
+    <h2>{{ presentation.title }}</h2>
+
+    <p>
+        Student:
+        {{ presentation.enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Topic:
+        {{ presentation.topic.topic_name }}
+    </p>
+
+    <p>
+        Scheduled Date:
+        {{ presentation.scheduled_date|date:"d M Y" }}
+    </p>
+
+    <p>
+        Expected Duration:
+        {{ presentation.expected_duration }} minutes
+    </p>
+
+    <hr>
+
+    <form method="POST"
+          onsubmit="return confirm('Complete and save this presentation evaluation?');">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Complete Presentation
+        </button>
+
+        <a href="{% url 'presentation_detail' presentation.id %}">
+            Cancel
+        </a>
+
+    </form>
+
+</body>
+</html>

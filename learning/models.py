@@ -526,3 +526,244 @@ class TaskSubmission(models.Model):
             f'{self.task.title} - '
             f'Attempt {self.attempt_number}'
         )
+class StudentPresentation(models.Model):
+
+    STATUS_CHOICES = (
+        ('scheduled', 'Scheduled'),
+        ('completed', 'Completed'),
+        ('rescheduled', 'Rescheduled'),
+        ('not_presented', 'Not Presented'),
+        ('cancelled', 'Cancelled'),
+    )
+
+    enrollment = models.ForeignKey(
+        Enrollment,
+        on_delete=models.PROTECT,
+        related_name='presentations'
+    )
+
+    topic = models.ForeignKey(
+        CourseTopic,
+        on_delete=models.PROTECT,
+        related_name='presentations'
+    )
+
+    title = models.CharField(max_length=200)
+
+    instructions = models.TextField(
+        blank=True
+    )
+
+    scheduled_date = models.DateField()
+
+    expected_duration = models.PositiveIntegerField(
+        default=10,
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(60),
+        ]
+    )
+
+    actual_duration = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(180),
+        ]
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='scheduled'
+    )
+
+    presentation_url = models.URLField(
+        max_length=1000,
+        blank=True,
+        validators=[
+            URLValidator(schemes=['http', 'https'])
+        ]
+    )
+
+    trainer_feedback = models.TextField(
+        blank=True
+    )
+
+    score = models.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(0),
+            MaxValueValidator(10),
+        ]
+    )
+
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='assigned_presentations'
+    )
+
+    evaluated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='evaluated_presentations',
+        null=True,
+        blank=True
+    )
+
+    evaluated_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    presented_on = models.DateField(
+        null=True,
+        blank=True
+    )
+
+    status_remarks = models.TextField(
+        blank=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    @property
+    def is_overdue(self):
+
+        return (
+            self.status in ['scheduled', 'rescheduled']
+            and self.scheduled_date < timezone.localdate()
+        )
+
+    def clean(self):
+
+        super().clean()
+
+        if self.enrollment_id and self.topic_id:
+
+            if self.enrollment.course_id != self.topic.course_id:
+
+                raise ValidationError({
+                    'topic': 'Topic must belong to the enrolled course.'
+                })
+
+    class Meta:
+
+        ordering = ['-scheduled_date', '-id']
+
+        constraints = [
+
+            models.CheckConstraint(
+                condition=Q(
+                    status__in=[
+                        'scheduled',
+                        'completed',
+                        'rescheduled',
+                        'not_presented',
+                        'cancelled',
+                    ]
+                ),
+                name='valid_presentation_status'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    Q(score__isnull=True)
+                    | Q(score__gte=0, score__lte=10)
+                ),
+                name='valid_presentation_score'
+            ),
+
+            models.CheckConstraint(
+                condition=Q(
+                    expected_duration__gte=1,
+                    expected_duration__lte=60
+                ),
+                name='valid_expected_presentation_duration'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    Q(actual_duration__isnull=True)
+                    | Q(
+                        actual_duration__gte=1,
+                        actual_duration__lte=180
+                    )
+                ),
+                name='valid_actual_presentation_duration'
+            ),
+
+            models.CheckConstraint(
+                condition=(
+                    (
+                        Q(
+                            status='completed',
+                            actual_duration__isnull=False,
+                            presented_on__isnull=False,
+                            evaluated_by__isnull=False,
+                            evaluated_at__isnull=False
+                        )
+                        & ~Q(trainer_feedback='')
+                    )
+                    | (
+                        ~Q(status='completed')
+                        & Q(
+                            actual_duration__isnull=True,
+                            presented_on__isnull=True,
+                            score__isnull=True,
+                            evaluated_by__isnull=True,
+                            evaluated_at__isnull=True,
+                            trainer_feedback='',
+                            presentation_url=''
+                        )
+                    )
+                ),
+                name='valid_presentation_evaluation'
+            ),
+
+            models.UniqueConstraint(
+                fields=[
+                    'enrollment',
+                    'topic',
+                    'scheduled_date',
+                ],
+                condition=Q(
+                    status__in=[
+                        'scheduled',
+                        'rescheduled',
+                    ]
+                ),
+                name='unique_active_student_presentation'
+            ),
+
+        ]
+
+        indexes = [
+
+            models.Index(
+                fields=['enrollment', 'status']
+            ),
+
+            models.Index(
+                fields=['scheduled_date', 'status']
+            ),
+
+        ]
+
+    def __str__(self):
+
+        return (
+            f'{self.enrollment.student.student_id} - '
+            f'{self.title}'
+        )

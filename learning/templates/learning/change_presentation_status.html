@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Change Presentation Status</title>
+</head>
+<body>
+
+    <h1>Change Presentation Status</h1>
+
+    <a href="{% url 'presentation_detail' presentation.id %}">
+        Back to Presentation
+    </a>
+
+    <hr>
+
+    <h2>{{ presentation.title }}</h2>
+
+    <p>
+        Current Date:
+        {{ presentation.scheduled_date|date:"d M Y" }}
+    </p>
+
+    <p>
+        Current Status:
+        {{ presentation.get_status_display }}
+    </p>
+
+    <hr>
+
+    <form method="POST"
+          onsubmit="return confirm('Change this presentation status?');">
+
+        {% csrf_token %}
+
+        {{ form.non_field_errors }}
+
+        <div>
+
+            <label>Action</label>
+
+            {{ form.action }}
+
+            {{ form.action.errors }}
+
+        </div>
+
+        <br>
+
+        <div id="date-section">
+
+            <label for="{{ form.scheduled_date.id_for_label }}">
+                New Presentation Date
+            </label>
+
+            <br>
+
+            {{ form.scheduled_date }}
+
+            {{ form.scheduled_date.errors }}
+
+        </div>
+
+        <br>
+
+        <div>
+
+            <label for="{{ form.status_remarks.id_for_label }}">
+                Reason
+            </label>
+
+            <br>
+
+            {{ form.status_remarks }}
+
+            {{ form.status_remarks.errors }}
+
+        </div>
+
+        <br>
+
+        <button type="submit">
+            Update Status
+        </button>
+
+        <a href="{% url 'presentation_detail' presentation.id %}">
+            Cancel
+        </a>
+
+    </form>
+
+    <script>
+
+        const actions = document.querySelectorAll(
+            'input[name="action"]'
+        );
+
+        const dateSection = document.getElementById(
+            'date-section'
+        );
+
+        const dateInput = document.getElementById(
+            'id_scheduled_date'
+        );
+
+        function updateDateField() {
+
+            const selected = document.querySelector(
+                'input[name="action"]:checked'
+            );
+
+            const isReschedule = (
+                selected &&
+                selected.value === 'rescheduled'
+            );
+
+            dateSection.style.display = (
+                isReschedule ? 'block' : 'none'
+            );
+
+            dateInput.required = Boolean(isReschedule);
+
+            dateInput.disabled = !isReschedule;
+
+        }
+
+        actions.forEach(function(action) {
+
+            action.addEventListener(
+                'change',
+                updateDateField
+            );
+
+        });
+
+        updateDateField();
+
+    </script>
+
+</body>
+</html>

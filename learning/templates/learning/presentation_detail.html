@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Presentation Details</title>
+</head>
+<body>
+
+    <h1>Presentation Details</h1>
+
+    <a href="{% url 'presentation_list' %}">
+        Back to Presentations
+    </a>
+
+    {% for message in messages %}
+        <p>{{ message }}</p>
+    {% endfor %}
+
+    <hr>
+
+    <h2>{{ presentation.title }}</h2>
+
+    <p>Presentation ID: PR-{{ presentation.id }}</p>
+
+    <p>
+        Student ID:
+        {{ presentation.enrollment.student.student_id }}
+    </p>
+
+    <p>
+        Student:
+        {{ presentation.enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Course:
+        {{ presentation.enrollment.course.course_name }}
+    </p>
+
+    <p>
+        Topic:
+        {{ presentation.topic.topic_name }}
+    </p>
+
+    <p>
+        Assigned By:
+        {{ presentation.assigned_by.get_full_name }}
+    </p>
+
+    <p>
+        Scheduled Date:
+        {{ presentation.scheduled_date|date:"d M Y" }}
+    </p>
+
+    <p>
+        Expected Duration:
+        {{ presentation.expected_duration }} minutes
+    </p>
+
+    <p>
+        Status:
+        <strong>{{ presentation.get_status_display }}</strong>
+    </p>
+
+    {% if presentation.is_overdue %}
+
+        <p style="color: red;">
+            This presentation is overdue.
+        </p>
+
+    {% endif %}
+
+    <h3>Presentation Instructions</h3>
+
+    {{ presentation.instructions|default:"No additional instructions."|linebreaks }}
+
+    {% if presentation.status_remarks %}
+
+        <h3>Status Remarks</h3>
+
+        {{ presentation.status_remarks|linebreaks }}
+
+    {% endif %}
+
+    <hr>
+
+    {% if presentation.status == 'completed' %}
+
+        <h2>Presentation Evaluation</h2>
+
+        <p>
+            Presented On:
+            {{ presentation.presented_on|date:"d M Y" }}
+        </p>
+
+        <p>
+            Actual Duration:
+            {{ presentation.actual_duration }} minutes
+        </p>
+
+        <p>
+            Evaluated By:
+            {{ presentation.evaluated_by.get_full_name }}
+        </p>
+
+        <p>
+            Evaluated On:
+            {{ presentation.evaluated_at|date:"d M Y, h:i A" }}
+        </p>
+
+        {% if presentation.score != None %}
+
+            <h3>Score: {{ presentation.score }}/10</h3>
+
+        {% endif %}
+
+        <h3>Trainer Feedback</h3>
+
+        {{ presentation.trainer_feedback|linebreaks }}
+
+        {% if presentation.presentation_url %}
+
+            <a href="{{ presentation.presentation_url }}"
+               target="_blank"
+               rel="noopener noreferrer">
+                Open Presentation Resource
+            </a>
+
+        {% endif %}
+
+    {% endif %}
+
+    {% if can_evaluate %}
+
+        <a href="{% url 'evaluate_presentation' presentation.id %}">
+            Evaluate Presentation
+        </a>
+
+        <br><br>
+
+    {% endif %}
+
+    {% if can_update %}
+
+        <a href="{% url 'change_presentation_status' presentation.id %}">
+            Reschedule or Change Status
+        </a>
+
+    {% endif %}
+
+</body>
+</html>

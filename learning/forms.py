@@ -4,7 +4,7 @@ from .models import StudentTopicProgress
 from courses.models import Course, CourseTopic
 from .models import LearningMaterial
 from django.utils import timezone
-
+from .models import StudentPresentation
 from .models import PracticalTask, TaskSubmission
 
 class LearningMaterialForm(forms.ModelForm):
@@ -347,3 +347,320 @@ class TaskReviewForm(forms.Form):
             )
 
         return feedback
+class StudentPresentationForm(forms.ModelForm):
+
+    class Meta:
+
+        model = StudentPresentation
+
+        fields = [
+            'topic',
+            'title',
+            'instructions',
+            'scheduled_date',
+            'expected_duration',
+        ]
+
+        widgets = {
+            'instructions': forms.Textarea(attrs={
+                'rows': 4,
+                'maxlength': 3000,
+            }),
+            'scheduled_date': forms.DateInput(attrs={
+                'type': 'date',
+            }),
+            'expected_duration': forms.NumberInput(attrs={
+                'min': 1,
+                'max': 60,
+            }),
+        }
+
+    def __init__(self, *args, enrollment=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.enrollment = enrollment
+
+        self.fields['topic'].queryset = (
+            CourseTopic.objects.none()
+        )
+
+        if enrollment:
+
+            self.instance.enrollment = enrollment
+
+            self.fields['topic'].queryset = (
+                CourseTopic.objects.filter(
+                    course_id=enrollment.course_id
+                ).order_by('order', 'id')
+            )
+
+        self.fields['scheduled_date'].widget.attrs['min'] = (
+            timezone.localdate().isoformat()
+        )
+
+    def clean_title(self):
+
+        title = self.cleaned_data['title'].strip()
+
+        if not title:
+
+            raise forms.ValidationError(
+                'Presentation title is required.'
+            )
+
+        return title
+
+    def clean_instructions(self):
+
+        instructions = self.cleaned_data[
+            'instructions'
+        ].strip()
+
+        if len(instructions) > 3000:
+
+            raise forms.ValidationError(
+                'Instructions cannot exceed 3000 characters.'
+            )
+
+        return instructions
+
+    def clean_scheduled_date(self):
+
+        scheduled_date = self.cleaned_data[
+            'scheduled_date'
+        ]
+
+        if scheduled_date < timezone.localdate():
+
+            raise forms.ValidationError(
+                'Presentation cannot be scheduled in the past.'
+            )
+
+        return scheduled_date
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        topic = cleaned_data.get('topic')
+
+        scheduled_date = cleaned_data.get(
+            'scheduled_date'
+        )
+
+        if self.enrollment and topic and scheduled_date:
+
+            existing = StudentPresentation.objects.filter(
+                enrollment=self.enrollment,
+                topic=topic,
+                scheduled_date=scheduled_date,
+                status__in=['scheduled', 'rescheduled'],
+            )
+
+            if existing.exists():
+
+                self.add_error(
+                    'scheduled_date',
+                    'An active presentation already exists for this topic and date.'
+                )
+
+        return cleaned_data
+class PresentationEvaluationForm(forms.ModelForm):
+
+    class Meta:
+
+        model = StudentPresentation
+
+        fields = [
+            'presented_on',
+            'actual_duration',
+            'presentation_url',
+            'trainer_feedback',
+            'score',
+        ]
+
+        widgets = {
+            'presented_on': forms.DateInput(attrs={
+                'type': 'date',
+            }),
+            'actual_duration': forms.NumberInput(attrs={
+                'min': 1,
+                'max': 180,
+            }),
+            'trainer_feedback': forms.Textarea(attrs={
+                'rows': 5,
+                'maxlength': 3000,
+            }),
+            'score': forms.NumberInput(attrs={
+                'min': 0,
+                'max': 10,
+                'step': '0.01',
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.fields['presented_on'].required = True
+        self.fields['actual_duration'].required = True
+        self.fields['trainer_feedback'].required = True
+
+        self.fields['presented_on'].widget.attrs['max'] = (
+            timezone.localdate().isoformat()
+        )
+
+        self.fields['presented_on'].initial = (
+            timezone.localdate()
+        )
+
+        self.fields['actual_duration'].initial = (
+            self.instance.expected_duration
+        )
+
+        # Set the intended status before model validation.
+        self.instance.status = 'completed'
+
+    def clean_presented_on(self):
+
+        presented_on = self.cleaned_data[
+            'presented_on'
+        ]
+
+        if presented_on > timezone.localdate():
+
+            raise forms.ValidationError(
+                'Presentation date cannot be in the future.'
+            )
+
+        if self.instance.created_at:
+
+            assigned_date = timezone.localtime(
+                self.instance.created_at
+            ).date()
+
+            if presented_on < assigned_date:
+
+                raise forms.ValidationError(
+                    'Presentation date cannot be before assignment.'
+                )
+
+        return presented_on
+
+    def clean_trainer_feedback(self):
+
+        feedback = self.cleaned_data[
+            'trainer_feedback'
+        ].strip()
+
+        if not feedback:
+
+            raise forms.ValidationError(
+                'Trainer feedback is required.'
+            )
+
+        if len(feedback) > 3000:
+
+            raise forms.ValidationError(
+                'Feedback cannot exceed 3000 characters.'
+            )
+
+        return feedback
+class PresentationStatusForm(forms.Form):
+
+    action = forms.ChoiceField(
+        choices=[
+            ('rescheduled', 'Reschedule Presentation'),
+            ('not_presented', 'Mark as Not Presented'),
+            ('cancelled', 'Cancel Presentation'),
+        ],
+        widget=forms.RadioSelect
+    )
+
+    scheduled_date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={
+            'type': 'date',
+        })
+    )
+
+    status_remarks = forms.CharField(
+        max_length=2000,
+        widget=forms.Textarea(attrs={
+            'rows': 4,
+            'placeholder': 'Enter reason',
+        })
+    )
+
+    def __init__(self, *args, presentation=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.presentation = presentation
+
+        self.fields['scheduled_date'].widget.attrs['min'] = (
+            timezone.localdate().isoformat()
+        )
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        action = cleaned_data.get('action')
+
+        scheduled_date = cleaned_data.get(
+            'scheduled_date'
+        )
+
+        if action == 'rescheduled':
+
+            if not scheduled_date:
+
+                self.add_error(
+                    'scheduled_date',
+                    'Select a new presentation date.'
+                )
+
+            elif scheduled_date < timezone.localdate():
+
+                self.add_error(
+                    'scheduled_date',
+                    'New date cannot be in the past.'
+                )
+
+            elif self.presentation:
+
+                if scheduled_date == self.presentation.scheduled_date:
+
+                    self.add_error(
+                        'scheduled_date',
+                        'Select a different presentation date.'
+                    )
+
+                existing = StudentPresentation.objects.filter(
+                    enrollment=self.presentation.enrollment,
+                    topic=self.presentation.topic,
+                    scheduled_date=scheduled_date,
+                    status__in=['scheduled', 'rescheduled'],
+                ).exclude(
+                    id=self.presentation.id
+                )
+
+                if existing.exists():
+
+                    self.add_error(
+                        'scheduled_date',
+                        'Another active presentation exists on this date.'
+                    )
+
+        if action == 'not_presented' and self.presentation:
+
+            if self.presentation.scheduled_date > timezone.localdate():
+
+                self.add_error(
+                    'action',
+                    'Cannot mark a future presentation as not presented.'
+                )
+
+        return cleaned_data

@@ -48,6 +48,19 @@ from .utils import (
     get_student_enrollments,
     get_enrollment_progress,
 )
+from .models import StudentPresentation
+
+from .forms import (
+    StudentPresentationForm,
+    PresentationEvaluationForm,
+    PresentationStatusForm,
+)
+
+from .utils import (
+    get_manageable_presentations,
+    get_student_presentations,
+    get_editable_presentations,
+)
 
 
 # Admin and trainer learning materials
@@ -1302,5 +1315,477 @@ def review_practical_task(request, id):
             'task': task,
             'submission': submission,
             'form': form,
+        }
+    )
+@login_required
+@never_cache
+@require_GET
+def presentation_list(request):
+
+    if request.user.role == 'student':
+
+        presentations = get_student_presentations(
+            request.user
+        )
+
+        is_student = True
+
+    elif request.user.role in ['admin', 'trainer']:
+
+        presentations = get_manageable_presentations(
+            request.user
+        )
+
+        is_student = False
+
+    else:
+
+        return HttpResponseForbidden('Access denied.')
+
+    search = request.GET.get('search', '').strip()
+
+    status = request.GET.get('status', '')
+
+    if search:
+
+        presentations = presentations.filter(
+            Q(title__icontains=search)
+            | Q(topic__topic_name__icontains=search)
+            | Q(enrollment__course__course_name__icontains=search)
+            | Q(enrollment__student__student_id__icontains=search)
+            | Q(enrollment__student__user__first_name__icontains=search)
+            | Q(enrollment__student__user__last_name__icontains=search)
+        )
+
+    summary = {
+        'total': presentations.count(),
+
+        'scheduled': presentations.filter(
+            status='scheduled'
+        ).count(),
+
+        'rescheduled': presentations.filter(
+            status='rescheduled'
+        ).count(),
+
+        'completed': presentations.filter(
+            status='completed'
+        ).count(),
+
+        'not_presented': presentations.filter(
+            status='not_presented'
+        ).count(),
+
+        'cancelled': presentations.filter(
+            status='cancelled'
+        ).count(),
+
+        'overdue': presentations.filter(
+            status__in=['scheduled', 'rescheduled'],
+            scheduled_date__lt=timezone.localdate(),
+        ).count(),
+    }
+
+    if status in dict(StudentPresentation.STATUS_CHOICES):
+
+        presentations = presentations.filter(
+            status=status
+        )
+
+    elif status == 'overdue':
+
+        presentations = presentations.filter(
+            status__in=['scheduled', 'rescheduled'],
+            scheduled_date__lt=timezone.localdate(),
+        )
+
+    paginator = Paginator(
+        presentations.order_by('-scheduled_date', '-id'),
+        10
+    )
+
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    query = request.GET.copy()
+    query.pop('page', None)
+
+    return render(
+        request,
+        'learning/presentation_list.html',
+        {
+            'page_obj': page_obj,
+            'summary': summary,
+            'search': search,
+            'selected_status': status,
+            'status_choices': StudentPresentation.STATUS_CHOICES,
+            'filter_query': query.urlencode(),
+            'is_student': is_student,
+        }
+    )
+@login_required
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def schedule_presentation(request, enrollment_id):
+
+    if request.user.role != 'trainer':
+
+        return HttpResponseForbidden(
+            'Only trainers can schedule presentations.'
+        )
+
+    enrollment = get_object_or_404(
+        get_editable_task_enrollments(request.user),
+        id=enrollment_id
+    )
+
+    if request.method == 'POST':
+
+        form = StudentPresentationForm(
+            request.POST,
+            enrollment=enrollment
+        )
+
+        try:
+
+            with transaction.atomic():
+
+                enrollment = get_object_or_404(
+                    get_editable_task_enrollments(
+                        request.user
+                    ).select_for_update(of=('self',)),
+                    id=enrollment_id
+                )
+
+                form = StudentPresentationForm(
+                    request.POST,
+                    enrollment=enrollment
+                )
+
+                if form.is_valid():
+
+                    presentation = form.save(commit=False)
+
+                    presentation.enrollment = enrollment
+                    presentation.assigned_by = request.user
+                    presentation.status = 'scheduled'
+
+                    presentation.save()
+
+                    messages.success(
+                        request,
+                        'Presentation scheduled successfully.'
+                    )
+
+                    return redirect(
+                        'presentation_detail',
+                        id=presentation.id
+                    )
+
+        except IntegrityError:
+
+            form.add_error(
+                None,
+                'Unable to schedule. Check for duplicate presentations.'
+            )
+
+    else:
+
+        form = StudentPresentationForm(
+            enrollment=enrollment,
+            initial={
+                'scheduled_date': timezone.localdate(),
+                'expected_duration': 10,
+            }
+        )
+
+    return render(
+        request,
+        'learning/schedule_presentation.html',
+        {
+            'form': form,
+            'enrollment': enrollment,
+        }
+    )
+@login_required
+@never_cache
+@require_GET
+def presentation_detail(request, id):
+
+    if request.user.role == 'student':
+
+        presentation = get_object_or_404(
+            get_student_presentations(request.user),
+            id=id
+        )
+
+    elif request.user.role in ['admin', 'trainer']:
+
+        presentation = get_object_or_404(
+            get_manageable_presentations(request.user),
+            id=id
+        )
+
+    else:
+
+        return HttpResponseForbidden('Access denied.')
+
+    can_update = (
+        request.user.role == 'trainer'
+        and presentation.status in [
+            'scheduled',
+            'rescheduled',
+        ]
+        and get_editable_presentations(
+            request.user
+        ).filter(id=id).exists()
+    )
+
+    return render(
+        request,
+        'learning/presentation_detail.html',
+        {
+            'presentation': presentation,
+            'can_update': can_update,
+            'can_evaluate': (
+                can_update
+                and presentation.scheduled_date <= timezone.localdate()
+            ),
+        }
+    )
+@login_required
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def evaluate_presentation(request, id):
+
+    if request.user.role != 'trainer':
+
+        return HttpResponseForbidden(
+            'Only trainers can evaluate presentations.'
+        )
+
+    presentation = get_object_or_404(
+        get_editable_presentations(request.user),
+        id=id
+    )
+
+    allowed_statuses = [
+        'scheduled',
+        'rescheduled',
+    ]
+
+    if (
+        presentation.status not in allowed_statuses
+        or presentation.scheduled_date > timezone.localdate()
+    ):
+
+        messages.error(
+            request,
+            'This presentation cannot be evaluated.'
+        )
+
+        return redirect(
+            'presentation_detail',
+            id=id
+        )
+
+    if request.method == 'POST':
+
+        with transaction.atomic():
+
+            presentation = get_object_or_404(
+                get_editable_presentations(
+                    request.user
+                ).select_for_update(of=('self',)),
+                id=id
+            )
+
+            if (
+                presentation.status not in allowed_statuses
+                or presentation.scheduled_date > timezone.localdate()
+            ):
+
+                messages.error(
+                    request,
+                    'Presentation status has changed.'
+                )
+
+                return redirect(
+                    'presentation_detail',
+                    id=id
+                )
+
+            presentation.evaluated_by = request.user
+            presentation.evaluated_at = timezone.now()
+
+            form = PresentationEvaluationForm(
+                request.POST,
+                instance=presentation
+            )
+
+            if form.is_valid():
+
+                presentation = form.save(commit=False)
+
+                presentation.status = 'completed'
+
+                presentation.full_clean()
+                presentation.save()
+
+                messages.success(
+                    request,
+                    'Presentation evaluated successfully.'
+                )
+
+                return redirect(
+                    'presentation_detail',
+                    id=id
+                )
+
+    else:
+
+        form = PresentationEvaluationForm(
+            instance=presentation
+        )
+
+    return render(
+        request,
+        'learning/evaluate_presentation.html',
+        {
+            'form': form,
+            'presentation': presentation,
+        }
+    )
+@login_required
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def change_presentation_status(request, id):
+
+    if request.user.role != 'trainer':
+
+        return HttpResponseForbidden(
+            'Only trainers can change presentation status.'
+        )
+
+    presentation = get_object_or_404(
+        get_editable_presentations(request.user),
+        id=id
+    )
+
+    allowed_statuses = [
+        'scheduled',
+        'rescheduled',
+    ]
+
+    if presentation.status not in allowed_statuses:
+
+        messages.error(
+            request,
+            'This presentation cannot be modified.'
+        )
+
+        return redirect(
+            'presentation_detail',
+            id=id
+        )
+
+    if request.method == 'POST':
+
+        form = PresentationStatusForm(
+            request.POST,
+            presentation=presentation
+        )
+
+        try:
+
+            with transaction.atomic():
+
+                presentation = get_object_or_404(
+                    get_editable_presentations(
+                        request.user
+                    ).select_for_update(of=('self',)),
+                    id=id
+                )
+
+                if presentation.status not in allowed_statuses:
+
+                    messages.error(
+                        request,
+                        'Presentation status has changed.'
+                    )
+
+                    return redirect(
+                        'presentation_detail',
+                        id=id
+                    )
+
+                form = PresentationStatusForm(
+                    request.POST,
+                    presentation=presentation
+                )
+
+                if form.is_valid():
+
+                    action = form.cleaned_data['action']
+
+                    remarks = form.cleaned_data[
+                        'status_remarks'
+                    ]
+
+                    if action == 'rescheduled':
+
+                        old_date = presentation.scheduled_date
+
+                        presentation.scheduled_date = (
+                            form.cleaned_data['scheduled_date']
+                        )
+
+                        remarks = (
+                            f'Rescheduled from {old_date} '
+                            f'to {presentation.scheduled_date}. '
+                            f'Reason: {remarks}'
+                        )
+
+                    presentation.status = action
+
+                    presentation.status_remarks = remarks
+
+                    presentation.save(update_fields=[
+                        'status',
+                        'scheduled_date',
+                        'status_remarks',
+                        'updated_at',
+                    ])
+
+                    messages.success(
+                        request,
+                        'Presentation status updated successfully.'
+                    )
+
+                    return redirect(
+                        'presentation_detail',
+                        id=id
+                    )
+
+        except IntegrityError:
+
+            form.add_error(
+                None,
+                'Unable to update. Check for duplicate presentations.'
+            )
+
+    else:
+
+        form = PresentationStatusForm(
+            presentation=presentation
+        )
+
+    return render(
+        request,
+        'learning/change_presentation_status.html',
+        {
+            'form': form,
+            'presentation': presentation,
         }
     )

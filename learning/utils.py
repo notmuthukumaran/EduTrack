@@ -3,7 +3,7 @@ from django.db.models import Count, Q
 from .models import PracticalTask
 from courses.models import Enrollment, CourseTopic
 from .models import StudentTopicProgress
-
+from .models import StudentPresentation
 def get_manageable_courses(user):
 
     courses = Course.objects.filter(
@@ -210,4 +210,37 @@ def get_editable_task_enrollments(user):
         status='active',
         student__status='active',
         course__status='active',
+    )
+def get_manageable_presentations(user):
+
+    return StudentPresentation.objects.filter(
+        enrollment__in=get_manageable_enrollments(user)
+    ).select_related(
+        'enrollment',
+        'enrollment__student',
+        'enrollment__student__user',
+        'enrollment__course',
+        'topic',
+        'assigned_by',
+        'evaluated_by',
+    )
+
+
+def get_student_presentations(user):
+
+    return StudentPresentation.objects.filter(
+        enrollment__in=get_student_enrollments(user)
+    ).select_related(
+        'enrollment',
+        'enrollment__course',
+        'topic',
+        'assigned_by',
+        'evaluated_by',
+    )
+
+
+def get_editable_presentations(user):
+
+    return get_manageable_presentations(user).filter(
+        enrollment__in=get_editable_task_enrollments(user)
     )

@@ -2,7 +2,7 @@ from django.contrib import admin
 from .models import LearningMaterial
 from .models import StudentTopicProgress
 from .models import PracticalTask, TaskSubmission
-
+from .models import StudentPresentation
 @admin.register(LearningMaterial)
 class LearningMaterialAdmin(admin.ModelAdmin):
 

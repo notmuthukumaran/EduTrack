@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Schedule Presentation</title>
+</head>
+<body>
+
+    <h1>Schedule Student Presentation</h1>
+
+    <a href="{% url 'learning_progress_detail' enrollment.id %}">
+        Back to Student Progress
+    </a>
+
+    <hr>
+
+    <p>
+        Student ID:
+        {{ enrollment.student.student_id }}
+    </p>
+
+    <p>
+        Student Name:
+        {{ enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Course:
+        {{ enrollment.course.course_name }}
+    </p>
+
+    <hr>
+
+    <form method="POST"
+          onsubmit="return confirm('Schedule this presentation?');">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Schedule Presentation
+        </button>
+
+        <a href="{% url 'learning_progress_detail' enrollment.id %}">
+            Cancel
+        </a>
+
+    </form>
+
+</body>
+</html>

@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Presentations</title>
+</head>
+<body>
+
+    {% if is_student %}
+        <h1>My Presentations</h1>
+    {% else %}
+        <h1>Student Presentation Management</h1>
+    {% endif %}
+
+    <a href="{% url 'dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    {% if request.user.role == 'trainer' %}
+
+        <a href="{% url 'learning_progress_list' %}">
+            Schedule Presentation
+        </a>
+
+    {% endif %}
+
+    {% for message in messages %}
+        <p>{{ message }}</p>
+    {% endfor %}
+
+    <hr>
+
+    <h2>Presentation Summary</h2>
+
+    <p>Total: {{ summary.total }}</p>
+    <p>Scheduled: {{ summary.scheduled }}</p>
+    <p>Rescheduled: {{ summary.rescheduled }}</p>
+    <p>Completed: {{ summary.completed }}</p>
+    <p>Not Presented: {{ summary.not_presented }}</p>
+    <p>Cancelled: {{ summary.cancelled }}</p>
+    <p>Overdue: {{ summary.overdue }}</p>
+
+    <hr>
+
+    <form method="GET">
+
+        <input
+            type="text"
+            name="search"
+            value="{{ search }}"
+            placeholder="Search presentations"
+        >
+
+        <select name="status">
+
+            <option value="">All Statuses</option>
+
+            {% for value, label in status_choices %}
+
+                <option value="{{ value }}"
+                    {% if selected_status == value %}
+                        selected
+                    {% endif %}
+                >
+                    {{ label }}
+                </option>
+
+            {% endfor %}
+
+            <option value="overdue"
+                {% if selected_status == 'overdue' %}
+                    selected
+                {% endif %}
+            >
+                Overdue
+            </option>
+
+        </select>
+
+        <button type="submit">Filter</button>
+
+        <a href="{% url 'presentation_list' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <br>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+                <th>ID</th>
+
+                {% if not is_student %}
+                    <th>Student</th>
+                {% endif %}
+
+                <th>Title</th>
+                <th>Course</th>
+                <th>Topic</th>
+                <th>Scheduled Date</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th>Score</th>
+                <th>Action</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for presentation in page_obj %}
+
+                <tr>
+
+                    <td>PR-{{ presentation.id }}</td>
+
+                    {% if not is_student %}
+
+                        <td>
+                            {{ presentation.enrollment.student.student_id }}
+                            -
+                            {{ presentation.enrollment.student.user.get_full_name }}
+                        </td>
+
+                    {% endif %}
+
+                    <td>{{ presentation.title }}</td>
+
+                    <td>
+                        {{ presentation.enrollment.course.course_name }}
+                    </td>
+
+                    <td>
+                        {{ presentation.topic.topic_name }}
+                    </td>
+
+                    <td>
+                        {{ presentation.scheduled_date|date:"d M Y" }}
+                    </td>
+
+                    <td>
+
+                        {% if presentation.actual_duration %}
+
+                            {{ presentation.actual_duration }} min
+
+                        {% else %}
+
+                            {{ presentation.expected_duration }} min (Planned)
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {{ presentation.get_status_display }}
+
+                        {% if presentation.is_overdue %}
+
+                            <strong style="color: red;">
+                                (Overdue)
+                            </strong>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if presentation.score != None %}
+
+                            {{ presentation.score }}/10
+
+                        {% else %}
+
+                            -
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        <a href="{% url 'presentation_detail' presentation.id %}">
+                            View Details
+                        </a>
+
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+                    <td colspan="{% if is_student %}9{% else %}10{% endif %}">
+                        No presentations found.
+                    </td>
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    {% include 'learning/pagination.html' %}
+
+</body>
+</html>
