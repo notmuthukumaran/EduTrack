@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Update Topic Progress</title>
+</head>
+<body>
+
+    <h1>Update Topic Progress</h1>
+
+    <a href="{% url 'learning_progress_detail' enrollment.id %}">
+        Back to Progress
+    </a>
+
+    <hr>
+
+    <p>
+        Student:
+        {{ enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Student ID:
+        {{ enrollment.student.student_id }}
+    </p>
+
+    <p>
+        Course:
+        {{ enrollment.course.course_name }}
+    </p>
+
+    <p>
+        Topic:
+        {{ topic.topic_name }}
+    </p>
+
+    <hr>
+
+    <form method="POST"
+          onsubmit="return confirm('Update student topic progress?');">
+
+        {% csrf_token %}
+
+        {{ form.non_field_errors }}
+
+        <div>
+
+            <label for="{{ form.status.id_for_label }}">
+                Progress Status
+            </label>
+
+            <br>
+
+            {{ form.status }}
+
+            {{ form.status.errors }}
+
+        </div>
+
+        <br>
+
+        <div>
+
+            <label for="{{ form.trainer_remarks.id_for_label }}">
+                Trainer Remarks
+            </label>
+
+            <br>
+
+            {{ form.trainer_remarks }}
+
+            {{ form.trainer_remarks.errors }}
+
+        </div>
+
+        <br>
+
+        <button type="submit">
+            Save Progress
+        </button>
+
+        <a href="{% url 'learning_progress_detail' enrollment.id %}">
+            Cancel
+        </a>
+
+    </form>
+
+</body>
+</html>

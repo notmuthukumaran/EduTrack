@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Learning Progress</title>
+</head>
+<body>
+
+    <h1>My Learning Progress</h1>
+
+    <a href="{% url 'student_dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    <hr>
+
+    {% for row in progress_rows %}
+
+        <div>
+
+            <h2>
+                {{ row.enrollment.course.course_name }}
+            </h2>
+
+            <p>
+                Enrollment Status:
+                {{ row.enrollment.get_status_display }}
+            </p>
+
+            <p>
+                Total Topics: {{ row.total_topics }}
+            </p>
+
+            <p>
+                Completed Topics: {{ row.completed }}
+            </p>
+
+            <p>
+                In Progress: {{ row.in_progress }}
+            </p>
+
+            <p>
+                Not Started: {{ row.not_started }}
+            </p>
+
+            <h3>
+                Course Progress: {{ row.percentage }}%
+            </h3>
+
+            <progress
+                value="{{ row.percentage }}"
+                max="100"
+                style="width: 350px; max-width: 100%;">
+            </progress>
+
+            <br><br>
+
+            <a href="{% url 'student_course_progress' row.enrollment.id %}">
+                View Topic-wise Progress
+            </a>
+
+        </div>
+
+        <hr>
+
+    {% empty %}
+
+        <p>No enrolled courses available.</p>
+
+    {% endfor %}
+
+</body>
+</html>

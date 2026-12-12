@@ -33,5 +33,34 @@ urlpatterns = [
         views.student_learning_materials,
         name='student_learning_materials'
     ),
+    path(
+    'progress/manage/',
+    views.learning_progress_list,
+    name='learning_progress_list'
+),
+
+path(
+    'progress/manage/<int:enrollment_id>/',
+    views.learning_progress_detail,
+    name='learning_progress_detail'
+),
+
+path(
+    'progress/update/<int:enrollment_id>/<int:topic_id>/',
+    views.update_topic_progress,
+    name='update_topic_progress'
+),
+
+path(
+    'student/progress/',
+    views.student_learning_progress,
+    name='student_learning_progress'
+),
+
+path(
+    'student/progress/<int:enrollment_id>/',
+    views.student_course_progress,
+    name='student_course_progress'
+),
 
 ]

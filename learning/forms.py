@@ -1,6 +1,6 @@
 from django import forms
 from django.core.validators import URLValidator
-
+from .models import StudentTopicProgress
 from courses.models import Course, CourseTopic
 from .models import LearningMaterial
 
@@ -137,3 +137,23 @@ class LearningMaterialForm(forms.ModelForm):
                 )
 
         return cleaned_data
+class StudentTopicProgressForm(forms.Form):
+
+    status = forms.ChoiceField(
+        choices=StudentTopicProgress.STATUS_CHOICES
+    )
+
+    trainer_remarks = forms.CharField(
+        required=False,
+        max_length=2000,
+        widget=forms.Textarea(attrs={
+            'rows': 4,
+            'placeholder': 'Enter trainer remarks',
+        })
+    )
+
+    def clean_trainer_remarks(self):
+
+        return self.cleaned_data[
+            'trainer_remarks'
+        ].strip()

@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Learning Progress</title>
+</head>
+<body>
+
+    <h1>Student Learning Progress</h1>
+
+    <a href="{% url 'dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    <hr>
+
+    <h3>
+        Total Enrollments: {{ total_enrollments }}
+    </h3>
+
+    <form method="GET">
+
+        <input
+            type="text"
+            name="search"
+            value="{{ search }}"
+            placeholder="Search student or course"
+        >
+
+        <select name="course">
+
+            <option value="">All Courses</option>
+
+            {% for course in courses %}
+
+                <option value="{{ course.id }}"
+                    {% if selected_course == course.id|stringformat:"s" %}
+                        selected
+                    {% endif %}
+                >
+                    {{ course.course_name }}
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit">Filter</button>
+
+        <a href="{% url 'learning_progress_list' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <br>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+                <th>Student ID</th>
+                <th>Student Name</th>
+                <th>Course</th>
+                <th>Enrollment Status</th>
+                <th>Total Topics</th>
+                <th>Completed</th>
+                <th>In Progress</th>
+                <th>Not Started</th>
+                <th>Progress</th>
+                <th>Action</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for row in progress_rows %}
+
+                <tr>
+
+                    <td>
+                        {{ row.enrollment.student.student_id }}
+                    </td>
+
+                    <td>
+                        {{ row.enrollment.student.user.get_full_name }}
+                    </td>
+
+                    <td>
+                        {{ row.enrollment.course.course_name }}
+                    </td>
+
+                    <td>
+                        {{ row.enrollment.get_status_display }}
+                    </td>
+
+                    <td>{{ row.total_topics }}</td>
+
+                    <td>{{ row.completed }}</td>
+
+                    <td>{{ row.in_progress }}</td>
+
+                    <td>{{ row.not_started }}</td>
+
+                    <td>
+
+                        <progress
+                            value="{{ row.percentage }}"
+                            max="100">
+                        </progress>
+
+                        {{ row.percentage }}%
+
+                    </td>
+
+                    <td>
+
+                        <a href="{% url 'learning_progress_detail' row.enrollment.id %}">
+                            View Progress
+                        </a>
+
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="10">
+                        No student enrollments found.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    {% include 'learning/pagination.html' %}
+
+</body>
+</html>

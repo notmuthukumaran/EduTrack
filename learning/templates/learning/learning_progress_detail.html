@@ -1,0 +1,213 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Course Learning Progress</title>
+</head>
+<body>
+
+    <h1>Course Learning Progress</h1>
+
+    {% if is_student %}
+
+        <a href="{% url 'student_learning_progress' %}">
+            Back to My Progress
+        </a>
+
+    {% else %}
+
+        <a href="{% url 'learning_progress_list' %}">
+            Back to Student Progress
+        </a>
+
+    {% endif %}
+
+    {% for message in messages %}
+
+        <p>{{ message }}</p>
+
+    {% endfor %}
+
+    <hr>
+
+    <h2>Student Information</h2>
+
+    <p>
+        Student ID:
+        {{ enrollment.student.student_id }}
+    </p>
+
+    <p>
+        Student Name:
+        {{ enrollment.student.user.get_full_name }}
+    </p>
+
+    <p>
+        Course:
+        {{ enrollment.course.course_name }}
+    </p>
+
+    <p>
+        Enrollment Status:
+        {{ enrollment.get_status_display }}
+    </p>
+
+    <hr>
+
+    <h2>Progress Summary</h2>
+
+    <p>Total Topics: {{ progress.total_topics }}</p>
+
+    <p>Completed: {{ progress.completed }}</p>
+
+    <p>In Progress: {{ progress.in_progress }}</p>
+
+    <p>Not Started: {{ progress.not_started }}</p>
+
+    <h3>
+        Overall Progress: {{ progress.percentage }}%
+    </h3>
+
+    <progress
+        value="{{ progress.percentage }}"
+        max="100"
+        style="width: 350px; max-width: 100%;">
+    </progress>
+
+    <hr>
+
+    <h2>Topic-wise Progress</h2>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+                <th>Topic</th>
+                <th>Status</th>
+                <th>Started Date</th>
+                <th>Completed Date</th>
+                <th>Trainer Remarks</th>
+                <th>Updated By</th>
+
+                {% if can_update %}
+
+                    <th>Action</th>
+
+                {% endif %}
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for row in progress.topic_rows %}
+
+                <tr>
+
+                    <td>{{ row.topic.topic_name }}</td>
+
+                    <td>
+
+                        {% if row.status == 'completed' %}
+
+                            <strong style="color: green;">
+                                Completed
+                            </strong>
+
+                        {% elif row.status == 'in_progress' %}
+
+                            <strong style="color: darkorange;">
+                                In Progress
+                            </strong>
+
+                        {% else %}
+
+                            Not Started
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if row.progress.started_at %}
+
+                            {{ row.progress.started_at|date:"d M Y" }}
+
+                        {% else %}
+
+                            -
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if row.progress.completed_at %}
+
+                            {{ row.progress.completed_at|date:"d M Y" }}
+
+                        {% else %}
+
+                            -
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {{ row.progress.trainer_remarks|default:"-"|linebreaksbr }}
+
+                    </td>
+
+                    <td>
+
+                        {% if row.progress %}
+
+                            {{ row.progress.updated_by.get_full_name|default:"Trainer" }}
+
+                        {% else %}
+
+                            -
+
+                        {% endif %}
+
+                    </td>
+
+                    {% if can_update %}
+
+                        <td>
+
+                            <a href="{% url 'update_topic_progress' enrollment.id row.topic.id %}">
+                                Update Progress
+                            </a>
+
+                        </td>
+
+                    {% endif %}
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="{% if can_update %}7{% else %}6{% endif %}">
+                        No syllabus topics available.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</body>
+</html>
