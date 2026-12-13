@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>{{ page_title }}</title>
+
+</head>
+
+<body>
+
+    <h1>{{ page_title }}</h1>
+
+    <a href="{% url 'announcement_list' %}">
+        Back to Announcements
+    </a>
+
+    <hr>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.non_field_errors }}
+
+        <p>
+
+            {{ form.title.label_tag }}
+
+            {{ form.title }}
+
+            {{ form.title.errors }}
+
+        </p>
+
+        <p>
+
+            {{ form.message.label_tag }}
+
+            {{ form.message }}
+
+            {{ form.message.errors }}
+
+        </p>
+
+        <p>
+
+            {{ form.audience.label_tag }}
+
+            {{ form.audience }}
+
+            {{ form.audience.errors }}
+
+        </p>
+
+        <div id="course-section">
+
+            <p>
+
+                {{ form.course.label_tag }}
+
+                {{ form.course }}
+
+                {{ form.course.errors }}
+
+            </p>
+
+        </div>
+
+        <div id="users-section">
+
+            <p>
+
+                {{ form.selected_users.label_tag }}
+
+                {{ form.selected_users }}
+
+                {{ form.selected_users.errors }}
+
+            </p>
+
+            <small>
+                Hold Ctrl to select multiple users.
+            </small>
+
+        </div>
+
+        <p>
+
+            {{ form.priority.label_tag }}
+
+            {{ form.priority }}
+
+            {{ form.priority.errors }}
+
+        </p>
+
+        <p>
+
+            {{ form.publish_at.label_tag }}
+
+            {{ form.publish_at }}
+
+            {{ form.publish_at.errors }}
+
+        </p>
+
+        <p>
+
+            {{ form.expires_at.label_tag }}
+
+            {{ form.expires_at }}
+
+            {{ form.expires_at.errors }}
+
+        </p>
+
+        <p>
+
+            All announcements are initially saved as drafts.
+
+        </p>
+
+        <button type="submit">
+            Save Draft
+        </button>
+
+    </form>
+
+    <script>
+
+        const audience = document.getElementById(
+            'id_audience'
+        );
+
+        const courseSection = document.getElementById(
+            'course-section'
+        );
+
+        const usersSection = document.getElementById(
+            'users-section'
+        );
+
+        const courseField = document.getElementById(
+            'id_course'
+        );
+
+        const usersField = document.getElementById(
+            'id_selected_users'
+        );
+
+        function updateAudienceFields() {
+
+            const isCourse = audience.value === 'course';
+
+            const isIndividual = audience.value === 'individual';
+
+            courseSection.style.display =
+                isCourse ? 'block' : 'none';
+
+            usersSection.style.display =
+                isIndividual ? 'block' : 'none';
+
+            courseField.disabled = !isCourse;
+
+            usersField.disabled = !isIndividual;
+
+            courseField.required = isCourse;
+
+            usersField.required = isIndividual;
+
+        }
+
+        audience.addEventListener(
+            'change',
+            updateAudienceFields
+        );
+
+        updateAudienceFields();
+
+    </script>
+
+</body>
+
+</html>

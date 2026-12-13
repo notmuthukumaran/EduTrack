@@ -22,221 +22,259 @@
 
     <hr>
 
+    <!-- Django Messages -->
+
+    {% for message in messages %}
+
+        <p>{{ message }}</p>
+
+    {% endfor %}
+
+
     <!-- Student Management -->
 
     <h3>Student Management</h3>
 
-    <p>
-        <a href="{% url 'student_list' %}">
-            Manage Students
-        </a>
-    </p>
+    <ul>
 
-    <p>
-        <a href="{% url 'add_student' %}">
-            Add Student
-        </a>
-    </p>
+        <li>
+            <a href="{% url 'student_list' %}">
+                Manage Students
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'add_student' %}">
+                Add Student
+            </a>
+        </li>
+
+    </ul>
 
     <hr>
+
 
     <!-- Trainer Management -->
 
     <h3>Trainer Management</h3>
 
-    <p>
-        <a href="{% url 'trainer_list' %}">
-            Manage Trainers
-        </a>
-    </p>
+    <ul>
 
-    <p>
-        <a href="{% url 'add_trainer' %}">
-            Add Trainer
-        </a>
-    </p>
+        <li>
+            <a href="{% url 'trainer_list' %}">
+                Manage Trainers
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'add_trainer' %}">
+                Add Trainer
+            </a>
+        </li>
+
+    </ul>
 
     <hr>
+
 
     <!-- Course Management -->
 
     <h3>Course Management</h3>
 
-    <p>
-        <a href="{% url 'course_list' %}">
-            Manage Courses
-        </a>
-    </p>
+    <ul>
 
-    <p>
-        <a href="{% url 'add_course' %}">
-            Add Course
-        </a>
-    </p>
+        <li>
+            <a href="{% url 'course_list' %}">
+                Manage Courses
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'add_course' %}">
+                Add Course
+            </a>
+        </li>
+
+    </ul>
 
     <hr>
+
 
     <!-- Attendance Management -->
 
     <h3>Attendance Management</h3>
 
-    <p>
-        <a href="{% url 'attendance_qr' %}">
-            Generate Attendance QR Code
-        </a>
-    </p>
+    <ul>
 
-    <p>
-        <a href="{% url 'admin_attendance_list' %}">
-            Manage Attendance
-        </a>
-    </p>
+        <li>
+            <a href="{% url 'attendance_qr' %}">
+                Generate Attendance QR Code
+            </a>
+        </li>
 
-    <p>
-        <a href="{% url 'admin_attendance_analytics' %}">
-            Attendance Analytics
-        </a>
-    </p>
+        <li>
+            <a href="{% url 'admin_attendance_list' %}">
+                Manage Attendance
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'admin_attendance_analytics' %}">
+                Attendance Analytics
+            </a>
+        </li>
+
+    </ul>
 
     <hr>
+
 
     <!-- Fees Management -->
 
     <h3>Fees Management</h3>
 
-    <p>
-        <a href="{% url 'fee_enrollment_list' %}">
-            Manage Fees
-        </a>
-    </p>
+    <ul>
 
-    <p>
-        <a href="{% url 'pending_fees' %}">
-            Pending and Overdue Fees
-        </a>
-    </p>
+        <li>
+            <a href="{% url 'fee_enrollment_list' %}">
+                Manage Fees
+            </a>
+        </li>
 
-    <p>
-        <a href="{% url 'fee_analytics' %}">
-            Financial Analytics and Reports
-        </a>
-    </p>
+        <li>
+            <a href="{% url 'pending_fees' %}">
+                Pending and Overdue Fees
+            </a>
+        </li>
 
-    <hr>
+        <li>
+            <a href="{% url 'fee_analytics' %}">
+                Financial Analytics and Reports
+            </a>
+        </li>
 
-    <h2>Leave & Absence Management</h2>
-
-<ul>
-
-    <li>
-
-        <a href="{% url 'admin_leave_list' %}">
-
-            Manage Leave Applications
-
-        </a>
-
-    </li>
-
-    <li>
-
-        <a href="{% url 'leave_analytics' %}">
-
-            Leave Analytics & Reports
-
-        </a>
-
-    </li>
-
-</ul>
+    </ul>
 
     <hr>
 
-    <!-- Notifications -->
 
-    <h3>Notifications</h3>
+    <!-- Leave and Absence Management -->
 
-    <p>
-        <a href="{% url 'notification_list' %}">
-            View Notifications
-        </a>
-    </p>
-    <h2>Learning Management</h2>
+    <h3>Leave &amp; Absence Management</h3>
 
-<a href="{% url 'learning_material_list' %}">
-    Manage Learning Materials
-</a>
+    <ul>
 
-<br>
+        <li>
+            <a href="{% url 'admin_leave_list' %}">
+                Manage Leave Applications
+            </a>
+        </li>
 
-<a href="{% url 'add_learning_material' %}">
-    Add Learning Material
-</a>
-<a href="{% url 'learning_progress_list' %}">
-    Monitor Student Progress
-</a>
+        <li>
+            <a href="{% url 'leave_analytics' %}">
+                Leave Analytics and Reports
+            </a>
+        </li>
 
-<br>
-<a href="{% url 'practical_task_list' %}">
-    Monitor Practical Tasks
-</a>
-
-<br>
-<a href="{% url 'presentation_list' %}">
-    Monitor Student Presentations
-</a>
-
-<br>
-<h2>Learning Management</h2>
-
-<a href="{% url 'admin_learning_dashboard' %}">
-    Learning Dashboard
-</a>
-
-<br>
-
-<a href="{% url 'learning_material_list' %}">
-    Manage Learning Materials
-</a>
-
-<br>
-
-<a href="{% url 'add_learning_material' %}">
-    Add Learning Material
-</a>
-
-<br>
-<a href="{% url 'learning_analytics' %}">
-    Learning Analytics and Reports
-</a>
-
-<br>
-
-<a href="{% url 'learning_audit_history' %}">
-    Learning Audit History
-</a>
-
-<br>
-
-<a href="{% url 'learning_progress_list' %}">
-    Monitor Student Progress
-</a>
-
-<br>
-
-<a href="{% url 'practical_task_list' %}">
-    Monitor Practical Tasks
-</a>
-
-<br>
-
-<a href="{% url 'presentation_list' %}">
-    Monitor Student Presentations
-</a>
-
-<br>
+    </ul>
 
     <hr>
+
+
+    <!-- Learning and Student Progress Management -->
+
+    <h3>Learning &amp; Student Progress Management</h3>
+
+    <ul>
+
+        <li>
+            <a href="{% url 'admin_learning_dashboard' %}">
+                Learning Dashboard
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'learning_material_list' %}">
+                Manage Learning Materials
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'add_learning_material' %}">
+                Add Learning Material
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'learning_progress_list' %}">
+                Monitor Student Progress
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'practical_task_list' %}">
+                Monitor Practical Tasks
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'presentation_list' %}">
+                Monitor Student Presentations
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'learning_analytics' %}">
+                Learning Analytics and Reports
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'learning_audit_history' %}">
+                Learning Audit History
+            </a>
+        </li>
+
+    </ul>
+
+    <hr>
+
+
+    <!-- Notifications and Announcements Management -->
+
+    <h3>Notifications &amp; Announcements Management</h3>
+
+    <ul>
+
+        <li>
+            <a href="{% url 'notification_list' %}">
+                View Notifications
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'announcement_list' %}">
+                Announcement Management
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'create_announcement' %}">
+                Create Announcement
+            </a>
+        </li>
+        <li>
+
+    <a href="{% url 'my_announcements' %}">
+        My Announcements
+    </a>
+
+</li>
+
+    </ul>
+
+    <hr>
+
 
     <!-- Logout -->
 
@@ -249,6 +287,7 @@
         </button>
 
     </form>
+
 
     <!-- Automatic Notification System -->
 

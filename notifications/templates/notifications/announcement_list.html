@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <title>Announcement Management</title>
+
+</head>
+
+<body>
+
+    <h1>Announcement Management</h1>
+
+    <a href="{% url 'admin_dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    |
+
+    <a href="{% url 'create_announcement' %}">
+        Create Announcement
+    </a>
+
+    {% for message in messages %}
+        <p>{{ message }}</p>
+    {% endfor %}
+
+    <hr>
+
+    <h2>Announcement Summary</h2>
+
+    <p>Total: {{ summary.total }}</p>
+
+    <p>Drafts: {{ summary.draft }}</p>
+
+    <p>Scheduled: {{ summary.scheduled }}</p>
+
+    <p>Published: {{ summary.published }}</p>
+
+    <p>Archived: {{ summary.archived }}</p>
+
+    <p>Expired: {{ summary.expired }}</p>
+
+    <hr>
+
+    <form method="GET">
+
+        <input
+            type="text"
+            name="search"
+            value="{{ search }}"
+            placeholder="Search announcements"
+        >
+
+        <select name="status">
+
+            <option value="">All Statuses</option>
+
+            <option value="draft"
+                {% if status == 'draft' %}selected{% endif %}>
+                Draft
+            </option>
+
+            <option value="scheduled"
+                {% if status == 'scheduled' %}selected{% endif %}>
+                Scheduled
+            </option>
+
+            <option value="published"
+                {% if status == 'published' %}selected{% endif %}>
+                Published
+            </option>
+
+            <option value="archived"
+                {% if status == 'archived' %}selected{% endif %}>
+                Archived
+            </option>
+
+            <option value="expired"
+                {% if status == 'expired' %}selected{% endif %}>
+                Expired
+            </option>
+
+        </select>
+
+        <select name="audience">
+
+            <option value="">All Audiences</option>
+
+            {% for value, label in audience_choices %}
+
+                <option value="{{ value }}"
+                    {% if audience == value %}selected{% endif %}>
+
+                    {{ label }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <select name="priority">
+
+            <option value="">All Priorities</option>
+
+            {% for value, label in priority_choices %}
+
+                <option value="{{ value }}"
+                    {% if priority == value %}selected{% endif %}>
+
+                    {{ label }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit">Filter</button>
+
+        <a href="{% url 'announcement_list' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <br>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+
+                <th>Title</th>
+                <th>Audience</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Created At</th>
+                <th>Actions</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for announcement in page_obj %}
+
+                <tr>
+
+                    <td>{{ announcement.title }}</td>
+
+                    <td>
+                        {{ announcement.get_audience_display }}
+                    </td>
+
+                    <td>
+                        {{ announcement.get_priority_display }}
+                    </td>
+
+                    <td>
+
+                        {% if announcement.status == 'published' and announcement.is_expired %}
+
+                            Expired
+
+                        {% else %}
+
+                            {{ announcement.get_status_display }}
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        {{ announcement.created_at|date:"d M Y, h:i A" }}
+                    </td>
+
+                    <td>
+
+                        <a href="{% url 'announcement_detail' announcement.id %}">
+                            View
+                        </a>
+
+                        {% if announcement.status == 'draft' %}
+
+                            |
+
+                            <a href="{% url 'edit_announcement' announcement.id %}">
+                                Edit
+                            </a>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="6">
+                        No announcements found.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <br>
+
+    {% if page_obj.has_previous %}
+
+        <a href="?{{ filter_query }}&amp;page=1">
+            First
+        </a>
+
+        <a href="?{{ filter_query }}&amp;page={{ page_obj.previous_page_number }}">
+            Previous
+        </a>
+
+    {% endif %}
+
+    Page {{ page_obj.number }}
+    of {{ page_obj.paginator.num_pages }}
+
+    {% if page_obj.has_next %}
+
+        <a href="?{{ filter_query }}&amp;page={{ page_obj.next_page_number }}">
+            Next
+        </a>
+
+        <a href="?{{ filter_query }}&amp;page={{ page_obj.paginator.num_pages }}">
+            Last
+        </a>
+
+    {% endif %}
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>

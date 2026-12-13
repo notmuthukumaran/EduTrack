@@ -1,145 +1,220 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>Student Dashboard | EduTrack</title>
+
 </head>
+
 <body>
 
     <h1>EduTrack - Student Portal</h1>
 
-    <h2>Welcome, {{ request.user.get_full_name|default:request.user.username }}</h2>
+    <h2>
+        Welcome, {{ request.user.get_full_name|default:request.user.username }}
+    </h2>
+
+    <p>Role: Student</p>
 
     <hr>
 
-    <h3>Student Dashboard</h3>
 
-    <a href="{% url 'student_profile' %}">
-        My Profile
-    </a>
+    <!-- Django Messages -->
+
+    {% for message in messages %}
+
+        <p>{{ message }}</p>
+
+    {% endfor %}
+
+
+    <!-- Profile Management -->
+
+    <h3>Profile Management</h3>
+
+    <ul>
+
+        <li>
+            <a href="{% url 'student_profile' %}">
+                My Profile
+            </a>
+        </li>
+
+    </ul>
 
     <hr>
+
+
+    <!-- Course Management -->
+
+    <h3>Course Management</h3>
+
+    <ul>
+
+        <li>
+            <a href="{% url 'student_courses' %}">
+                My Courses
+            </a>
+        </li>
+
+    </ul>
+
     <hr>
 
-        <h3>Course Management</h3>
 
-        <a href="{% url 'student_courses' %}">
-            My Courses
-        </a>
+    <!-- Attendance Management -->
+
+    <h3>Attendance Management</h3>
+
+    <ul>
+
+        <li>
+            <a href="{% url 'student_attendance' %}">
+                My Attendance
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'student_attendance_history' %}">
+                My Attendance History
+            </a>
+        </li>
+
+    </ul>
+
     <hr>
 
-<h3>Attendance Management</h3>
 
-<a href="{% url 'student_attendance' %}">
-    My Attendance
-</a>
-<p>
+    <!-- Fees Management -->
 
-    <a href="{% url 'student_attendance_history' %}">
+    <h3>Fees Management</h3>
 
-        My Attendance History
+    <ul>
 
+        <li>
+            <a href="{% url 'student_fees' %}">
+                My Fees
+            </a>
+        </li>
+
+    </ul>
+
+    <hr>
+
+
+    <!-- Leave and Absence Management -->
+
+    <h3>Leave &amp; Absence Management</h3>
+
+    <ul>
+
+        <li>
+            <a href="{% url 'apply_leave' %}">
+                Apply for Leave
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'student_leave_history' %}">
+                My Leave History
+            </a>
+        </li>
+
+    </ul>
+
+    <hr>
+
+
+    <!-- Learning and Student Progress Management -->
+
+    <h3>Learning &amp; Student Progress Management</h3>
+
+    <ul>
+
+        <li>
+            <a href="{% url 'student_learning_dashboard' %}">
+                My Learning Dashboard
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'student_learning_materials' %}">
+                My Learning Materials
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'student_learning_progress' %}">
+                My Learning Progress
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'student_practical_tasks' %}">
+                My Practical Tasks
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'presentation_list' %}">
+                My Presentations
+            </a>
+        </li>
+
+    </ul>
+
+    <hr>
+
+
+    <!-- Notifications and Announcements -->
+
+    <h3>Notifications &amp; Announcements</h3>
+
+    <ul>
+
+        <li>
+            <a href="{% url 'notification_list' %}">
+                View Notifications
+            </a>
+        </li>
+
+        <!-- Announcement link will be added in Step 75 -->
+         <li>
+
+    <a href="{% url 'my_announcements' %}">
+        My Announcements
     </a>
 
-</p>
-<p>
+</li>
 
-    <a href="{% url 'student_fees' %}">
+    </ul>
 
-        My Fees
+    <hr>
 
-    </a>
 
-</p>
-<p>
-
-    <a href="{% url 'apply_leave' %}">
-
-        Apply for Leave
-
-    </a>
-
-</p>
-<p>
-
-    <a href="{% url 'student_leave_history' %}">
-
-        My Leave History
-
-    </a>
-
-</p>
-<hr>
-
-<!-- Notifications -->
-
-<h3>Notifications</h3>
-
-<p>
-    <a href="{% url 'notification_list' %}">
-        View Notifications
-    </a>
-</p>
-<h2>Learning Management</h2>
-
-<a href="{% url 'student_learning_materials' %}">
-    My Learning Materials
-</a>
-<a href="{% url 'student_learning_progress' %}">
-    My Learning Progress
-</a>
-
-<br>
-<a href="{% url 'student_practical_tasks' %}">
-    My Practical Tasks
-</a>
-
-<br>
-<a href="{% url 'presentation_list' %}">
-    My Presentations
-</a>
-
-<br>
-<h2>Learning Management</h2>
-
-<a href="{% url 'student_learning_dashboard' %}">
-    My Learning Dashboard
-</a>
-
-<br>
-
-<a href="{% url 'student_learning_materials' %}">
-    My Learning Materials
-</a>
-
-<br>
-
-<a href="{% url 'student_learning_progress' %}">
-    My Learning Progress
-</a>
-
-<br>
-
-<a href="{% url 'student_practical_tasks' %}">
-    My Practical Tasks
-</a>
-
-<br>
-
-<a href="{% url 'presentation_list' %}">
-    My Presentations
-</a>
-
-<br>
-<hr>
+    <!-- Logout -->
 
     <form method="POST" action="{% url 'logout' %}">
 
         {% csrf_token %}
 
-        <button type="submit">Logout</button>
+        <button type="submit">
+            Logout
+        </button>
 
     </form>
-{% include 'notifications/notification_widget.html' %}
+
+
+    <!-- Automatic Notification System -->
+
+    {% include 'notifications/notification_widget.html' %}
+
 </body>
+
 </html>

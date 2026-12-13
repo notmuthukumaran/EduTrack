@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>My Announcements | EduTrack</title>
+
+</head>
+
+<body>
+
+    <h1>My Announcements</h1>
+
+    <a href="{% url 'dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    <hr>
+
+    {% for message in messages %}
+
+        <p>{{ message }}</p>
+
+    {% endfor %}
+
+
+    <h2>Announcement Summary</h2>
+
+    <p>Total Announcements: {{ total_count }}</p>
+
+    <p>Read: {{ read_count }}</p>
+
+    <p>Unread: {{ unread_count }}</p>
+
+    <hr>
+
+
+    <form method="GET">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search announcements"
+            value="{{ search }}"
+        >
+
+        <select name="status">
+
+            <option value="">All Status</option>
+
+            <option value="unread"
+                {% if status == 'unread' %}selected{% endif %}>
+                Unread
+            </option>
+
+            <option value="read"
+                {% if status == 'read' %}selected{% endif %}>
+                Read
+            </option>
+
+        </select>
+
+
+        <select name="priority">
+
+            <option value="">All Priorities</option>
+
+            <option value="normal"
+                {% if priority == 'normal' %}selected{% endif %}>
+                Normal
+            </option>
+
+            <option value="important"
+                {% if priority == 'important' %}selected{% endif %}>
+                Important
+            </option>
+
+            <option value="urgent"
+                {% if priority == 'urgent' %}selected{% endif %}>
+                Urgent
+            </option>
+
+        </select>
+
+        <button type="submit">Filter</button>
+
+        <a href="{% url 'my_announcements' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <hr>
+
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+
+                <th>Title</th>
+
+                <th>Priority</th>
+
+                <th>Published At</th>
+
+                <th>Status</th>
+
+                <th>Action</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for record in page_obj %}
+
+                <tr>
+
+                    <td>
+
+                        {% if not record.is_read %}
+
+                            <strong>
+                                {{ record.announcement.title }}
+                            </strong>
+
+                        {% else %}
+
+                            {{ record.announcement.title }}
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if record.announcement.priority == 'urgent' %}
+
+                            <span style="color: red;">
+                                Urgent
+                            </span>
+
+                        {% elif record.announcement.priority == 'important' %}
+
+                            <span style="color: orange;">
+                                Important
+                            </span>
+
+                        {% else %}
+
+                            Normal
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {{ record.announcement.published_at|date:"d M Y, h:i A" }}
+
+                    </td>
+
+                    <td>
+
+                        {% if record.is_read %}
+
+                            <span style="color: green;">
+                                Read
+                            </span>
+
+                        {% else %}
+
+                            <strong>Unread</strong>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        <a href="{% url 'my_announcement_detail' record.announcement.id %}">
+                            View Announcement
+                        </a>
+
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="5">
+                        No announcements available.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <br>
+
+
+    {% if page_obj.has_previous %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
+            Previous
+        </a>
+
+    {% endif %}
+
+    <span>
+
+        Page {{ page_obj.number }}
+        of {{ page_obj.paginator.num_pages }}
+
+    </span>
+
+    {% if page_obj.has_next %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
+            Next
+        </a>
+
+    {% endif %}
+
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>{{ announcement.title }} | EduTrack</title>
+
+</head>
+
+<body>
+
+    <h1>Announcement Details</h1>
+
+    <a href="{% url 'my_announcements' %}">
+        Back to Announcements
+    </a>
+
+    <hr>
+
+
+    <h2>{{ announcement.title }}</h2>
+
+    <p>
+
+        <strong>Priority:</strong>
+
+        {{ announcement.get_priority_display }}
+
+    </p>
+
+    <p>
+
+        <strong>Published By:</strong>
+
+        {{ announcement.created_by.get_full_name|default:announcement.created_by.username }}
+
+    </p>
+
+    <p>
+
+        <strong>Published At:</strong>
+
+        {{ announcement.published_at|date:"d M Y, h:i A" }}
+
+    </p>
+
+    {% if announcement.course %}
+
+        <p>
+
+            <strong>Course:</strong>
+
+            {{ announcement.course.course_name }}
+
+        </p>
+
+    {% endif %}
+
+    {% if announcement.expires_at %}
+
+        <p>
+
+            <strong>Expires At:</strong>
+
+            {{ announcement.expires_at|date:"d M Y, h:i A" }}
+
+        </p>
+
+    {% endif %}
+
+    <hr>
+
+
+    <h3>Message</h3>
+
+    <div>
+
+        {{ announcement.message|linebreaksbr }}
+
+    </div>
+
+    <hr>
+
+
+    {% if record.is_read %}
+
+        <p style="color: green;">
+
+            Read on:
+
+            {{ record.read_at|date:"d M Y, h:i A" }}
+
+        </p>
+
+    {% else %}
+
+        <p style="color: blue;">
+            New Announcement
+        </p>
+
+        <form method="POST" id="markReadForm">
+
+            {% csrf_token %}
+
+            <button type="submit">
+                Mark as Read
+            </button>
+
+        </form>
+
+        <script>
+
+            document.addEventListener(
+                "DOMContentLoaded",
+                function () {
+
+                    const form = document.getElementById(
+                        "markReadForm"
+                    );
+
+                    if (form) {
+
+                        form.requestSubmit();
+
+                    }
+
+                }
+            );
+
+        </script>
+
+    {% endif %}
+
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>

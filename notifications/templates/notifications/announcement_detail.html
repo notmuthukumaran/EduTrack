@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Announcement Details</title>
+
+</head>
+
+<body>
+
+    <h1>Announcement Details</h1>
+
+    <a href="{% url 'announcement_list' %}">
+        Back to Announcements
+    </a>
+
+    {% for message in messages %}
+        <p>{{ message }}</p>
+    {% endfor %}
+
+    <hr>
+
+    <h2>{{ announcement.title }}</h2>
+
+    <p>
+        {{ announcement.message|linebreaksbr }}
+    </p>
+
+    <hr>
+
+    <p>
+
+        <strong>Audience:</strong>
+
+        {{ announcement.get_audience_display }}
+
+    </p>
+
+    {% if announcement.course %}
+
+        <p>
+
+            <strong>Course:</strong>
+
+            {{ announcement.course.course_name }}
+
+        </p>
+
+    {% endif %}
+
+    {% if announcement.audience == 'individual' %}
+
+        <h3>Selected Users</h3>
+
+        <ul>
+
+            {% for user in announcement.selected_users.all %}
+
+                <li>
+
+                    {{ user.get_full_name|default:user.username }}
+
+                    - {{ user.role|title }}
+
+                </li>
+
+            {% empty %}
+
+                <li>No users selected.</li>
+
+            {% endfor %}
+
+        </ul>
+
+    {% endif %}
+
+    <p>
+
+        <strong>Priority:</strong>
+
+        {{ announcement.get_priority_display }}
+
+    </p>
+
+    <p>
+
+        <strong>Status:</strong>
+
+        {% if announcement.status == 'published' and announcement.is_expired %}
+
+            Expired
+
+        {% else %}
+
+            {{ announcement.get_status_display }}
+
+        {% endif %}
+
+    </p>
+
+    <p>
+
+        <strong>Created By:</strong>
+
+        {{ announcement.created_by.get_full_name|default:announcement.created_by.username }}
+
+    </p>
+
+    <p>
+
+        <strong>Created At:</strong>
+
+        {{ announcement.created_at|date:"d M Y, h:i A" }}
+
+    </p>
+
+    <p>
+
+        <strong>Scheduled Publishing:</strong>
+
+        {{ announcement.publish_at|date:"d M Y, h:i A"|default:"Not scheduled" }}
+
+    </p>
+
+    <p>
+
+        <strong>Published At:</strong>
+
+        {{ announcement.published_at|date:"d M Y, h:i A"|default:"Not published" }}
+
+    </p>
+
+    <p>
+
+        <strong>Expiry:</strong>
+
+        {{ announcement.expires_at|date:"d M Y, h:i A"|default:"No expiry" }}
+
+    </p>
+
+    <hr>
+
+    {% if announcement.status == 'draft' %}
+
+        <a href="{% url 'edit_announcement' announcement.id %}">
+            Edit Announcement
+        </a>
+
+        <br><br>
+
+    {% endif %}
+
+    {% if announcement.status != 'archived' %}
+
+        <form
+            method="POST"
+            action="{% url 'archive_announcement' announcement.id %}"
+            onsubmit="return confirm('Archive this announcement?');"
+        >
+
+            {% csrf_token %}
+
+            <button type="submit">
+                Archive Announcement
+            </button>
+
+        </form>
+
+    {% endif %}
+
+    <hr>
+    <h2>Publishing Actions</h2>
+
+{% if announcement.status == 'draft' or announcement.status == 'scheduled' %}
+
+    {% if not announcement.is_expired %}
+
+        <form
+            method="POST"
+            action="{% url 'publish_announcement' announcement.id %}"
+            onsubmit="return confirm('Publish this announcement now?');"
+        >
+
+            {% csrf_token %}
+
+            <button type="submit">
+                Publish Now
+            </button>
+
+        </form>
+
+        <br>
+
+    {% endif %}
+
+{% endif %}
+
+
+{% if announcement.status == 'draft' %}
+
+    {% if announcement.publish_at %}
+
+        <form
+            method="POST"
+            action="{% url 'schedule_announcement' announcement.id %}"
+        >
+
+            {% csrf_token %}
+
+            <button type="submit">
+                Schedule Announcement
+            </button>
+
+        </form>
+
+    {% else %}
+
+        <p>
+            Edit the announcement to set a scheduled
+            publishing date and time.
+        </p>
+
+    {% endif %}
+
+{% endif %}
+
+
+{% if announcement.status == 'scheduled' %}
+
+    <p style="color: blue;">
+
+        Scheduled for:
+
+        {{ announcement.publish_at|date:"d M Y, h:i A" }}
+
+    </p>
+
+    <form
+        method="POST"
+        action="{% url 'cancel_scheduled_announcement' announcement.id %}"
+        onsubmit="return confirm('Cancel scheduled publishing?');"
+    >
+
+        {% csrf_token %}
+
+        <button type="submit">
+            Cancel Schedule
+        </button>
+
+    </form>
+
+{% endif %}
+
+
+{% if announcement.status == 'published' %}
+
+    <p style="color: green;">
+        Announcement has been published successfully.
+    </p>
+
+{% endif %}
+
+
+{% if announcement.status == 'archived' %}
+
+    <p>
+        This announcement has been archived.
+    </p>
+
+{% endif %}
+
+<hr>
+    <h2>Delivery Statistics</h2>
+
+    <p>Total Recipients: {{ total_recipients }}</p>
+
+    <p>Read: {{ read_count }}</p>
+
+    <p>Unread: {{ unread_count }}</p>
+
+    <p>Read Percentage: {{ read_percentage }}%</p>
+
+    <progress
+        value="{{ read_percentage }}"
+        max="100"
+    ></progress>
+
+    <hr>
+
+    <h2>Recipient History</h2>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+
+                <th>User</th>
+                <th>Role</th>
+                <th>Delivered At</th>
+                <th>Read Status</th>
+                <th>Read At</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for record in recipients %}
+
+                <tr>
+
+                    <td>
+
+                        {{ record.recipient.get_full_name|default:record.recipient.username }}
+
+                    </td>
+
+                    <td>
+                        {{ record.recipient.role|title }}
+                    </td>
+
+                    <td>
+
+                        {{ record.delivered_at|date:"d M Y, h:i A" }}
+
+                    </td>
+
+                    <td>
+
+                        {% if record.is_read %}
+
+                            Read
+
+                        {% else %}
+
+                            Unread
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {{ record.read_at|date:"d M Y, h:i A"|default:"-" }}
+
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="5">
+                        No recipients yet.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>
