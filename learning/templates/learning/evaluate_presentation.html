@@ -43,6 +43,9 @@
           onsubmit="return confirm('Complete and save this presentation evaluation?');">
 
         {% csrf_token %}
+        <input type="hidden"
+       name="record_version"
+       value="{{ presentation.updated_at|date:'U.u' }}">
 
         {{ form.as_p }}
 

@@ -3,6 +3,21 @@ from django.shortcuts import (
     redirect,
     get_object_or_404,
 )
+from django.urls import reverse
+from django.template.defaultfilters import date as format_date
+import csv
+
+from django.http import HttpResponse
+
+from .models import ProgressAuditLog
+
+from .utils import get_learning_analytics
+from .utils import (
+    learning_snapshot,
+    create_learning_audit,
+    notify_learning_student,
+    notify_course_trainers,
+)
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import (
@@ -38,7 +53,7 @@ from .utils import (
 )
 from django.utils import timezone
 
-from courses.models import Enrollment, CourseTopic
+from courses.models import Course, Enrollment, CourseTopic
 
 from .models import StudentTopicProgress
 from .forms import StudentTopicProgressForm
@@ -99,7 +114,7 @@ def learning_material_list(request):
             | Q(topic__topic_name__icontains=search)
         )
 
-    if course_id.isdigit():
+    if course_id.isascii() and course_id.isdigit() and len(course_id) <= 18:
 
         materials = materials.filter(
             course_id=course_id
@@ -196,6 +211,10 @@ def add_learning_material(request):
                     material = form.save(commit=False)
                     material.added_by = request.user
                     material.save()
+                    create_learning_audit(
+                        module='material', action='created',
+                        instance=material, user=request.user
+                    )
 
                 messages.success(
                     request,
@@ -264,6 +283,8 @@ def edit_learning_material(request, id):
                     )
                 )
 
+                previous_data = learning_snapshot(material)
+
                 form = LearningMaterialForm(
                     request.POST,
                     instance=material,
@@ -272,7 +293,12 @@ def edit_learning_material(request, id):
 
                 if form.is_valid():
 
-                    form.save()
+                    material = form.save()
+                    create_learning_audit(
+                        module='material', action='updated',
+                        instance=material, user=request.user,
+                        previous_data=previous_data
+                    )
 
                     messages.success(
                         request,
@@ -342,14 +368,16 @@ def change_learning_material_status(request, id):
             )
         )
 
-        material.is_active = action == 'activate'
-
-        material.save(
-            update_fields=[
-                'is_active',
-                'updated_at',
-            ]
-        )
+        new_status = action == 'activate'
+        if material.is_active != new_status:
+            previous_data = learning_snapshot(material)
+            material.is_active = new_status
+            material.save(update_fields=['is_active', 'updated_at'])
+            create_learning_audit(
+                module='material', action=action,
+                instance=material, user=request.user,
+                previous_data=previous_data
+            )
 
     messages.success(
         request,
@@ -396,7 +424,7 @@ def student_learning_materials(request):
             | Q(topic__topic_name__icontains=search)
         )
 
-    if course_id.isdigit():
+    if course_id.isascii() and course_id.isdigit() and len(course_id) <= 18:
 
         materials = materials.filter(
             course_id=course_id
@@ -616,6 +644,8 @@ def update_topic_progress(
                     .first()
                 )
 
+                previous_data = learning_snapshot(progress) if progress is not None else {}
+
                 if progress is None:
 
                     progress = StudentTopicProgress(
@@ -660,6 +690,24 @@ def update_topic_progress(
 
                 progress.full_clean()
                 progress.save()
+                audit_log = create_learning_audit(
+                    module='progress', action='updated',
+                    instance=progress, user=request.user,
+                    previous_data=previous_data,
+                    remarks=progress.trainer_remarks
+                )
+                if previous_data.get('status', 'not_started') != progress.status:
+                    notify_learning_student(
+                        enrollment=enrollment, sender=request.user,
+                        title='Learning Progress Updated',
+                        message=(
+                            f'Your progress for "{topic.topic_name}" '
+                            f'has been updated to {progress.get_status_display()}.'
+                        ),
+                        event_key=f'progress:audit:{audit_log.id}',
+                        target_url=reverse('student_course_progress', args=[enrollment.id]),
+                        category='progress'
+                    )
 
             messages.success(
                 request,
@@ -884,6 +932,29 @@ def assign_practical_task(request, enrollment_id):
                 task.status = 'assigned'
 
                 task.save()
+                create_learning_audit(
+                    module='task',
+                    action='assigned',
+                    instance=task,
+                    user=request.user
+                )
+
+                notify_learning_student(
+                    enrollment=task.enrollment,
+                    sender=request.user,
+                    title='New Practical Task',
+                    message=(
+                        f'A new practical task "{task.title}" '
+                        f'has been assigned to you. '
+                        f'Deadline: {task.due_date}.'
+                    ),
+                    event_key=f'task:{task.id}:assigned',
+                    target_url=reverse(
+                        'student_practical_task_detail',
+                        args=[task.id]
+                    )
+                )
+                
 
                 messages.success(
                     request,
@@ -1144,12 +1215,41 @@ def submit_practical_task(request, id):
 
                     submission.save()
 
+                    previous_data = learning_snapshot(task)
                     task.status = 'submitted'
 
                     task.save(update_fields=[
                         'status',
                         'updated_at',
                     ])
+                    create_learning_audit(
+
+                        module='task',
+                        action='submitted',
+                        instance=task,
+                        user=request.user,
+                        previous_data=previous_data,
+                        remarks=(
+                            f'Submission attempt '
+                            f'{submission.attempt_number}'
+                        )
+                    )
+
+                    notify_course_trainers(
+                        enrollment=task.enrollment,
+                        sender=request.user,
+                        title='New Practical Task Submission',
+                        message=(
+                            f'{task.enrollment.student.user.get_full_name()} '
+                            f'has submitted "{task.title}". '
+                            f'Attempt: {submission.attempt_number}.'
+                        ),
+                        event_key=f'submission:{submission.id}:submitted',
+                        target_url=reverse(
+                            'practical_task_detail',
+                            args=[task.id]
+                        )
+                    )
 
                 messages.success(
                     request,
@@ -1252,7 +1352,11 @@ def review_practical_task(request, id):
                     task.submissions.select_for_update(),
                     review_status='pending'
                 )
+                if request.POST.get('submission_id') != str(submission.id):
+                    messages.error(request, 'The submission has changed. Please review the latest attempt.')
+                    return redirect('practical_task_detail', id=id)
 
+                previous_data = learning_snapshot(task)
                 decision = form.cleaned_data['decision']
 
                 now = timezone.now()
@@ -1293,6 +1397,45 @@ def review_practical_task(request, id):
                     'completed_at',
                     'updated_at',
                 ])
+                create_learning_audit(
+                    module='task',
+                    action=decision,
+                    instance=task,
+                    user=request.user,
+                    previous_data=previous_data,
+                    remarks=submission.trainer_feedback
+                )
+
+                if decision == 'accepted':
+
+                    notification_title = 'Practical Task Completed'
+
+                    notification_message = (
+                        f'Your practical task "{task.title}" '
+                        f'has been accepted by your trainer.'
+                    )
+
+                else:
+
+                    notification_title = 'Practical Task Revision Required'
+
+                    notification_message = (
+                        f'Your practical task "{task.title}" '
+                        f'requires corrections. '
+                        f'Please check your trainer feedback.'
+                    )
+
+                notify_learning_student(
+                    enrollment=task.enrollment,
+                    sender=request.user,
+                    title=notification_title,
+                    message=notification_message,
+                    event_key=f'submission:{submission.id}:{decision}',
+                    target_url=reverse(
+                        'student_practical_task_detail',
+                        args=[task.id]
+                    )
+                )
 
             messages.success(
                 request,
@@ -1472,6 +1615,30 @@ def schedule_presentation(request, enrollment_id):
                     presentation.status = 'scheduled'
 
                     presentation.save()
+                    create_learning_audit(
+                        module='presentation',
+                        action='scheduled',
+                        instance=presentation,
+                        user=request.user
+                    )
+
+                    notify_learning_student(
+                        enrollment=presentation.enrollment,
+                        sender=request.user,
+                        title='New Presentation Scheduled',
+                        message=(
+                            f'Your presentation "{presentation.title}" '
+                            f'is scheduled for {presentation.scheduled_date}. '
+                            f'Expected duration: '
+                            f'{presentation.expected_duration} minutes.'
+                        ),
+                        event_key=f'presentation:{presentation.id}:scheduled',
+                        target_url=reverse(
+                            'presentation_detail',
+                            args=[presentation.id]
+                        ),
+                        category='presentation'
+                    )
 
                     messages.success(
                         request,
@@ -1601,6 +1768,11 @@ def evaluate_presentation(request, id):
                 id=id
             )
 
+            current_version = format_date(timezone.template_localtime(presentation.updated_at), 'U.u')
+            if request.POST.get('record_version') != current_version:
+                messages.error(request, 'This presentation has changed. Please open the latest record.')
+                return redirect('presentation_detail', id=id)
+
             if (
                 presentation.status not in allowed_statuses
                 or presentation.scheduled_date > timezone.localdate()
@@ -1615,7 +1787,7 @@ def evaluate_presentation(request, id):
                     'presentation_detail',
                     id=id
                 )
-
+            previous_data = learning_snapshot(presentation)
             presentation.evaluated_by = request.user
             presentation.evaluated_at = timezone.now()
 
@@ -1632,6 +1804,31 @@ def evaluate_presentation(request, id):
 
                 presentation.full_clean()
                 presentation.save()
+                create_learning_audit(
+                    module='presentation',
+                    action='completed',
+                    instance=presentation,
+                    user=request.user,
+                    previous_data=previous_data,
+                    remarks=presentation.trainer_feedback
+                )
+
+                notify_learning_student(
+                    enrollment=presentation.enrollment,
+                    sender=request.user,
+                    title='Presentation Evaluated',
+                    message=(
+                        f'Your presentation "{presentation.title}" '
+                        f'has been evaluated. '
+                        f'You can now view your trainer feedback.'
+                    ),
+                    event_key=f'presentation:{presentation.id}:completed',
+                    target_url=reverse(
+                        'presentation_detail',
+                        args=[presentation.id]
+                    ),
+                    category='presentation'
+                )
 
                 messages.success(
                     request,
@@ -1708,6 +1905,11 @@ def change_presentation_status(request, id):
                     id=id
                 )
 
+                current_version = format_date(timezone.template_localtime(presentation.updated_at), 'U.u')
+                if request.POST.get('record_version') != current_version:
+                    messages.error(request, 'This presentation has changed. Please open the latest record.')
+                    return redirect('presentation_detail', id=id)
+
                 if presentation.status not in allowed_statuses:
 
                     messages.error(
@@ -1726,6 +1928,7 @@ def change_presentation_status(request, id):
                 )
 
                 if form.is_valid():
+                    previous_data = learning_snapshot(presentation)
 
                     action = form.cleaned_data['action']
 
@@ -1757,6 +1960,32 @@ def change_presentation_status(request, id):
                         'status_remarks',
                         'updated_at',
                     ])
+                    audit_log = create_learning_audit(
+                        module='presentation',
+                        action=action,
+                        instance=presentation,
+                        user=request.user,
+                        previous_data=previous_data,
+                        remarks=remarks
+                    )
+
+                    notify_learning_student(
+                        enrollment=presentation.enrollment,
+                        sender=request.user,
+                        title='Presentation Status Updated',
+                        message=(
+                            f'Your presentation "{presentation.title}" '
+                            f'has been updated to '
+                            f'{presentation.get_status_display()}. '
+                            f'Scheduled date: {presentation.scheduled_date}.'
+                        ),
+                        event_key=f'presentation:audit:{audit_log.id}',
+                        target_url=reverse(
+                            'presentation_detail',
+                            args=[presentation.id]
+                        ),
+                        category='presentation'
+                    )
 
                     messages.success(
                         request,
@@ -1873,4 +2102,258 @@ def student_learning_dashboard(request):
         request,
         'learning/learning_dashboard.html',
         context
+    )
+@login_required
+@never_cache
+@require_GET
+def learning_analytics(request):
+
+    if request.user.role not in ['admin', 'trainer']:
+
+        return HttpResponseForbidden('Access denied.')
+
+    courses = get_manageable_courses(request.user)
+
+    if request.user.role == 'admin':
+
+        courses = Course.objects.all()
+
+    course_id = request.GET.get('course', '')
+
+    search = request.GET.get('search', '').strip()
+
+    if course_id:
+
+        try:
+
+            course_id = int(course_id)
+            if not 0 < course_id <= 9223372036854775807:
+                raise ValueError("Invalid course ID")
+
+        except (ValueError, TypeError):
+
+            return HttpResponse(
+                'Invalid course.',
+                status=400
+            )
+
+        get_object_or_404(
+            courses,
+            id=course_id
+        )
+
+    analytics = get_learning_analytics(
+        request.user,
+        course_id=course_id or None,
+        search=search
+    )
+
+    return render(
+        request,
+        'learning/learning_analytics.html',
+        {
+            'analytics': analytics,
+            'courses': courses,
+            'selected_course': course_id,
+            'search': search,
+        }
+    )
+def safe_learning_csv_text(value):
+
+    value = str(value)
+
+    if (
+        value.lstrip().startswith(
+            ('=', '+', '-', '@')
+        )
+        or value.startswith(
+            ('\t', '\r', '\n')
+        )
+    ):
+
+        return "'" + value
+
+    return value
+
+
+@login_required
+@never_cache
+@require_GET
+def export_learning_analytics(request):
+
+    if request.user.role not in ['admin', 'trainer']:
+
+        return HttpResponseForbidden('Access denied.')
+
+    courses = get_manageable_courses(request.user)
+
+    if request.user.role == 'admin':
+
+        courses = Course.objects.all()
+
+    course_id = request.GET.get('course', '')
+
+    search = request.GET.get('search', '').strip()
+
+    if course_id:
+
+        try:
+
+            course_id = int(course_id)
+            if not 0 < course_id <= 9223372036854775807:
+                raise ValueError("Invalid course ID")
+
+        except (ValueError, TypeError):
+
+            return HttpResponse(
+                'Invalid course.',
+                status=400
+            )
+
+        get_object_or_404(
+            courses,
+            id=course_id
+        )
+
+    analytics = get_learning_analytics(
+        request.user,
+        course_id=course_id or None,
+        search=search
+    )
+
+    response = HttpResponse(
+        content_type='text/csv; charset=utf-8'
+    )
+
+    response['Content-Disposition'] = (
+        'attachment; filename="learning_report.csv"'
+    )
+
+    response.write('\ufeff')
+
+    writer = csv.writer(response)
+
+    writer.writerow(['EduTrack Learning Report'])
+
+    writer.writerow([
+        'Overall Progress',
+        analytics['overall_progress']
+    ])
+
+    writer.writerow([])
+
+    writer.writerow([
+        'Student ID',
+        'Student Name',
+        'Course',
+        'Total Topics',
+        'Completed Topics',
+        'Progress (%)',
+        'Total Tasks',
+        'Completed Tasks',
+        'Total Presentations',
+        'Completed Presentations',
+        'Average Task Score',
+        'Average Presentation Score',
+    ])
+
+    for row in analytics['student_report']:
+
+        writer.writerow([
+            safe_learning_csv_text(row['student_id']),
+            safe_learning_csv_text(row['student_name']),
+            safe_learning_csv_text(row['course_name']),
+            row['total_topics'],
+            row['completed_topics'],
+            row['progress_percentage'],
+            row['total_tasks'],
+            row['completed_tasks'],
+            row['total_presentations'],
+            row['completed_presentations'],
+            row['task_average'],
+            row['presentation_average'],
+        ])
+
+    writer.writerow([])
+
+    writer.writerow(['Course-wise Report'])
+
+    writer.writerow([
+        'Course',
+        'Students',
+        'Progress (%)',
+        'Total Tasks',
+        'Completed Tasks',
+        'Total Presentations',
+        'Completed Presentations',
+    ])
+
+    for row in analytics['course_report']:
+
+        writer.writerow([
+            safe_learning_csv_text(row['course_name']),
+            row['students'],
+            row['progress_percentage'],
+            row['total_tasks'],
+            row['completed_tasks'],
+            row['total_presentations'],
+            row['completed_presentations'],
+        ])
+
+    return response
+@login_required
+@never_cache
+@require_GET
+def learning_audit_history(request):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden('Access denied.')
+
+    logs = ProgressAuditLog.objects.select_related(
+        'performed_by',
+        'enrollment__student__user',
+        'enrollment__course'
+    )
+
+    module = request.GET.get('module', '')
+
+    search = request.GET.get('search', '').strip()
+
+    if module in dict(ProgressAuditLog.MODULE_CHOICES):
+
+        logs = logs.filter(module=module)
+
+    if search:
+
+        logs = logs.filter(
+            Q(action__icontains=search)
+            | Q(performed_by__username__icontains=search)
+            | Q(enrollment__student__student_id__icontains=search)
+            | Q(remarks__icontains=search)
+        )
+
+    paginator = Paginator(
+        logs.order_by('-created_at', '-id'),
+        15
+    )
+
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    query = request.GET.copy()
+
+    query.pop('page', None)
+
+    return render(
+        request,
+        'learning/learning_audit_history.html',
+        {
+            'page_obj': page_obj,
+            'module_choices': ProgressAuditLog.MODULE_CHOICES,
+            'selected_module': module,
+            'search': search,
+            'filter_query': query.urlencode(),
+        }
     )

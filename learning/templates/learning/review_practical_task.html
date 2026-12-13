@@ -80,6 +80,9 @@
           onsubmit="return confirm('Save this task evaluation?');">
 
         {% csrf_token %}
+        <input type="hidden"
+       name="submission_id"
+       value="{{ submission.id }}">
 
         {{ form.as_p }}
 

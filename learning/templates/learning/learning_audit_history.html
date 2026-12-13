@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Learning Audit History</title>
+
+</head>
+
+<body>
+
+    <h1>Learning Audit History</h1>
+
+    <a href="{% url 'admin_learning_dashboard' %}">
+        Back to Learning Dashboard
+    </a>
+
+    <hr>
+
+    <form method="GET">
+
+        <select name="module">
+
+            <option value="">All Modules</option>
+
+            {% for value, label in module_choices %}
+
+                <option value="{{ value }}"
+                    {% if selected_module == value %}
+                        selected
+                    {% endif %}
+                >
+                    {{ label }}
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <input
+            type="text"
+            name="search"
+            value="{{ search }}"
+            placeholder="Search audit records"
+        >
+
+        <button type="submit">Filter</button>
+
+        <a href="{% url 'learning_audit_history' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <br>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+                <th>ID</th>
+                <th>Module</th>
+                <th>Action</th>
+                <th>Object ID</th>
+                <th>Student</th>
+                <th>Performed By</th>
+                <th>Changes</th>
+                <th>Remarks</th>
+                <th>Date and Time</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for log in page_obj %}
+
+                <tr>
+
+                    <td>{{ log.id }}</td>
+
+                    <td>{{ log.get_module_display }}</td>
+
+                    <td>{{ log.action }}</td>
+
+                    <td>{{ log.object_id }}</td>
+
+                    <td>
+
+                        {% if log.enrollment %}
+
+                            {{ log.enrollment.student.user.get_full_name }}
+
+                        {% else %}
+
+                            -
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        {{ log.performed_by.username }}
+                    </td>
+
+                    <td>
+
+                        <details>
+
+                            <summary>View Changes</summary>
+
+                            <h4>Previous Data</h4>
+
+                            {% for key, value in log.previous_data.items %}
+
+                                <p>{{ key }}: {{ value }}</p>
+
+                            {% empty %}
+
+                                <p>No previous data.</p>
+
+                            {% endfor %}
+
+                            <h4>Updated Data</h4>
+
+                            {% for key, value in log.updated_data.items %}
+
+                                <p>{{ key }}: {{ value }}</p>
+
+                            {% endfor %}
+
+                        </details>
+
+                    </td>
+
+                    <td>{{ log.remarks|default:"-" }}</td>
+
+                    <td>
+                        {{ log.created_at|date:"d M Y, h:i:s A" }}
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+                    <td colspan="9">
+                        No audit records available.
+                    </td>
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    {% include 'learning/pagination.html' %}
+
+</body>
+</html>

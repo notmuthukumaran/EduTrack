@@ -767,3 +767,61 @@ class StudentPresentation(models.Model):
             f'{self.enrollment.student.student_id} - '
             f'{self.title}'
         )
+class ProgressAuditLog(models.Model):
+
+    MODULE_CHOICES = (
+        ('material', 'Learning Material'),
+        ('progress', 'Topic Progress'),
+        ('task', 'Practical Task'),
+        ('presentation', 'Presentation'),
+    )
+
+    module = models.CharField(
+        max_length=20,
+        choices=MODULE_CHOICES
+    )
+
+    action = models.CharField(max_length=50)
+
+    object_id = models.PositiveBigIntegerField()
+
+    enrollment = models.ForeignKey(
+        Enrollment,
+        on_delete=models.PROTECT,
+        related_name='learning_audit_logs',
+        null=True,
+        blank=True
+    )
+
+    performed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='learning_audit_logs'
+    )
+
+    previous_data = models.JSONField(default=dict)
+
+    updated_data = models.JSONField(default=dict)
+
+    remarks = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+
+        ordering = ['-created_at', '-id']
+
+        indexes = [
+            models.Index(
+                fields=['module', 'object_id']
+            ),
+            models.Index(
+                fields=['enrollment', 'created_at']
+            ),
+        ]
+
+    def __str__(self):
+
+        return f'{self.module} - {self.action}'

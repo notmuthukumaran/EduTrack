@@ -1,19 +1,22 @@
-from courses.models import Course
-from django.db.models import Count, Q
-from .models import PracticalTask
-from courses.models import Enrollment, CourseTopic
-from .models import StudentTopicProgress
-from .models import StudentPresentation
+import json
+
+from django.core.serializers.json import DjangoJSONEncoder
+from django.db.models import Avg, Count, Q
 from django.utils import timezone
-from django.db.models import Count, Avg, Q
+
+from courses.models import Course, CourseTopic, Enrollment
+from notifications.utils import create_notification
 
 from .models import (
     LearningMaterial,
-    StudentTopicProgress,
     PracticalTask,
-    TaskSubmission,
+    ProgressAuditLog,
     StudentPresentation,
+    StudentTopicProgress,
+    TaskSubmission,
 )
+
+
 def get_manageable_courses(user):
 
     courses = Course.objects.filter(
@@ -58,6 +61,8 @@ def get_student_learning_courses(user):
         ],
         status='active',
     ).distinct()
+
+
 def get_manageable_enrollments(user):
 
     enrollments = Enrollment.objects.select_related(
@@ -178,6 +183,8 @@ def get_enrollment_progress(enrollment):
         'not_started': not_started,
         'percentage': percentage,
     }
+
+
 def get_manageable_tasks(user):
 
     enrollments = get_manageable_enrollments(user)
@@ -212,7 +219,7 @@ def get_student_tasks(user):
 
 def get_editable_task_enrollments(user):
 
-    if user.role != 'trainer':
+    if not user.is_authenticated or not user.is_active or user.role != 'trainer':
 
         return Enrollment.objects.none()
 
@@ -221,6 +228,8 @@ def get_editable_task_enrollments(user):
         student__status='active',
         course__status='active',
     )
+
+
 def get_manageable_presentations(user):
 
     return StudentPresentation.objects.filter(
@@ -254,11 +263,13 @@ def get_editable_presentations(user):
     return get_manageable_presentations(user).filter(
         enrollment__in=get_editable_task_enrollments(user)
     )
+
+
 def get_learning_dashboard_data(user):
 
     today = timezone.localdate()
 
-    is_student = user.role == 'student'
+    is_student = getattr(user, 'role', None) == 'student'
 
     # Role-based data access
 
@@ -282,7 +293,7 @@ def get_learning_dashboard_data(user):
 
         presentations = get_manageable_presentations(user)
 
-        if user.role == 'admin':
+        if user.is_authenticated and user.is_active and user.role == 'admin':
 
             courses = Course.objects.all()
 
@@ -613,3 +624,241 @@ def get_learning_dashboard_data(user):
         'today': today,
 
     }
+
+
+def get_learning_analytics(user, course_id=None, search=''):
+
+    enrollments = get_manageable_enrollments(user)
+
+    if course_id:
+
+        enrollments = enrollments.filter(
+            course_id=course_id
+        )
+
+    if search:
+
+        enrollments = enrollments.filter(
+            Q(student__student_id__icontains=search)
+            | Q(student__user__first_name__icontains=search)
+            | Q(student__user__last_name__icontains=search)
+        )
+
+    enrollments = enrollments.select_related(
+        'student__user',
+        'course'
+    ).order_by(
+        'student__student_id',
+        'course__course_name',
+        'id'
+    )
+
+    student_report = []
+
+    course_report = {}
+
+    for enrollment in enrollments:
+
+        progress = get_enrollment_progress(
+            enrollment
+        )
+
+        tasks = PracticalTask.objects.filter(
+            enrollment=enrollment
+        )
+
+        presentations = StudentPresentation.objects.filter(
+            enrollment=enrollment
+        )
+
+        total_tasks = tasks.count()
+
+        completed_tasks = tasks.filter(
+            status='completed'
+        ).count()
+
+        completed_presentations = presentations.filter(
+            status='completed'
+        ).count()
+
+        task_average = TaskSubmission.objects.filter(
+            task__in=tasks,
+            review_status='accepted',
+            score__isnull=False
+        ).aggregate(
+            average=Avg('score')
+        )['average']
+
+        presentation_average = presentations.filter(
+            status='completed',
+            score__isnull=False
+        ).aggregate(
+            average=Avg('score')
+        )['average']
+
+        row = {
+            'enrollment': enrollment,
+            'student_id': enrollment.student.student_id,
+            'student_name': (
+                enrollment.student.user.get_full_name()
+            ),
+            'course_name': enrollment.course.course_name,
+            'total_topics': progress['total_topics'],
+            'completed_topics': progress['completed'],
+            'progress_percentage': progress['percentage'],
+            'total_tasks': total_tasks,
+            'completed_tasks': completed_tasks,
+            'total_presentations': presentations.count(),
+            'completed_presentations': completed_presentations,
+            'task_average': (
+                round(task_average, 2)
+                if task_average is not None
+                else None
+            ),
+            'presentation_average': (
+                round(presentation_average, 2)
+                if presentation_average is not None
+                else None
+            ),
+        }
+
+        student_report.append(row)
+
+        course_key = enrollment.course_id
+
+        if course_key not in course_report:
+
+            course_report[course_key] = {
+                'course_name': enrollment.course.course_name,
+                'students': 0,
+                'total_topics': 0,
+                'completed_topics': 0,
+                'total_tasks': 0,
+                'completed_tasks': 0,
+                'total_presentations': 0,
+                'completed_presentations': 0,
+            }
+
+        course = course_report[course_key]
+
+        course['students'] += 1
+
+        for field in [
+            'total_topics',
+            'completed_topics',
+            'total_tasks',
+            'completed_tasks',
+            'total_presentations',
+            'completed_presentations',
+        ]:
+
+            course[field] += row[field]
+
+    courses = list(course_report.values())
+
+    for course in courses:
+
+        course['progress_percentage'] = round(
+            course['completed_topics']
+            / course['total_topics'] * 100,
+            2
+        ) if course['total_topics'] else 0
+
+    total_topics = sum(
+        row['total_topics']
+        for row in student_report
+    )
+
+    completed_topics = sum(
+        row['completed_topics']
+        for row in student_report
+    )
+
+    return {
+        'total_students': len({
+            row['enrollment'].student_id
+            for row in student_report
+        }),
+        'total_enrollments': len(student_report),
+        'total_courses': len(courses),
+        'total_topics': total_topics,
+        'completed_topics': completed_topics,
+        'overall_progress': round(
+            completed_topics / total_topics * 100,
+            2
+        ) if total_topics else 0,
+        'student_report': student_report,
+        'course_report': courses,
+        'chart_data': {
+            'labels': [
+                course['course_name']
+                for course in courses
+            ],
+            'values': [
+                course['progress_percentage']
+                for course in courses
+            ],
+        },
+    }
+
+
+def learning_snapshot(instance):
+    data = {
+        field.attname: field.value_from_object(instance)
+        for field in instance._meta.concrete_fields
+    }
+    return json.loads(json.dumps(data, cls=DjangoJSONEncoder))
+
+
+def create_learning_audit(
+    module, action, instance, user, previous_data=None, remarks=''
+):
+    return ProgressAuditLog.objects.create(
+        module=module,
+        action=action,
+        object_id=instance.pk,
+        enrollment_id=getattr(instance, 'enrollment_id', None),
+        performed_by=user,
+        previous_data=previous_data or {},
+        updated_data=learning_snapshot(instance),
+        remarks=remarks,
+    )
+
+
+def notify_learning_student(
+    enrollment, sender, title, message, event_key, target_url,
+    category='learning'
+):
+    return create_notification(
+        recipient=enrollment.student.user,
+        sender=sender,
+        title=title,
+        message=message,
+        event_key=event_key,
+        category=category,
+        priority='important',
+        target_url=target_url,
+    )
+
+
+def notify_course_trainers(
+    enrollment, sender, title, message, event_key, target_url
+):
+    assignments = enrollment.course.trainer_assignments.filter(
+        is_active=True,
+        trainer__status='active',
+        trainer__user__is_active=True,
+        trainer__user__role='trainer',
+    ).select_related('trainer__user')
+
+    for assignment in assignments:
+        create_notification(
+            recipient=assignment.trainer.user,
+            sender=sender,
+            title=title,
+            message=message,
+            event_key=event_key,
+            category='learning',
+            priority='important',
+            target_url=target_url,
+        )

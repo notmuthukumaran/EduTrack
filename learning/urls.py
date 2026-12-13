@@ -149,5 +149,22 @@ path(
     views.student_learning_dashboard,
     name='student_learning_dashboard'
 ),
+path(
+    'analytics/',
+    views.learning_analytics,
+    name='learning_analytics'
+),
+
+path(
+    'analytics/export/',
+    views.export_learning_analytics,
+    name='export_learning_analytics'
+),
+
+path(
+    'audit-history/',
+    views.learning_audit_history,
+    name='learning_audit_history'
+),
 
 ]

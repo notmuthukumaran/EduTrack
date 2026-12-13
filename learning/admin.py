@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import LearningMaterial
+from .models import ProgressAuditLog
 from .models import StudentTopicProgress
 from .models import PracticalTask, TaskSubmission
 from .models import StudentPresentation
@@ -139,6 +140,78 @@ class TaskSubmissionAdmin(admin.ModelAdmin):
         'task__title',
         'task__enrollment__student__student_id',
     )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+@admin.register(StudentPresentation)
+class StudentPresentationAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'title',
+        'enrollment',
+        'topic',
+        'scheduled_date',
+        'expected_duration',
+        'actual_duration',
+        'status',
+        'score',
+    )
+
+    list_filter = (
+        'status',
+        'scheduled_date',
+        'enrollment__course',
+    )
+
+    search_fields = (
+        'title',
+        'topic__topic_name',
+        'enrollment__student__student_id',
+        'enrollment__student__user__first_name',
+        'enrollment__student__user__last_name',
+    )
+
+    list_per_page = 20
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+@admin.register(ProgressAuditLog)
+class ProgressAuditLogAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'module',
+        'action',
+        'object_id',
+        'enrollment',
+        'performed_by',
+        'created_at',
+    )
+
+    list_filter = (
+        'module',
+        'action',
+        'created_at',
+    )
+
+    search_fields = (
+        'performed_by__username',
+        'remarks',
+        'enrollment__student__student_id',
+    )
+
+    list_per_page = 20
 
     def has_add_permission(self, request):
         return False

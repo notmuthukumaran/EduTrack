@@ -190,6 +190,21 @@
         <a href="{% url 'presentation_list' %}">
             Presentations
         </a>
+        {% if portal_role == 'admin' or portal_role == 'trainer' %}
+
+    <a href="{% url 'learning_analytics' %}">
+        Learning Analytics
+    </a>
+
+{% endif %}
+
+{% if portal_role == 'admin' %}
+
+    <a href="{% url 'learning_audit_history' %}">
+        Audit History
+    </a>
+
+{% endif %}
 
     </div>
 
@@ -981,6 +996,6 @@
         }
 
     </script>
-
+{% include 'notifications/notification_widget.html' %}
 </body>
 </html>
