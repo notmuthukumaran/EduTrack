@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Trainer Performance Reports | EduTrack</title>
+
+</head>
+
+<body>
+
+    <h1>Trainer Performance Reports</h1>
+
+    <a href="{% url 'reports_dashboard' %}">
+        Back to Reports Dashboard
+    </a>
+    <p>
+
+    <a href="{% url 'export_report' 'trainer-performance' 'csv' %}?{{ filter_query }}">
+        Download CSV
+    </a>
+
+    |
+
+    <a href="{% url 'export_report' 'trainer-performance' 'pdf' %}?{{ filter_query }}">
+        Download PDF
+    </a>
+
+</p>
+
+    <hr>
+
+    <h2>Trainer Activity Summary</h2>
+
+    <p>Total Trainers: {{ total_trainers }}</p>
+
+    <p>Tasks Assigned: {{ total_tasks_assigned }}</p>
+
+    <p>Submissions Reviewed: {{ total_reviews }}</p>
+
+    <p>Assigned Tasks Awaiting Review: {{ total_pending_reviews }}</p>
+
+    <p>Presentations Evaluated: {{ total_evaluations }}</p>
+
+    <hr>
+
+    <h2>Search and Filters</h2>
+
+    <form method="GET">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search trainer name or specialization"
+            value="{{ search }}"
+        >
+
+        <select name="status">
+
+            <option value="">All Status</option>
+
+            <option value="active"
+                {% if status == 'active' %}selected{% endif %}>
+                Active
+            </option>
+
+            <option value="inactive"
+                {% if status == 'inactive' %}selected{% endif %}>
+                Inactive
+            </option>
+
+        </select>
+
+        <button type="submit">Apply Filters</button>
+
+        <a href="{% url 'trainer_performance_report' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <hr>
+
+    <h2>Trainer Performance Details</h2>
+
+    <div style="overflow-x: auto;">
+
+        <table border="1" cellpadding="10">
+
+            <thead>
+
+                <tr>
+
+                    <th>Trainer ID</th>
+                    <th>Trainer Name</th>
+                    <th>Specialization</th>
+                    <th>Status</th>
+                    <th>Assigned Courses</th>
+                    <th>Assigned Students</th>
+                    <th>Tasks Assigned</th>
+                    <th>Tasks Completed</th>
+                    <th>Task Completion</th>
+                    <th>Assigned Tasks Awaiting Review</th>
+                    <th>Submissions Reviewed</th>
+                    <th>Accepted Reviews</th>
+                    <th>Revision Reviews</th>
+                    <th>Presentations Assigned</th>
+                    <th>Presentations Completed</th>
+                    <th>Presentations Evaluated</th>
+                    <th>Average Student Presentation Score</th>
+                    <th>Topic Records Last Updated</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for report in page_obj %}
+
+                    <tr>
+
+                        <td>{{ report.trainer.trainer_id }}</td>
+
+                        <td>
+                            {{ report.trainer.user.get_full_name|default:report.trainer.user.username }}
+                        </td>
+
+                        <td>{{ report.trainer.specialization }}</td>
+
+                        <td>{{ report.trainer.get_status_display }}</td>
+
+                        <td>{{ report.assigned_courses }}</td>
+
+                        <td>{{ report.assigned_students }}</td>
+
+                        <td>{{ report.total_tasks_assigned }}</td>
+
+                        <td>{{ report.completed_tasks }}</td>
+
+                        <td>
+
+                            {% if report.total_tasks_assigned %}
+
+                                {{ report.task_completion }}%
+
+                            {% else %}
+
+                                N/A
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>{{ report.pending_reviews }}</td>
+
+                        <td>{{ report.total_reviews }}</td>
+
+                        <td>{{ report.accepted_reviews }}</td>
+
+                        <td>{{ report.revision_reviews }}</td>
+
+                        <td>{{ report.total_presentations_assigned }}</td>
+
+                        <td>{{ report.completed_presentations }}</td>
+
+                        <td>{{ report.total_evaluations }}</td>
+
+                        <td>
+
+                            {% if report.average_presentation_score is not None %}
+
+                                {{ report.average_presentation_score|floatformat:2 }}/10
+
+                            {% else %}
+
+                                Not Available
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>{{ report.topic_updates }}</td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="18">
+                            No trainer records found.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <br>
+
+    {% if page_obj.has_previous %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
+            Previous
+        </a>
+
+    {% endif %}
+
+    <span>
+
+        Page {{ page_obj.number }}
+        of {{ page_obj.paginator.num_pages }}
+
+    </span>
+
+    {% if page_obj.has_next %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
+            Next
+        </a>
+
+    {% endif %}
+
+    <hr>
+
+    <h2>Trainer Activity Comparison</h2>
+
+    <div style="max-width: 900px;">
+
+        <canvas id="trainerChart"></canvas>
+
+    </div>
+
+    {{ chart_labels|json_script:"trainer-labels" }}
+
+    {{ chart_tasks|json_script:"trainer-tasks" }}
+
+    {{ chart_reviews|json_script:"trainer-reviews" }}
+
+    {{ chart_evaluations|json_script:"trainer-evaluations" }}
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <script>
+
+        if (typeof Chart !== 'undefined') {
+
+            new Chart(
+                document.getElementById('trainerChart'),
+                {
+
+                    type: 'bar',
+
+                    data: {
+
+                        labels: JSON.parse(
+                            document.getElementById(
+                                'trainer-labels'
+                            ).textContent
+                        ),
+
+                        datasets: [
+
+                            {
+
+                                label: 'Tasks Assigned',
+
+                                data: JSON.parse(
+                                    document.getElementById(
+                                        'trainer-tasks'
+                                    ).textContent
+                                ),
+
+                                backgroundColor: '#2563eb'
+
+                            },
+
+                            {
+
+                                label: 'Submissions Reviewed',
+
+                                data: JSON.parse(
+                                    document.getElementById(
+                                        'trainer-reviews'
+                                    ).textContent
+                                ),
+
+                                backgroundColor: '#16a34a'
+
+                            },
+
+                            {
+
+                                label: 'Presentations Evaluated',
+
+                                data: JSON.parse(
+                                    document.getElementById(
+                                        'trainer-evaluations'
+                                    ).textContent
+                                ),
+
+                                backgroundColor: '#9333ea'
+
+                            }
+
+                        ]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        scales: {
+
+                            y: {
+
+                                beginAtZero: true,
+
+                                ticks: {
+
+                                    precision: 0
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+    </script>
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>

@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Financial Reports | EduTrack</title>
+
+</head>
+
+<body>
+
+    <h1>Financial &amp; Collection Reports</h1>
+
+    <a href="{% url 'reports_dashboard' %}">
+        Back to Reports Dashboard
+    </a>
+    <p>
+
+    <a href="{% url 'export_report' 'financial' 'csv' %}?{{ filter_query }}">
+        Download Balance CSV
+    </a>
+
+    |
+
+    <a href="{% url 'export_report' 'financial' 'pdf' %}?{{ filter_query }}">
+        Download Balance PDF
+    </a>
+
+</p>
+
+    <hr>
+
+
+    <!-- Search and Filters -->
+
+    <h2>Search and Filters</h2>
+
+    <form method="GET">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search student name or ID"
+            value="{{ search }}"
+        >
+
+        <select name="course">
+
+            <option value="">All Courses</option>
+
+            {% for course in courses %}
+
+                <option
+                    value="{{ course.id }}"
+                    {% if course_id == course.id|stringformat:"s" %}
+                        selected
+                    {% endif %}
+                >
+
+                    {{ course.course_name }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <select name="year">
+
+            {% for item in years %}
+
+                <option
+                    value="{{ item }}"
+                    {% if year == item %}selected{% endif %}
+                >
+
+                    {{ item }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <select name="month">
+
+            <option value="0">All Months</option>
+
+            {% for number, name in months %}
+
+                <option
+                    value="{{ number }}"
+                    {% if month == number %}selected{% endif %}
+                >
+
+                    {{ name }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <select name="payment_status">
+
+            <option value="">All Payment Status</option>
+
+            <option value="Fully Paid"
+                {% if payment_status == 'Fully Paid' %}selected{% endif %}>
+                Fully Paid
+            </option>
+
+            <option value="Partially Paid"
+                {% if payment_status == 'Partially Paid' %}selected{% endif %}>
+                Partially Paid
+            </option>
+
+            <option value="Unpaid"
+                {% if payment_status == 'Unpaid' %}selected{% endif %}>
+                Unpaid
+            </option>
+
+        </select>
+
+        <button type="submit">
+            Apply Filters
+        </button>
+
+        <a href="{% url 'financial_report' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <hr>
+
+
+    <!-- Lifetime Financial Summary -->
+
+    <h2>Overall Financial Summary</h2>
+
+    <p>Configured Fee Accounts: {{ total_accounts }}</p>
+
+    <p>
+        Total Original Fees:
+        ₹{{ total_original_fee|floatformat:2 }}
+    </p>
+
+    <p>
+        Total Discounts:
+        ₹{{ total_discount|floatformat:2 }}
+    </p>
+
+    <p>
+        Total Payable:
+        ₹{{ total_payable|floatformat:2 }}
+    </p>
+
+    <p style="color: green;">
+        Total Collected:
+        ₹{{ total_collected|floatformat:2 }}
+    </p>
+
+    <p style="color: red;">
+        Total Outstanding:
+        ₹{{ total_outstanding|floatformat:2 }}
+    </p>
+
+    <p>
+        Collection Percentage:
+
+        {% if total_payable %}
+
+            {{ collection_percentage }}%
+
+        {% else %}
+
+            N/A
+
+        {% endif %}
+    </p>
+
+    <p>Fully Paid Accounts: {{ fully_paid_count }}</p>
+
+    <p>Partially Paid Accounts: {{ partially_paid_count }}</p>
+
+    <p>Unpaid Accounts: {{ unpaid_count }}</p>
+
+    <small>
+        Overall balances include all payment dates.
+        Payment status filters apply only to the student table.
+    </small>
+
+    <hr>
+
+
+    <!-- Selected Period Summary -->
+
+    <h2>
+        Collection Summary — {{ selected_period }}
+    </h2>
+
+    <p>
+        Total Collection:
+        ₹{{ period_collection|floatformat:2 }}
+    </p>
+
+    <p>
+        Successful Payments:
+        {{ payment_count }}
+    </p>
+
+    <p>
+        Cancelled Payments:
+        {{ cancelled_count }}
+    </p>
+
+    <p>
+        Cancelled Payment Amount:
+        ₹{{ cancelled_amount|floatformat:2 }}
+    </p>
+
+    <hr>
+
+
+    <!-- Student Financial Report -->
+
+    <h2>Student-wise Financial Details</h2>
+
+    <div style="overflow-x: auto;">
+
+        <table border="1" cellpadding="10">
+
+            <thead>
+
+                <tr>
+
+                    <th>Student ID</th>
+
+                    <th>Student Name</th>
+
+                    <th>Course</th>
+
+                    <th>Original Fee</th>
+
+                    <th>Discount</th>
+
+                    <th>Payable</th>
+
+                    <th>Collected</th>
+
+                    <th>Outstanding</th>
+
+                    <th>Status</th>
+
+                    <th>Action</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for report in page_obj %}
+
+                    <tr>
+
+                        <td>
+                            {{ report.student.student_id }}
+                        </td>
+
+                        <td>
+                            {{ report.student.user.get_full_name|default:report.student.user.username }}
+                        </td>
+
+                        <td>
+                            {{ report.course.course_name }}
+                        </td>
+
+                        <td>
+                            ₹{{ report.original_fee|floatformat:2 }}
+                        </td>
+
+                        <td>
+                            ₹{{ report.discount|floatformat:2 }}
+                        </td>
+
+                        <td>
+                            ₹{{ report.payable|floatformat:2 }}
+                        </td>
+
+                        <td style="color: green;">
+                            ₹{{ report.collected|floatformat:2 }}
+                        </td>
+
+                        <td style="color: red;">
+                            ₹{{ report.outstanding|floatformat:2 }}
+                        </td>
+
+                        <td>
+
+                            {% if report.payment_status == 'Fully Paid' %}
+
+                                <strong style="color: green;">
+                                    Fully Paid
+                                </strong>
+
+                            {% elif report.payment_status == 'Partially Paid' %}
+
+                                <strong style="color: orange;">
+                                    Partially Paid
+                                </strong>
+
+                            {% else %}
+
+                                <strong style="color: red;">
+                                    Unpaid
+                                </strong>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            <a href="{% url 'fee_account_detail' report.account.id %}">
+                                View Fee Details
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="10">
+                            No financial records found.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <br>
+
+
+    <!-- Pagination -->
+
+    {% if page_obj.has_previous %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
+            Previous
+        </a>
+
+    {% endif %}
+
+    <span>
+
+        Page {{ page_obj.number }}
+        of {{ page_obj.paginator.num_pages }}
+
+    </span>
+
+    {% if page_obj.has_next %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
+            Next
+        </a>
+
+    {% endif %}
+
+    <hr>
+
+
+    <!-- Course Financial Reports -->
+
+    <h2>Course-wise Financial Reports</h2>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+
+                <th>Course</th>
+
+                <th>Total Payable</th>
+
+                <th>Total Collected</th>
+
+                <th>Outstanding</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for course in course_reports %}
+
+                <tr>
+
+                    <td>
+                        {{ course.course_name }}
+                    </td>
+
+                    <td>
+                        ₹{{ course.payable|floatformat:2 }}
+                    </td>
+
+                    <td>
+                        ₹{{ course.collected|floatformat:2 }}
+                    </td>
+
+                    <td>
+                        ₹{{ course.outstanding|floatformat:2 }}
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="4">
+                        No course financial records found.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <hr>
+
+
+    <!-- Payment Method Reports -->
+
+    <h2>Payment Methods — {{ selected_period }}</h2>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+
+                <th>Payment Method</th>
+
+                <th>Collected Amount</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for method in payment_methods %}
+
+                <tr>
+
+                    <td>{{ method.label }}</td>
+
+                    <td>
+                        ₹{{ method.total|floatformat:2 }}
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="2">
+                        No payments recorded.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <hr>
+
+
+    <!-- Charts -->
+
+    <h2>Monthly Collection Trend — {{ year }}</h2>
+
+    <div style="max-width: 800px;">
+
+        <canvas id="monthlyCollectionChart"></canvas>
+
+    </div>
+
+
+    <h2>Payment Method Distribution</h2>
+
+    <div style="max-width: 450px;">
+
+        <canvas id="paymentMethodChart"></canvas>
+
+    </div>
+
+
+    {{ monthly_chart_data|json_script:"monthly-chart-data" }}
+
+    {{ method_chart_labels|json_script:"method-chart-labels" }}
+
+    {{ method_chart_values|json_script:"method-chart-values" }}
+
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <script>
+
+        if (typeof Chart !== 'undefined') {
+
+            const monthlyData = JSON.parse(
+                document.getElementById(
+                    'monthly-chart-data'
+                ).textContent
+            );
+
+            const methodLabels = JSON.parse(
+                document.getElementById(
+                    'method-chart-labels'
+                ).textContent
+            );
+
+            const methodValues = JSON.parse(
+                document.getElementById(
+                    'method-chart-values'
+                ).textContent
+            );
+
+
+            new Chart(
+                document.getElementById(
+                    'monthlyCollectionChart'
+                ),
+                {
+
+                    type: 'bar',
+
+                    data: {
+
+                        labels: [
+                            'Jan', 'Feb', 'Mar',
+                            'Apr', 'May', 'Jun',
+                            'Jul', 'Aug', 'Sep',
+                            'Oct', 'Nov', 'Dec'
+                        ],
+
+                        datasets: [{
+
+                            label: 'Monthly Collection (₹)',
+
+                            data: monthlyData,
+
+                            backgroundColor: '#2563eb'
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        scales: {
+
+                            y: {
+
+                                beginAtZero: true
+
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+
+            new Chart(
+                document.getElementById(
+                    'paymentMethodChart'
+                ),
+                {
+
+                    type: 'doughnut',
+
+                    data: {
+
+                        labels: methodLabels,
+
+                        datasets: [{
+
+                            data: methodValues,
+
+                            backgroundColor: [
+                                '#16a34a',
+                                '#2563eb',
+                                '#f59e0b',
+                                '#9333ea',
+                                '#dc2626',
+                                '#64748b'
+                            ]
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        plugins: {
+
+                            legend: {
+
+                                position: 'bottom'
+
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+    </script>
+
+    <hr>
+
+
+    <!-- Additional Reports -->
+
+    <h2>Additional Financial Reports</h2>
+
+    <ul>
+
+        <li>
+
+            <a href="{% url 'fee_analytics' %}">
+                Detailed Fee Analytics
+            </a>
+
+        </li>
+
+        <li>
+
+            <a href="{% url 'pending_fees' %}">
+                Pending Fee Reports
+            </a>
+
+        </li>
+
+    </ul>
+
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Course Performance Reports | EduTrack</title>
+
+</head>
+
+<body>
+
+    <h1>Course Performance Reports</h1>
+
+    <a href="{% url 'reports_dashboard' %}">
+        Back to Reports Dashboard
+    </a>
+    <p>
+
+    <a href="{% url 'export_report' 'course-performance' 'csv' %}?{{ filter_query }}">
+        Download CSV
+    </a>
+
+    |
+
+    <a href="{% url 'export_report' 'course-performance' 'pdf' %}?{{ filter_query }}">
+        Download PDF
+    </a>
+
+</p>
+
+    <hr>
+
+    <h2>Course Summary</h2>
+
+    <p>Total Courses: {{ total_courses }}</p>
+
+    <p>Total Enrollments: {{ total_enrollments }}</p>
+
+    <p>Active Enrollments: {{ total_active_enrollments }}</p>
+
+    <p>Completed Enrollments: {{ total_completed_enrollments }}</p>
+
+    <p>Discontinued Enrollments: {{ total_discontinued_enrollments }}</p>
+
+    <hr>
+
+    <h2>Search and Filters</h2>
+
+    <form method="GET">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search course name or code"
+            value="{{ search }}"
+        >
+
+        <select name="status">
+
+            <option value="">All Status</option>
+
+            <option value="active"
+                {% if status == 'active' %}selected{% endif %}>
+                Active
+            </option>
+
+            <option value="inactive"
+                {% if status == 'inactive' %}selected{% endif %}>
+                Inactive
+            </option>
+
+        </select>
+
+        <button type="submit">Apply Filters</button>
+
+        <a href="{% url 'course_performance_report' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <hr>
+
+    <h2>Course Performance Details</h2>
+
+    <div style="overflow-x: auto;">
+
+        <table border="1" cellpadding="10">
+
+            <thead>
+
+                <tr>
+
+                    <th>Course Code</th>
+                    <th>Course Name</th>
+                    <th>Status</th>
+                    <th>Trainers</th>
+                    <th>Total Enrollments</th>
+                    <th>Active</th>
+                    <th>Completed</th>
+                    <th>Discontinued</th>
+                    <th>Total Topics</th>
+                    <th>Topic Progress</th>
+                    <th>Task Completion</th>
+                    <th>Presentation Completion</th>
+                    <th>Course Completion</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for report in page_obj %}
+
+                    <tr>
+
+                        <td>{{ report.course.course_code }}</td>
+
+                        <td>{{ report.course.course_name }}</td>
+
+                        <td>{{ report.course.get_status_display }}</td>
+
+                        <td>{{ report.active_trainers }}</td>
+
+                        <td>{{ report.total_enrollments }}</td>
+
+                        <td>{{ report.active_enrollments }}</td>
+
+                        <td style="color: green;">
+                            {{ report.completed_enrollments }}
+                        </td>
+
+                        <td style="color: red;">
+                            {{ report.discontinued_enrollments }}
+                        </td>
+
+                        <td>{{ report.total_topics }}</td>
+
+                        <td>
+
+                            {% if report.total_expected_topics %}
+
+                                <progress
+                                    value="{{ report.topic_progress }}"
+                                    max="100">
+                                </progress>
+
+                                <br>
+
+                                {{ report.topic_progress }}%
+
+                            {% else %}
+
+                                N/A
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {{ report.completed_tasks }}
+                            /
+                            {{ report.total_tasks }}
+
+                            <br>
+
+                            {% if report.total_tasks %}
+
+                                {{ report.task_completion }}%
+
+                            {% else %}
+
+                                N/A
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {{ report.completed_presentations }}
+                            /
+                            {{ report.total_presentations }}
+
+                            <br>
+
+                            {% if report.total_presentations %}
+
+                                {{ report.presentation_completion }}%
+
+                            {% else %}
+
+                                N/A
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {% if report.total_enrollments %}
+
+                                <progress
+                                    value="{{ report.course_completion }}"
+                                    max="100">
+                                </progress>
+
+                                <br>
+
+                                {{ report.course_completion }}%
+
+                            {% else %}
+
+                                N/A
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="13">
+                            No course records found.
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <br>
+
+    {% if page_obj.has_previous %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
+            Previous
+        </a>
+
+    {% endif %}
+
+    <span>
+
+        Page {{ page_obj.number }}
+        of {{ page_obj.paginator.num_pages }}
+
+    </span>
+
+    {% if page_obj.has_next %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
+            Next
+        </a>
+
+    {% endif %}
+
+    <hr>
+
+    <h2>Course Learning Progress Comparison</h2>
+
+    <p>
+        Zero values in the chart may indicate that
+        no learning activities have been assigned.
+    </p>
+
+    <div style="max-width: 900px;">
+
+        <canvas id="courseChart"></canvas>
+
+    </div>
+
+    {{ chart_labels|json_script:"course-labels" }}
+
+    {{ chart_topic_progress|json_script:"topic-progress" }}
+
+    {{ chart_task_progress|json_script:"task-progress" }}
+
+    {{ chart_presentation_progress|json_script:"presentation-progress" }}
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <script>
+
+        if (typeof Chart !== 'undefined') {
+
+            new Chart(
+                document.getElementById('courseChart'),
+                {
+
+                    type: 'bar',
+
+                    data: {
+
+                        labels: JSON.parse(
+                            document.getElementById(
+                                'course-labels'
+                            ).textContent
+                        ),
+
+                        datasets: [
+
+                            {
+
+                                label: 'Topic Progress',
+
+                                data: JSON.parse(
+                                    document.getElementById(
+                                        'topic-progress'
+                                    ).textContent
+                                ),
+
+                                backgroundColor: '#2563eb'
+
+                            },
+
+                            {
+
+                                label: 'Task Completion',
+
+                                data: JSON.parse(
+                                    document.getElementById(
+                                        'task-progress'
+                                    ).textContent
+                                ),
+
+                                backgroundColor: '#16a34a'
+
+                            },
+
+                            {
+
+                                label: 'Presentation Completion',
+
+                                data: JSON.parse(
+                                    document.getElementById(
+                                        'presentation-progress'
+                                    ).textContent
+                                ),
+
+                                backgroundColor: '#9333ea'
+
+                            }
+
+                        ]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        scales: {
+
+                            y: {
+
+                                beginAtZero: true,
+
+                                max: 100,
+
+                                ticks: {
+
+                                    callback: function(value) {
+
+                                        return value + '%';
+
+                                    }
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+    </script>
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>

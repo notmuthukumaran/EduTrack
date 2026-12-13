@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Attendance & Leave Reports | EduTrack</title>
+
+</head>
+
+<body>
+
+    <h1>Attendance &amp; Leave Reports</h1>
+
+    <a href="{% url 'reports_dashboard' %}">
+        Back to Reports Dashboard
+    </a>
+    <p>
+
+    <a href="{% url 'export_report' 'attendance-leave' 'csv' %}?{{ filter_query }}">
+        Download CSV
+    </a>
+
+    |
+
+    <a href="{% url 'export_report' 'attendance-leave' 'pdf' %}?{{ filter_query }}">
+        Download PDF
+    </a>
+
+</p>
+
+    <hr>
+
+    <h2>
+        Report Period: {{ selected_month_name }} {{ year }}
+    </h2>
+
+
+    <!-- Summary -->
+
+    <h2>Attendance Summary</h2>
+
+    <p>Total Students: {{ total_students }}</p>
+
+    <p>Total Recorded Days: {{ total_recorded_days }}</p>
+
+    <p>Total Present Days: {{ total_present }}</p>
+
+    <p>Total Absent Days: {{ total_absent }}</p>
+
+    <p>Recorded Leave Days: {{ total_recorded_leave }}</p>
+
+    <p>Approved Leave Days: {{ total_approved_leave }}</p>
+
+    <p>Pending Leave Applications: {{ total_pending_leaves }}</p>
+
+    <p>Morning Sessions: {{ total_morning_sessions }}</p>
+
+    <p>Afternoon Sessions: {{ total_afternoon_sessions }}</p>
+
+    <p>
+
+        Overall Attendance:
+
+        {% if total_recorded_days %}
+
+            <strong>{{ overall_attendance }}%</strong>
+
+        {% else %}
+
+            No Attendance Records
+
+        {% endif %}
+
+    </p>
+
+    <hr>
+
+
+    <!-- Filters -->
+
+    <h2>Search and Filters</h2>
+
+    <form method="GET">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search student name or ID"
+            value="{{ search }}"
+        >
+
+
+        <select name="course">
+
+            <option value="">All Courses</option>
+
+            {% for course in courses %}
+
+                <option
+                    value="{{ course.id }}"
+                    {% if course_id == course.id|stringformat:"s" %}
+                        selected
+                    {% endif %}
+                >
+
+                    {{ course.course_name }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <select name="year">
+
+            {% for item in years %}
+
+                <option
+                    value="{{ item }}"
+                    {% if year == item %}selected{% endif %}
+                >
+
+                    {{ item }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <select name="month">
+
+            {% for number, name in months %}
+
+                <option
+                    value="{{ number }}"
+                    {% if month == number %}selected{% endif %}
+                >
+
+                    {{ name }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <button type="submit">
+            Apply Filters
+        </button>
+
+        <a href="{% url 'attendance_leave_report' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <hr>
+
+
+    <!-- Attendance Table -->
+
+    <h2>Student-wise Attendance Details</h2>
+
+    <div style="overflow-x: auto;">
+
+        <table border="1" cellpadding="10">
+
+            <thead>
+
+                <tr>
+
+                    <th>Student ID</th>
+
+                    <th>Student Name</th>
+
+                    <th>Recorded Days</th>
+
+                    <th>Present</th>
+
+                    <th>Absent</th>
+
+                    <th>Recorded Leave</th>
+
+                    <th>Approved Leave Days</th>
+
+                    <th>Pending Leaves</th>
+
+                    <th>Morning Sessions</th>
+
+                    <th>Afternoon Sessions</th>
+
+                    <th>Attendance Percentage</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for report in page_obj %}
+
+                    <tr>
+
+                        <td>
+                            {{ report.student.student_id }}
+                        </td>
+
+                        <td>
+                            {{ report.student.user.get_full_name|default:report.student.user.username }}
+                        </td>
+
+                        <td>
+                            {{ report.total_recorded_days }}
+                        </td>
+
+                        <td style="color: green;">
+                            {{ report.present_days }}
+                        </td>
+
+                        <td style="color: red;">
+                            {{ report.absent_days }}
+                        </td>
+
+                        <td style="color: orange;">
+                            {{ report.recorded_leave_days }}
+                        </td>
+
+                        <td>
+                            {{ report.approved_leave_days }}
+                        </td>
+
+                        <td>
+                            {{ report.pending_leaves }}
+                        </td>
+
+                        <td>
+                            {{ report.morning_sessions }}
+                        </td>
+
+                        <td>
+                            {{ report.afternoon_sessions }}
+                        </td>
+
+                        <td>
+
+                            {% if report.total_recorded_days %}
+
+                                <progress
+                                    value="{{ report.attendance_percentage }}"
+                                    max="100">
+                                </progress>
+
+                                <br>
+
+                                {{ report.attendance_percentage }}%
+
+                            {% else %}
+
+                                No Records
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="11">
+
+                            No student records found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <br>
+
+
+    <!-- Pagination -->
+
+    {% if page_obj.has_previous %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
+            Previous
+        </a>
+
+    {% endif %}
+
+    <span>
+
+        Page {{ page_obj.number }}
+        of {{ page_obj.paginator.num_pages }}
+
+    </span>
+
+    {% if page_obj.has_next %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
+            Next
+        </a>
+
+    {% endif %}
+
+    <hr>
+
+
+    <!-- Attendance Chart -->
+
+    <h2>Attendance Distribution</h2>
+
+    <div style="max-width: 450px;">
+
+        <canvas id="attendanceChart"></canvas>
+
+    </div>
+
+
+    <!-- Session Chart -->
+
+    <h2>Session Attendance</h2>
+
+    <div style="max-width: 600px;">
+
+        <canvas id="sessionChart"></canvas>
+
+    </div>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <script>
+
+        if (typeof Chart !== 'undefined') {
+
+            new Chart(
+                document.getElementById('attendanceChart'),
+                {
+
+                    type: 'doughnut',
+
+                    data: {
+
+                        labels: [
+                            'Present',
+                            'Absent',
+                            'Recorded Leave'
+                        ],
+
+                        datasets: [{
+
+                            data: [
+                                {{ total_present }},
+                                {{ total_absent }},
+                                {{ total_recorded_leave }}
+                            ],
+
+                            backgroundColor: [
+                                '#16a34a',
+                                '#dc2626',
+                                '#f59e0b'
+                            ]
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        plugins: {
+
+                            legend: {
+
+                                position: 'bottom'
+
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+
+            new Chart(
+                document.getElementById('sessionChart'),
+                {
+
+                    type: 'bar',
+
+                    data: {
+
+                        labels: [
+                            'Morning',
+                            'Afternoon'
+                        ],
+
+                        datasets: [{
+
+                            label: 'Sessions Attended',
+
+                            data: [
+                                {{ total_morning_sessions }},
+                                {{ total_afternoon_sessions }}
+                            ],
+
+                            backgroundColor: [
+                                '#2563eb',
+                                '#9333ea'
+                            ]
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        scales: {
+
+                            y: {
+
+                                beginAtZero: true,
+
+                                ticks: {
+
+                                    precision: 0
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+    </script>
+
+    <hr>
+
+
+    <!-- Existing Detailed Reports -->
+
+    <h2>Additional Reports</h2>
+
+    <ul>
+
+        <li>
+
+            <a href="{% url 'admin_attendance_analytics' %}">
+                Detailed Attendance Analytics
+            </a>
+
+        </li>
+
+        <li>
+
+            <a href="{% url 'leave_analytics' %}">
+                Detailed Leave Analytics
+            </a>
+
+        </li>
+
+    </ul>
+
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>

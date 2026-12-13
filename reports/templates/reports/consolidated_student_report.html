@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Student Complete Report | EduTrack</title>
+
+</head>
+
+<body>
+
+    <h1>Consolidated Student Report</h1>
+
+    <a href="{% url 'consolidated_student_list' %}">
+        Back to Student Reports
+    </a>
+
+    |
+
+    <a href="{% url 'reports_dashboard' %}">
+        Reports Dashboard
+    </a>
+
+    <p>Report Date: {{ report_date }}</p>
+    <p>
+
+    <a href="{% url 'export_consolidated_student' student.id 'csv' %}">
+        Download Complete CSV Report
+    </a>
+
+    |
+
+    <a href="{% url 'export_consolidated_student' student.id 'pdf' %}">
+        Download Complete PDF Report
+    </a>
+
+</p>
+
+    <hr>
+
+
+    <!-- Personal Information -->
+
+    <h2>1. Student Information</h2>
+
+    <p>Student ID: {{ student.student_id }}</p>
+
+    <p>
+        Name:
+        {{ student.user.get_full_name|default:student.user.username }}
+    </p>
+
+    <p>Email: {{ student.user.email }}</p>
+
+    <p>Phone: {{ student.phone }}</p>
+
+    <p>Date of Birth: {{ student.date_of_birth }}</p>
+
+    <p>Gender: {{ student.get_gender_display }}</p>
+
+    <p>Qualification: {{ student.qualification }}</p>
+
+    <p>Address: {{ student.address }}</p>
+
+    <p>Joining Date: {{ student.joining_date }}</p>
+
+    <p>Status: {{ student.get_status_display }}</p>
+
+    <hr>
+
+
+    <!-- Course Information -->
+
+    <h2>2. Enrolled Courses</h2>
+
+    <p>Total Enrollments: {{ total_enrollments }}</p>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+
+            <th>Course Code</th>
+            <th>Course Name</th>
+            <th>Enrollment Date</th>
+            <th>Status</th>
+
+        </tr>
+
+        {% for enrollment in enrollments %}
+
+            <tr>
+
+                <td>{{ enrollment.course.course_code }}</td>
+
+                <td>{{ enrollment.course.course_name }}</td>
+
+                <td>{{ enrollment.enrollment_date }}</td>
+
+                <td>{{ enrollment.get_status_display }}</td>
+
+            </tr>
+
+        {% empty %}
+
+            <tr>
+                <td colspan="4">No enrollments found.</td>
+            </tr>
+
+        {% endfor %}
+
+    </table>
+
+    <hr>
+
+
+    <!-- Attendance -->
+
+    <h2>3. Attendance Summary</h2>
+
+    <p>Total Recorded Days: {{ total_attendance }}</p>
+
+    <p>Present Days: {{ present_days }}</p>
+
+    <p>Absent Days: {{ absent_days }}</p>
+
+    <p>Recorded Leave Days: {{ leave_days }}</p>
+
+    <p>Morning Sessions: {{ morning_sessions }}</p>
+
+    <p>Afternoon Sessions: {{ afternoon_sessions }}</p>
+
+    <p>
+
+        Attendance Percentage:
+
+        {% if total_attendance %}
+
+            <progress
+                value="{{ attendance_percentage }}"
+                max="100">
+            </progress>
+
+            {{ attendance_percentage }}%
+
+        {% else %}
+
+            No Attendance Records
+
+        {% endif %}
+
+    </p>
+
+    <h3>Recent Attendance — Last 10 Records</h3>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+
+            <th>Date</th>
+            <th>Check In</th>
+            <th>Lunch Out</th>
+            <th>Lunch Return</th>
+            <th>Check Out</th>
+            <th>Status</th>
+
+        </tr>
+
+        {% for record in recent_attendance %}
+
+            <tr>
+
+                <td>{{ record.date }}</td>
+
+                <td>
+                    {{ record.check_in|date:"h:i A"|default:"-" }}
+                </td>
+
+                <td>
+                    {{ record.lunch_out|date:"h:i A"|default:"-" }}
+                </td>
+
+                <td>
+                    {{ record.lunch_in|date:"h:i A"|default:"-" }}
+                </td>
+
+                <td>
+                    {{ record.check_out|date:"h:i A"|default:"-" }}
+                </td>
+
+                <td>{{ record.get_status_display }}</td>
+
+            </tr>
+
+        {% empty %}
+
+            <tr>
+                <td colspan="6">No attendance records.</td>
+            </tr>
+
+        {% endfor %}
+
+    </table>
+
+    <hr>
+
+
+    <!-- Leave Information -->
+
+    <h2>4. Leave History</h2>
+
+    <p>Approved Applications: {{ approved_leaves }}</p>
+
+    <p>Pending Applications: {{ pending_leaves }}</p>
+
+    <p>Rejected Applications: {{ rejected_leaves }}</p>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+
+            <th>Leave Type</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Total Days</th>
+            <th>Reason</th>
+            <th>Status</th>
+
+        </tr>
+
+        {% for leave in leaves %}
+
+            <tr>
+
+                <td>{{ leave.get_leave_type_display }}</td>
+
+                <td>{{ leave.start_date }}</td>
+
+                <td>{{ leave.end_date }}</td>
+
+                <td>{{ leave.total_days }}</td>
+
+                <td>{{ leave.reason }}</td>
+
+                <td>{{ leave.get_status_display }}</td>
+
+            </tr>
+
+        {% empty %}
+
+            <tr>
+                <td colspan="6">No leave applications.</td>
+            </tr>
+
+        {% endfor %}
+
+    </table>
+
+    <hr>
+
+
+    <!-- Financial Information -->
+
+    <h2>5. Financial Summary</h2>
+
+    <p>
+        Original Fees:
+        ₹{{ total_original_fee|floatformat:2 }}
+    </p>
+
+    <p>
+        Total Discount:
+        ₹{{ total_discount|floatformat:2 }}
+    </p>
+
+    <p>
+        Total Payable:
+        ₹{{ total_payable|floatformat:2 }}
+    </p>
+
+    <p style="color: green;">
+        Total Collected:
+        ₹{{ total_collected|floatformat:2 }}
+    </p>
+
+    <p style="color: red;">
+        Total Outstanding:
+        ₹{{ total_outstanding|floatformat:2 }}
+    </p>
+
+    <h3>Course-wise Fee Details</h3>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+
+            <th>Course</th>
+            <th>Original Fee</th>
+            <th>Discount</th>
+            <th>Payable</th>
+            <th>Collected</th>
+            <th>Outstanding</th>
+            <th>Action</th>
+
+        </tr>
+
+        {% for report in fee_reports %}
+
+            <tr>
+
+                <td>{{ report.course.course_name }}</td>
+
+                <td>₹{{ report.original_fee|floatformat:2 }}</td>
+
+                <td>₹{{ report.discount|floatformat:2 }}</td>
+
+                <td>₹{{ report.payable|floatformat:2 }}</td>
+
+                <td>₹{{ report.collected|floatformat:2 }}</td>
+
+                <td>₹{{ report.outstanding|floatformat:2 }}</td>
+
+                <td>
+
+                    <a href="{% url 'fee_account_detail' report.account.id %}">
+                        View Details
+                    </a>
+
+                </td>
+
+            </tr>
+
+        {% empty %}
+
+            <tr>
+                <td colspan="7">No configured fee accounts.</td>
+            </tr>
+
+        {% endfor %}
+
+    </table>
+
+    <h3>Payment History</h3>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+
+            <th>Receipt Number</th>
+            <th>Course</th>
+            <th>Date</th>
+            <th>Amount</th>
+            <th>Status</th>
+
+        </tr>
+
+        {% for payment in payments %}
+
+            <tr>
+
+                <td>{{ payment.receipt_number }}</td>
+
+                <td>
+                    {{ payment.fee_account.enrollment.course.course_name }}
+                </td>
+
+                <td>{{ payment.payment_date }}</td>
+
+                <td>₹{{ payment.amount|floatformat:2 }}</td>
+
+                <td>{{ payment.get_status_display }}</td>
+
+            </tr>
+
+        {% empty %}
+
+            <tr>
+                <td colspan="5">No payments found.</td>
+            </tr>
+
+        {% endfor %}
+
+    </table>
+
+    <hr>
+
+
+    <!-- Learning Progress -->
+
+    <h2>6. Course Learning Progress</h2>
+
+    {% for report in learning_reports %}
+
+        <h3>{{ report.course.course_name }}</h3>
+
+        <p>
+            Enrollment Status:
+            {{ report.enrollment.get_status_display }}
+        </p>
+
+        <p>
+
+            Completed Topics:
+
+            {{ report.completed_topics }}
+            /
+            {{ report.total_topics }}
+
+        </p>
+
+        <p>
+
+            {% if report.total_topics %}
+
+                <progress
+                    value="{{ report.progress_percentage }}"
+                    max="100">
+                </progress>
+
+                {{ report.progress_percentage }}%
+
+            {% else %}
+
+                No Topics Available
+
+            {% endif %}
+
+        </p>
+
+        <details>
+
+            <summary>View Topic-wise Progress</summary>
+
+            <br>
+
+            <table border="1" cellpadding="10">
+
+                <tr>
+
+                    <th>Topic</th>
+                    <th>Status</th>
+                    <th>Trainer Remarks</th>
+
+                </tr>
+
+                {% for item in report.topic_details %}
+
+                    <tr>
+
+                        <td>{{ item.topic.topic_name }}</td>
+
+                        <td>{{ item.status }}</td>
+
+                        <td>{{ item.remarks|default:"-" }}</td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="3">No topics found.</td>
+                    </tr>
+
+                {% endfor %}
+
+            </table>
+
+        </details>
+
+        <br>
+
+    {% empty %}
+
+        <p>No learning records available.</p>
+
+    {% endfor %}
+
+    <hr>
+
+
+    <!-- Practical Tasks -->
+
+    <h2>7. Practical Task Performance</h2>
+
+    <p>Total Tasks: {{ total_tasks }}</p>
+
+    <p>Completed Tasks: {{ completed_tasks }}</p>
+
+    <p>
+
+        Average Task Score:
+
+        {% if average_task_score is not None %}
+
+            {{ average_task_score|floatformat:2 }}/10
+
+        {% else %}
+
+            Not Evaluated
+
+        {% endif %}
+
+    </p>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+
+            <th>Course</th>
+            <th>Topic</th>
+            <th>Task</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Action</th>
+
+        </tr>
+
+        {% for task in tasks %}
+
+            <tr>
+
+                <td>{{ task.enrollment.course.course_name }}</td>
+
+                <td>{{ task.topic.topic_name }}</td>
+
+                <td>{{ task.title }}</td>
+
+                <td>{{ task.due_date }}</td>
+
+                <td>{{ task.get_status_display }}</td>
+
+                <td>
+
+                    <a href="{% url 'practical_task_detail' task.id %}">
+                        View Task
+                    </a>
+
+                </td>
+
+            </tr>
+
+        {% empty %}
+
+            <tr>
+                <td colspan="6">No practical tasks assigned.</td>
+            </tr>
+
+        {% endfor %}
+
+    </table>
+
+    <hr>
+
+
+    <!-- Presentations -->
+
+    <h2>8. Presentation Performance</h2>
+
+    <p>Total Non-cancelled Presentations: {{ total_presentations }}</p>
+
+    <p>Completed Presentations: {{ completed_presentations }}</p>
+
+    <p>
+
+        Average Presentation Score:
+
+        {% if average_presentation_score is not None %}
+
+            {{ average_presentation_score|floatformat:2 }}/10
+
+        {% else %}
+
+            Not Evaluated
+
+        {% endif %}
+
+    </p>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+
+            <th>Course</th>
+            <th>Presentation</th>
+            <th>Scheduled Date</th>
+            <th>Status</th>
+            <th>Score</th>
+            <th>Trainer Feedback</th>
+            <th>Action</th>
+
+        </tr>
+
+        {% for presentation in presentations %}
+
+            <tr>
+
+                <td>
+                    {{ presentation.enrollment.course.course_name }}
+                </td>
+
+                <td>{{ presentation.title }}</td>
+
+                <td>{{ presentation.scheduled_date }}</td>
+
+                <td>{{ presentation.get_status_display }}</td>
+
+                <td>
+
+                    {% if presentation.score is not None %}
+
+                        {{ presentation.score }}/10
+
+                    {% else %}
+
+                        Not Evaluated
+
+                    {% endif %}
+
+                </td>
+
+                <td>
+                    {{ presentation.trainer_feedback|default:"-" }}
+                </td>
+
+                <td>
+
+                    <a href="{% url 'presentation_detail' presentation.id %}">
+                        View Details
+                    </a>
+
+                </td>
+
+            </tr>
+
+        {% empty %}
+
+            <tr>
+                <td colspan="7">No presentations found.</td>
+            </tr>
+
+        {% endfor %}
+
+    </table>
+
+    <hr>
+
+
+    <!-- Attendance Chart -->
+
+    <h2>9. Attendance Distribution</h2>
+
+    <div style="max-width: 450px;">
+
+        <canvas id="attendanceChart"></canvas>
+
+    </div>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <script>
+
+        if (typeof Chart !== 'undefined') {
+
+            new Chart(
+                document.getElementById('attendanceChart'),
+                {
+
+                    type: 'doughnut',
+
+                    data: {
+
+                        labels: [
+                            'Present',
+                            'Absent',
+                            'Leave'
+                        ],
+
+                        datasets: [{
+
+                            data: [
+                                {{ present_days }},
+                                {{ absent_days }},
+                                {{ leave_days }}
+                            ],
+
+                            backgroundColor: [
+                                '#16a34a',
+                                '#dc2626',
+                                '#f59e0b'
+                            ]
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        plugins: {
+
+                            legend: {
+                                position: 'bottom'
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+    </script>
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>

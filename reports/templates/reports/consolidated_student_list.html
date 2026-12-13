@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Consolidated Student Reports | EduTrack</title>
+
+</head>
+
+<body>
+
+    <h1>Consolidated Student Reports</h1>
+
+    <a href="{% url 'reports_dashboard' %}">
+        Back to Reports Dashboard
+    </a>
+
+    <hr>
+
+    <p>Total Students: {{ total_students }}</p>
+
+    <h2>Select Student</h2>
+
+    <form method="GET">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search student name or ID"
+            value="{{ search }}"
+        >
+
+        <select name="status">
+
+            <option value="">All Status</option>
+
+            <option value="active"
+                {% if status == 'active' %}selected{% endif %}>
+                Active
+            </option>
+
+            <option value="inactive"
+                {% if status == 'inactive' %}selected{% endif %}>
+                Inactive
+            </option>
+
+            <option value="completed"
+                {% if status == 'completed' %}selected{% endif %}>
+                Completed
+            </option>
+
+            <option value="discontinued"
+                {% if status == 'discontinued' %}selected{% endif %}>
+                Discontinued
+            </option>
+
+        </select>
+
+        <button type="submit">Search</button>
+
+        <a href="{% url 'consolidated_student_list' %}">
+            Reset
+        </a>
+
+    </form>
+
+    <br>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+
+            <tr>
+
+                <th>Student ID</th>
+                <th>Student Name</th>
+                <th>Joining Date</th>
+                <th>Status</th>
+                <th>Action</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for student in page_obj %}
+
+                <tr>
+
+                    <td>{{ student.student_id }}</td>
+
+                    <td>
+                        {{ student.user.get_full_name|default:student.user.username }}
+                    </td>
+
+                    <td>{{ student.joining_date }}</td>
+
+                    <td>{{ student.get_status_display }}</td>
+
+                    <td>
+
+                        <a href="{% url 'consolidated_student_report' student.id %}">
+                            View Complete Report
+                        </a>
+
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="5">
+                        No students found.
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <br>
+
+    {% if page_obj.has_previous %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
+            Previous
+        </a>
+
+    {% endif %}
+
+    Page {{ page_obj.number }}
+    of {{ page_obj.paginator.num_pages }}
+
+    {% if page_obj.has_next %}
+
+        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
+            Next
+        </a>
+
+    {% endif %}
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>

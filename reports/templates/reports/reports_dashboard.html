@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Reports & Analytics | EduTrack</title>
+
+</head>
+
+<body>
+
+    <h1>Reports &amp; Analytics Dashboard</h1>
+
+    <a href="{% url 'dashboard' %}">
+        Back to Dashboard
+    </a>
+
+    <p>
+        Report Date: {{ today|date:"d M Y" }}
+    </p>
+
+    <hr>
+
+
+    <!-- Student Reports -->
+
+    <h2>Student Overview</h2>
+
+    <p>Total Students: {{ total_students }}</p>
+
+    <p>Active Students: {{ active_students }}</p>
+
+    <p>Completed Students: {{ completed_students }}</p>
+
+    <a href="{% url 'student_list' %}">
+        View Students
+    </a>
+    <br>
+
+<a href="{% url 'consolidated_student_list' %}">
+    Consolidated Student Reports
+</a>
+    <hr>
+
+
+    <!-- Trainer Reports -->
+
+    <h2>Trainer Overview</h2>
+
+    <p>Total Trainers: {{ total_trainers }}</p>
+
+    <p>Active Trainers: {{ active_trainers }}</p>
+
+    <a href="{% url 'trainer_list' %}">
+        View Trainers
+    </a>
+    <br>
+
+<a href="{% url 'trainer_performance_report' %}">
+    Trainer Performance Reports
+</a>
+
+    <hr>
+
+
+    <!-- Course Reports -->
+
+    <h2>Course Overview</h2>
+
+    <p>Total Courses: {{ total_courses }}</p>
+
+    <p>Active Courses: {{ active_courses }}</p>
+
+    <p>Active Enrollments: {{ active_enrollments }}</p>
+
+    <a href="{% url 'course_list' %}">
+        View Courses
+    </a>
+    <br>
+
+<a href="{% url 'course_performance_report' %}">
+    Course Performance Reports
+</a>
+
+    <hr>
+
+
+    <!-- Attendance Reports -->
+
+    <h2>Today's Attendance</h2>
+
+    <p>Present: {{ present_today }}</p>
+
+    <p>Recorded Absent: {{ absent_today }}</p>
+
+    <p>Recorded Leave: {{ leave_today }}</p>
+
+    <a href="{% url 'admin_attendance_analytics' %}">
+        Detailed Attendance Reports
+    </a>
+    <br>
+
+<a href="{% url 'attendance_leave_report' %}">
+    Combined Attendance &amp; Leave Reports
+</a>
+
+    <hr>
+
+
+    <!-- Financial Reports -->
+
+    <h2>Financial Overview</h2>
+
+    <p>
+        Total Collection:
+        ₹{{ total_collected|floatformat:2 }}
+    </p>
+
+    <p>
+        This Month's Collection:
+        ₹{{ monthly_collected|floatformat:2 }}
+    </p>
+
+    <p>
+        Today's Collection:
+        ₹{{ today_collected|floatformat:2 }}
+    </p>
+
+    <a href="{% url 'fee_analytics' %}">
+        Detailed Financial Reports
+    </a>
+
+    <br>
+
+    <a href="{% url 'pending_fees' %}">
+        Pending Fee Reports
+    </a>
+    <br>
+
+<a href="{% url 'financial_report' %}">
+    Consolidated Financial &amp; Collection Reports
+</a>
+
+    <hr>
+
+
+    <!-- Leave Reports -->
+
+    <h2>Leave Overview</h2>
+
+    <p>Pending Applications: {{ pending_leaves }}</p>
+
+    <p>Approved Applications: {{ approved_leaves }}</p>
+
+    <a href="{% url 'leave_analytics' %}">
+        Detailed Leave Reports
+    </a>
+
+    <hr>
+
+
+    <!-- Practical Task Reports -->
+
+    <h2>Practical Task Overview</h2>
+
+    <p>Total Tasks: {{ total_tasks }}</p>
+
+    <p>Completed Tasks: {{ completed_tasks }}</p>
+
+    <p>Pending Reviews: {{ pending_task_reviews }}</p>
+
+    <a href="{% url 'practical_task_list' %}">
+        View Practical Tasks
+    </a>
+
+    <hr>
+
+
+    <!-- Presentation Reports -->
+
+    <h2>Presentation Overview</h2>
+
+    <p>Total Presentations: {{ total_presentations }}</p>
+
+    <p>Completed Presentations: {{ completed_presentations }}</p>
+
+    <p>Upcoming Presentations: {{ upcoming_presentations }}</p>
+
+    <a href="{% url 'presentation_list' %}">
+        View Presentations
+    </a>
+
+    <hr>
+
+
+    <!-- Learning Reports -->
+
+    <h2>Learning &amp; Performance Reports</h2>
+
+    <ul>
+        <li>
+
+    <a href="{% url 'student_performance_report' %}">
+        Detailed Student Performance Reports
+    </a>
+
+</li>
+
+        <li>
+            <a href="{% url 'learning_analytics' %}">
+                Student Performance Analytics
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'learning_progress_list' %}">
+                Student Progress Reports
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'learning_audit_history' %}">
+                Learning Audit History
+            </a>
+        </li>
+
+    </ul>
+
+    <hr>
+
+
+    {% include 'notifications/notification_widget.html' %}
+
+</body>
+
+</html>
