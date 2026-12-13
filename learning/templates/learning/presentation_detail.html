@@ -130,6 +130,164 @@
         {% endif %}
 
     {% endif %}
+    <hr>
+
+<h2>Presentation Submission</h2>
+
+{% if latest_submission %}
+
+    <p style="color: green;">
+        <strong>Submission Status: Submitted</strong>
+    </p>
+
+    <p>
+        Latest Attempt:
+        {{ latest_submission.attempt_number }}
+    </p>
+
+    <p>
+        Submitted At:
+        {{ latest_submission.submitted_at|date:"d M Y, h:i A" }}
+    </p>
+
+    <p>
+
+        Submission Timing:
+
+        {% if latest_submission.is_late %}
+
+            <span style="color: red;">
+                Late Submission
+            </span>
+
+        {% else %}
+
+            <span style="color: green;">
+                On Time
+            </span>
+
+        {% endif %}
+
+    </p>
+
+    <p>
+        Remarks:
+        {{ latest_submission.remarks|default:"-" }}
+    </p>
+
+    <a href="{{ latest_submission.presentation_url }}"
+       target="_blank"
+       rel="noopener noreferrer">
+
+        Open Submitted Presentation
+
+    </a>
+
+{% else %}
+
+    <p style="color: orange;">
+        <strong>Submission Status: Not Submitted</strong>
+    </p>
+
+{% endif %}
+
+{% if can_submit %}
+
+    <br><br>
+
+    <a href="{% url 'submit_presentation' presentation.id %}">
+
+        {% if latest_submission %}
+
+            Update Presentation Submission
+
+        {% else %}
+
+            Submit Presentation
+
+        {% endif %}
+
+    </a>
+
+{% endif %}
+
+<hr>
+
+<h2>Submission History</h2>
+
+<table border="1" cellpadding="10">
+
+    <thead>
+
+        <tr>
+
+            <th>Attempt</th>
+            <th>Presentation</th>
+            <th>Remarks</th>
+            <th>Submitted At</th>
+            <th>Timing</th>
+
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        {% for submission in submissions %}
+
+            <tr>
+
+                <td>{{ submission.attempt_number }}</td>
+
+                <td>
+
+                    <a href="{{ submission.presentation_url }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+
+                        View Presentation
+
+                    </a>
+
+                </td>
+
+                <td>
+                    {{ submission.remarks|default:"-" }}
+                </td>
+
+                <td>
+                    {{ submission.submitted_at|date:"d M Y, h:i A" }}
+                </td>
+
+                <td>
+
+                    {% if submission.is_late %}
+                        Late
+                    {% else %}
+                        On Time
+                    {% endif %}
+
+                </td>
+
+            </tr>
+
+        {% empty %}
+
+            <tr>
+
+                <td colspan="5">
+                    No submissions available.
+                </td>
+
+            </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+<hr>
 
     {% if can_evaluate %}
 

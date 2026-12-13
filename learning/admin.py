@@ -4,6 +4,7 @@ from .models import ProgressAuditLog
 from .models import StudentTopicProgress
 from .models import PracticalTask, TaskSubmission
 from .models import StudentPresentation
+from .models import PresentationSubmission
 @admin.register(LearningMaterial)
 class LearningMaterialAdmin(admin.ModelAdmin):
 
@@ -212,6 +213,45 @@ class ProgressAuditLogAdmin(admin.ModelAdmin):
     )
 
     list_per_page = 20
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+@admin.register(PresentationSubmission)
+class PresentationSubmissionAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'presentation',
+        'submitted_by',
+        'attempt_number',
+        'is_late',
+        'submitted_at',
+    )
+
+    list_filter = (
+        'is_late',
+        'submitted_at',
+    )
+
+    search_fields = (
+        'presentation__title',
+        'submitted_by__username',
+    )
+
+    readonly_fields = (
+        'presentation',
+        'submitted_by',
+        'presentation_url',
+        'remarks',
+        'attempt_number',
+        'is_late',
+        'submitted_at',
+    )
 
     def has_add_permission(self, request):
         return False

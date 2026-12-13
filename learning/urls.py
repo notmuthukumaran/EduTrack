@@ -166,5 +166,10 @@ path(
     views.learning_audit_history,
     name='learning_audit_history'
 ),
+path(
+    'presentations/submit/<int:id>/',
+    views.submit_presentation,
+    name='submit_presentation'
+),
 
 ]

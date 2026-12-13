@@ -6,6 +6,8 @@ from django.shortcuts import (
 from django.urls import reverse
 from django.template.defaultfilters import date as format_date
 import csv
+from .models import PresentationSubmission
+from .forms import PresentationSubmissionForm
 
 from django.http import HttpResponse
 
@@ -1698,29 +1700,48 @@ def presentation_detail(request, id):
 
         return HttpResponseForbidden('Access denied.')
 
+    allowed_statuses = [
+        'scheduled',
+        'rescheduled',
+    ]
+
     can_update = (
         request.user.role == 'trainer'
-        and presentation.status in [
-            'scheduled',
-            'rescheduled',
-        ]
+        and presentation.status in allowed_statuses
         and get_editable_presentations(
             request.user
         ).filter(id=id).exists()
     )
+
+    can_submit = (
+        request.user.role == 'student'
+        and presentation.enrollment.status == 'active'
+        and presentation.status in allowed_statuses
+    )
+
+    submissions = presentation.submissions.select_related(
+        'submitted_by'
+    ).order_by('-attempt_number')
+
+    latest_submission = submissions.first()
 
     return render(
         request,
         'learning/presentation_detail.html',
         {
             'presentation': presentation,
+            'submissions': submissions,
+            'latest_submission': latest_submission,
+            'can_submit': can_submit,
             'can_update': can_update,
             'can_evaluate': (
                 can_update
-                and presentation.scheduled_date <= timezone.localdate()
+                and presentation.scheduled_date
+                <= timezone.localdate()
             ),
         }
     )
+
 @login_required
 @never_cache
 @require_http_methods(['GET', 'POST'])
@@ -1842,9 +1863,18 @@ def evaluate_presentation(request, id):
 
     else:
 
+        latest_submission = presentation.submissions.first()
+
         form = PresentationEvaluationForm(
-            instance=presentation
-        )
+            instance=presentation,
+            initial={
+                'presentation_url': (
+                latest_submission.presentation_url
+                if latest_submission
+                else presentation.presentation_url
+            )
+        }
+    )
 
     return render(
         request,
@@ -2355,5 +2385,223 @@ def learning_audit_history(request):
             'selected_module': module,
             'search': search,
             'filter_query': query.urlencode(),
+        }
+    )
+@login_required
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def submit_presentation(request, id):
+
+    if request.user.role != 'student':
+
+        return HttpResponseForbidden(
+            'Only students can submit presentations.'
+        )
+
+    presentation = get_object_or_404(
+        get_student_presentations(request.user).filter(
+            enrollment__status='active'
+        ),
+        id=id
+    )
+
+    allowed_statuses = [
+        'scheduled',
+        'rescheduled',
+    ]
+
+    if presentation.status not in allowed_statuses:
+
+        messages.error(
+            request,
+            'This presentation is not accepting submissions.'
+        )
+
+        return redirect(
+            'presentation_detail',
+            id=id
+        )
+
+    latest_submission = presentation.submissions.first()
+
+    if request.method == 'POST':
+
+        form = PresentationSubmissionForm(request.POST)
+
+        if form.is_valid():
+
+            try:
+
+                with transaction.atomic():
+
+                    presentation = get_object_or_404(
+                        get_student_presentations(
+                            request.user
+                        ).filter(
+                            enrollment__status='active'
+                        ).select_for_update(of=('self',)),
+                        id=id
+                    )
+
+                    if presentation.status not in allowed_statuses:
+
+                        messages.error(
+                            request,
+                            'Presentation status has changed.'
+                        )
+
+                        return redirect(
+                            'presentation_detail',
+                            id=id
+                        )
+
+                    latest_submission = (
+                        presentation.submissions.first()
+                    )
+
+                    submitted_url = form.cleaned_data[
+                        'presentation_url'
+                    ]
+
+                    submitted_remarks = form.cleaned_data[
+                        'remarks'
+                    ]
+
+                    # Prevent identical duplicate submissions
+
+                    if (
+                        latest_submission
+                        and latest_submission.presentation_url == submitted_url
+                        and latest_submission.remarks == submitted_remarks
+                    ):
+
+                        messages.info(
+                            request,
+                            'This presentation has already been submitted.'
+                        )
+
+                        return redirect(
+                            'presentation_detail',
+                            id=id
+                        )
+
+                    previous_data = (
+                        learning_snapshot(latest_submission)
+                        if latest_submission
+                        else {}
+                    )
+
+                    last_attempt = (
+                        presentation.submissions.aggregate(
+                            maximum=Max('attempt_number')
+                        )['maximum'] or 0
+                    )
+
+                    submission = form.save(commit=False)
+
+                    submission.presentation = presentation
+
+                    submission.submitted_by = request.user
+
+                    submission.attempt_number = (
+                        last_attempt + 1
+                    )
+
+                    submission.is_late = (
+                        timezone.localdate()
+                        > presentation.scheduled_date
+                    )
+
+                    submission.save()
+
+                    # Invalidate older presentation evaluation forms
+
+                    presentation.save(
+                        update_fields=['updated_at']
+                    )
+
+                    # Record submission history
+
+                    ProgressAuditLog.objects.create(
+                        module='presentation',
+                        action=(
+                            'resubmitted'
+                            if last_attempt
+                            else 'submitted'
+                        ),
+                        object_id=presentation.id,
+                        enrollment=presentation.enrollment,
+                        performed_by=request.user,
+                        previous_data=previous_data,
+                        updated_data=learning_snapshot(submission),
+                        remarks=(
+                            f'Submission attempt '
+                            f'{submission.attempt_number}'
+                        )
+                    )
+
+                    # Notify assigned trainers
+
+                    notify_course_trainers(
+                        enrollment=presentation.enrollment,
+                        sender=request.user,
+                        title='Presentation Submitted',
+                        message=(
+                            f'{request.user.get_full_name()} '
+                            f'has submitted the presentation '
+                            f'"{presentation.title}". '
+                            f'Attempt: {submission.attempt_number}.'
+                        ),
+                        event_key=(
+                            f'presentation-submission:'
+                            f'{submission.id}'
+                        ),
+                        target_url=reverse(
+                            'presentation_detail',
+                            args=[presentation.id]
+                        )
+                    )
+
+                messages.success(
+                    request,
+                    'Presentation submitted successfully.'
+                )
+
+                return redirect(
+                    'presentation_detail',
+                    id=id
+                )
+
+            except IntegrityError:
+
+                form.add_error(
+                    None,
+                    'Unable to submit. Please refresh and try again.'
+                )
+
+    else:
+
+        initial_data = {}
+
+        if latest_submission:
+
+            initial_data = {
+                'presentation_url': (
+                    latest_submission.presentation_url
+                ),
+                'remarks': latest_submission.remarks,
+            }
+
+        form = PresentationSubmissionForm(
+            initial=initial_data
+        )
+
+    return render(
+        request,
+        'learning/submit_presentation.html',
+        {
+            'presentation': presentation,
+            'form': form,
+            'latest_submission': latest_submission,
         }
     )

@@ -4,6 +4,8 @@ from .models import StudentTopicProgress
 from courses.models import Course, CourseTopic
 from .models import LearningMaterial
 from django.utils import timezone
+from urllib.parse import urlsplit
+from .models import PresentationSubmission
 from .models import StudentPresentation
 from .models import PracticalTask, TaskSubmission
 
@@ -664,3 +666,74 @@ class PresentationStatusForm(forms.Form):
                 )
 
         return cleaned_data
+class PresentationSubmissionForm(forms.ModelForm):
+
+    class Meta:
+
+        model = PresentationSubmission
+
+        fields = [
+            'presentation_url',
+            'remarks',
+        ]
+
+        widgets = {
+            'presentation_url': forms.URLInput(attrs={
+                'placeholder': 'https://drive.google.com/...',
+            }),
+
+            'remarks': forms.Textarea(attrs={
+                'rows': 4,
+                'placeholder': 'Additional remarks (optional)',
+            }),
+        }
+
+        labels = {
+            'presentation_url': 'Google Drive / Google Slides Link',
+        }
+
+    def clean_presentation_url(self):
+
+        url = self.cleaned_data['presentation_url'].strip()
+
+        parsed = urlsplit(url)
+
+        allowed_domains = [
+            'drive.google.com',
+            'docs.google.com',
+        ]
+
+        if (
+            parsed.scheme != 'https'
+            or parsed.hostname not in allowed_domains
+            or parsed.username
+            or parsed.password
+        ):
+
+            raise forms.ValidationError(
+                'Please enter a valid HTTPS Google Drive or Google Slides link.'
+            )
+
+        if parsed.hostname == 'docs.google.com':
+
+            if not parsed.path.startswith('/presentation/'):
+
+                raise forms.ValidationError(
+                    'Please enter a Google Slides presentation link.'
+                )
+
+        return url
+
+    def clean_remarks(self):
+
+        remarks = self.cleaned_data.get(
+            'remarks', ''
+        ).strip()
+
+        if len(remarks) > 2000:
+
+            raise forms.ValidationError(
+                'Remarks cannot exceed 2000 characters.'
+            )
+
+        return remarks

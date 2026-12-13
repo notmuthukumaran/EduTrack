@@ -825,3 +825,66 @@ class ProgressAuditLog(models.Model):
     def __str__(self):
 
         return f'{self.module} - {self.action}'
+class PresentationSubmission(models.Model):
+
+    presentation = models.ForeignKey(
+        StudentPresentation,
+        on_delete=models.PROTECT,
+        related_name='submissions'
+    )
+
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='presentation_submissions'
+    )
+
+    presentation_url = models.URLField(
+        max_length=1000
+    )
+
+    remarks = models.TextField(
+        blank=True
+    )
+
+    attempt_number = models.PositiveIntegerField(
+        default=1
+    )
+
+    is_late = models.BooleanField(
+        default=False
+    )
+
+    submitted_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+
+        ordering = ['-attempt_number']
+
+        constraints = [
+
+            models.UniqueConstraint(
+                fields=[
+                    'presentation',
+                    'attempt_number'
+                ],
+                name='unique_presentation_submission_attempt'
+            ),
+
+            models.CheckConstraint(
+                condition=models.Q(
+                    attempt_number__gte=1
+                ),
+                name='valid_presentation_submission_attempt'
+            ),
+
+        ]
+
+    def __str__(self):
+
+        return (
+            f'{self.presentation.title} - '
+            f'Attempt {self.attempt_number}'
+        )

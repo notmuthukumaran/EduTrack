@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Submit Presentation</title>
+
+</head>
+
+<body>
+
+    <h1>
+
+        {% if latest_submission %}
+            Update Presentation Submission
+        {% else %}
+            Submit Presentation
+        {% endif %}
+
+    </h1>
+
+    <a href="{% url 'presentation_detail' presentation.id %}">
+        Back to Presentation
+    </a>
+
+    <hr>
+
+    <h2>{{ presentation.title }}</h2>
+
+    <p>
+        Course:
+        {{ presentation.enrollment.course.course_name }}
+    </p>
+
+    <p>
+        Topic:
+        {{ presentation.topic.topic_name }}
+    </p>
+
+    <p>
+        Scheduled Date:
+        {{ presentation.scheduled_date }}
+    </p>
+
+    <p>
+        Duration:
+        {{ presentation.expected_duration }} minutes
+    </p>
+
+    <hr>
+
+    <h3>Submission Instructions</h3>
+
+    <ol>
+
+        <li>
+            Upload your PPT or PDF to Google Drive,
+            or create a Google Slides presentation.
+        </li>
+
+        <li>
+            Give your trainer viewing permission.
+        </li>
+
+        <li>
+            Copy the presentation sharing link.
+        </li>
+
+        <li>
+            Paste the link below and submit.
+        </li>
+
+    </ol>
+
+    <a href="https://drive.google.com/"
+       target="_blank"
+       rel="noopener noreferrer">
+
+        Open Google Drive
+
+    </a>
+
+    <hr>
+
+    {% if latest_submission %}
+
+        <p>
+            Previous Attempt:
+            {{ latest_submission.attempt_number }}
+        </p>
+
+        <p>
+            Last Submitted:
+            {{ latest_submission.submitted_at }}
+        </p>
+
+    {% endif %}
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+
+            {% if latest_submission %}
+                Update Submission
+            {% else %}
+                Submit Presentation
+            {% endif %}
+
+        </button>
+
+    </form>
+
+    <hr>
+
+    <p>
+        Note: Submitting your presentation does not
+        mark it as completed. Your trainer will evaluate
+        your presentation separately.
+    </p>
+
+</body>
+
+</html>
