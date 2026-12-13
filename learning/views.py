@@ -16,7 +16,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.db import transaction, IntegrityError
 from django.db.models import Max
-
+from .utils import get_learning_dashboard_data
 from .models import PracticalTask, TaskSubmission
 
 from .forms import (
@@ -1788,4 +1788,89 @@ def change_presentation_status(request, id):
             'form': form,
             'presentation': presentation,
         }
+    )
+# Admin learning dashboard
+
+@login_required
+@never_cache
+@require_GET
+def admin_learning_dashboard(request):
+
+    if request.user.role != 'admin':
+
+        return HttpResponseForbidden(
+            'Access denied.'
+        )
+
+    context = get_learning_dashboard_data(
+        request.user
+    )
+
+    context.update({
+        'page_title': 'Admin Learning Dashboard',
+        'portal_role': 'admin',
+    })
+
+    return render(
+        request,
+        'learning/learning_dashboard.html',
+        context
+    )
+
+
+# Trainer learning dashboard
+
+@login_required
+@never_cache
+@require_GET
+def trainer_learning_dashboard(request):
+
+    if request.user.role != 'trainer':
+
+        return HttpResponseForbidden(
+            'Access denied.'
+        )
+
+    context = get_learning_dashboard_data(
+        request.user
+    )
+
+    context.update({
+        'page_title': 'Trainer Learning Dashboard',
+        'portal_role': 'trainer',
+    })
+
+    return render(
+        request,
+        'learning/learning_dashboard.html',
+        context
+    )
+
+
+# Student learning dashboard
+
+@login_required
+@never_cache
+@require_GET
+def student_learning_dashboard(request):
+
+    if request.user.role != 'student':
+
+        return HttpResponseForbidden(
+            'Access denied.'
+        )
+
+    context = get_learning_dashboard_data(
+        request.user
+    )
+
+    context.update({
+        'page_title': 'My Learning Dashboard',
+        'portal_role': 'student',
+    })
+
+    return render(
+        request,
+        'learning/learning_dashboard.html',
+        context
     )

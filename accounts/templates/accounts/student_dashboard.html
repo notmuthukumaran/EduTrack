@@ -100,6 +100,37 @@
 </a>
 
 <br>
+<h2>Learning Management</h2>
+
+<a href="{% url 'student_learning_dashboard' %}">
+    My Learning Dashboard
+</a>
+
+<br>
+
+<a href="{% url 'student_learning_materials' %}">
+    My Learning Materials
+</a>
+
+<br>
+
+<a href="{% url 'student_learning_progress' %}">
+    My Learning Progress
+</a>
+
+<br>
+
+<a href="{% url 'student_practical_tasks' %}">
+    My Practical Tasks
+</a>
+
+<br>
+
+<a href="{% url 'presentation_list' %}">
+    My Presentations
+</a>
+
+<br>
 <hr>
 
     <form method="POST" action="{% url 'logout' %}">

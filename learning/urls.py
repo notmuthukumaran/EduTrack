@@ -132,5 +132,22 @@ path(
     views.change_presentation_status,
     name='change_presentation_status'
 ),
+path(
+    'dashboard/admin/',
+    views.admin_learning_dashboard,
+    name='admin_learning_dashboard'
+),
+
+path(
+    'dashboard/trainer/',
+    views.trainer_learning_dashboard,
+    name='trainer_learning_dashboard'
+),
+
+path(
+    'dashboard/student/',
+    views.student_learning_dashboard,
+    name='student_learning_dashboard'
+),
 
 ]

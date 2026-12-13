@@ -4,6 +4,16 @@ from .models import PracticalTask
 from courses.models import Enrollment, CourseTopic
 from .models import StudentTopicProgress
 from .models import StudentPresentation
+from django.utils import timezone
+from django.db.models import Count, Avg, Q
+
+from .models import (
+    LearningMaterial,
+    StudentTopicProgress,
+    PracticalTask,
+    TaskSubmission,
+    StudentPresentation,
+)
 def get_manageable_courses(user):
 
     courses = Course.objects.filter(
@@ -244,3 +254,362 @@ def get_editable_presentations(user):
     return get_manageable_presentations(user).filter(
         enrollment__in=get_editable_task_enrollments(user)
     )
+def get_learning_dashboard_data(user):
+
+    today = timezone.localdate()
+
+    is_student = user.role == 'student'
+
+    # Role-based data access
+
+    if is_student:
+
+        enrollments = get_student_enrollments(user)
+
+        courses = get_student_learning_courses(user)
+
+        tasks = get_student_tasks(user)
+
+        presentations = get_student_presentations(user)
+
+    else:
+
+        enrollments = get_manageable_enrollments(user)
+
+        courses = get_manageable_courses(user)
+
+        tasks = get_manageable_tasks(user)
+
+        presentations = get_manageable_presentations(user)
+
+        if user.role == 'admin':
+
+            courses = Course.objects.all()
+
+    materials = LearningMaterial.objects.filter(
+        course__in=courses
+    )
+
+    if is_student:
+
+        materials = materials.filter(
+            is_active=True
+        )
+
+    # Student progress
+
+    enrollments = enrollments.order_by(
+        'student__student_id',
+        'course__course_name',
+        'id',
+    )
+
+    progress_rows = [
+        get_enrollment_progress(enrollment)
+        for enrollment in enrollments
+    ]
+
+    total_topics = sum(
+        row['total_topics']
+        for row in progress_rows
+    )
+
+    completed_topics = sum(
+        row['completed']
+        for row in progress_rows
+    )
+
+    in_progress_topics = sum(
+        row['in_progress']
+        for row in progress_rows
+    )
+
+    not_started_topics = sum(
+        row['not_started']
+        for row in progress_rows
+    )
+
+    overall_progress = round(
+        (completed_topics / total_topics) * 100,
+        2
+    ) if total_topics else 0
+
+    # Practical task summary
+
+    task_summary = tasks.aggregate(
+
+        total=Count('id'),
+
+        assigned=Count(
+            'id',
+            filter=Q(status='assigned')
+        ),
+
+        submitted=Count(
+            'id',
+            filter=Q(status='submitted')
+        ),
+
+        revision=Count(
+            'id',
+            filter=Q(status='revision_required')
+        ),
+
+        completed=Count(
+            'id',
+            filter=Q(status='completed')
+        ),
+
+        overdue=Count(
+            'id',
+            filter=Q(
+                status__in=[
+                    'assigned',
+                    'revision_required',
+                ],
+                due_date__lt=today
+            )
+        ),
+
+    )
+
+    task_completion_percentage = round(
+        (
+            task_summary['completed']
+            / task_summary['total']
+        ) * 100,
+        2
+    ) if task_summary['total'] else 0
+
+    # Presentation summary
+
+    presentation_summary = presentations.aggregate(
+
+        total=Count('id'),
+
+        scheduled=Count(
+            'id',
+            filter=Q(status='scheduled')
+        ),
+
+        rescheduled=Count(
+            'id',
+            filter=Q(status='rescheduled')
+        ),
+
+        completed=Count(
+            'id',
+            filter=Q(status='completed')
+        ),
+
+        not_presented=Count(
+            'id',
+            filter=Q(status='not_presented')
+        ),
+
+        cancelled=Count(
+            'id',
+            filter=Q(status='cancelled')
+        ),
+
+        overdue=Count(
+            'id',
+            filter=Q(
+                status__in=[
+                    'scheduled',
+                    'rescheduled',
+                ],
+                scheduled_date__lt=today
+            )
+        ),
+
+    )
+
+    # Average practical task score
+
+    average_task_score = TaskSubmission.objects.filter(
+        task__in=tasks,
+        review_status='accepted',
+        score__isnull=False,
+    ).aggregate(
+        average=Avg('score')
+    )['average']
+
+    # Average presentation score
+
+    average_presentation_score = presentations.filter(
+        status='completed',
+        score__isnull=False,
+    ).aggregate(
+        average=Avg('score')
+    )['average']
+
+    # Upcoming presentations
+
+    upcoming_presentations = presentations.filter(
+        status__in=[
+            'scheduled',
+            'rescheduled',
+        ],
+        scheduled_date__gte=today,
+    ).order_by(
+        'scheduled_date',
+        'id',
+    )[:5]
+
+    # Pending practical tasks
+
+    pending_tasks = tasks.filter(
+        status__in=[
+            'assigned',
+            'revision_required',
+        ]
+    ).order_by(
+        'due_date',
+        'id',
+    )[:5]
+
+    # Submissions awaiting review
+
+    pending_reviews = tasks.filter(
+        status='submitted'
+    ).order_by(
+        'updated_at',
+        'id',
+    )[:5]
+
+    # Recent learning materials
+
+    recent_materials = materials.filter(
+        is_active=True
+    ).select_related(
+        'course',
+        'topic',
+    ).order_by(
+        '-created_at',
+        '-id',
+    )[:5]
+
+    # Recent completed presentations
+
+    recent_presentations = presentations.filter(
+        status='completed'
+    ).order_by(
+        '-evaluated_at',
+        '-id',
+    )[:5]
+
+    # Chart data
+
+    progress_chart = {
+        'labels': [
+            'Completed',
+            'In Progress',
+            'Not Started',
+        ],
+        'values': [
+            completed_topics,
+            in_progress_topics,
+            not_started_topics,
+        ],
+    }
+
+    task_chart = {
+        'labels': [
+            'Assigned',
+            'Submitted',
+            'Revision Required',
+            'Completed',
+        ],
+        'values': [
+            task_summary['assigned'],
+            task_summary['submitted'],
+            task_summary['revision'],
+            task_summary['completed'],
+        ],
+    }
+
+    presentation_chart = {
+        'labels': [
+            'Scheduled',
+            'Rescheduled',
+            'Completed',
+            'Not Presented',
+            'Cancelled',
+        ],
+        'values': [
+            presentation_summary['scheduled'],
+            presentation_summary['rescheduled'],
+            presentation_summary['completed'],
+            presentation_summary['not_presented'],
+            presentation_summary['cancelled'],
+        ],
+    }
+
+    return {
+
+        'total_students': enrollments.values(
+            'student_id'
+        ).distinct().order_by().count(),
+
+        'total_courses': courses.count(),
+
+        'total_enrollments': len(progress_rows),
+
+        'total_materials': materials.count(),
+
+        'active_materials': materials.filter(
+            is_active=True
+        ).count(),
+
+        'total_topics': total_topics,
+
+        'completed_topics': completed_topics,
+
+        'in_progress_topics': in_progress_topics,
+
+        'not_started_topics': not_started_topics,
+
+        'overall_progress': overall_progress,
+
+        'progress_rows': progress_rows,
+
+        'task_summary': task_summary,
+
+        'task_completion_percentage': (
+            task_completion_percentage
+        ),
+
+        'presentation_summary': presentation_summary,
+
+        'average_task_score': (
+            round(average_task_score, 2)
+            if average_task_score is not None
+            else None
+        ),
+
+        'average_presentation_score': (
+            round(average_presentation_score, 2)
+            if average_presentation_score is not None
+            else None
+        ),
+
+        'upcoming_presentations': upcoming_presentations,
+
+        'pending_tasks': pending_tasks,
+
+        'pending_reviews': pending_reviews,
+
+        'recent_materials': recent_materials,
+
+        'recent_presentations': recent_presentations,
+
+        'progress_chart': progress_chart,
+
+        'task_chart': task_chart,
+
+        'presentation_chart': presentation_chart,
+
+        'today': today,
+
+    }
