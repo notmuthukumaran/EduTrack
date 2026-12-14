@@ -2,7 +2,7 @@ from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.contrib import messages
 from .models import User
-
+from django.http import JsonResponse
 
 class SingleSessionMiddleware:
 
@@ -32,6 +32,18 @@ class SingleSessionMiddleware:
                         'Your session has expired or your '
                         'account was logged in on another device.'
                     )
+                if request.path.startswith('/api/'):
+
+                    return JsonResponse({
+
+        'message': (
+            'Your session has expired or '
+            'your account was logged in on another device.'
+        ),
+
+        'code': 'session_expired',
+
+    }, status=401)
 
                     return redirect('login')
 
