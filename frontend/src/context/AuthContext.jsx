@@ -1,20 +1,17 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useState,
 } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
 
+import { AuthContext } from './AuthContextValue'
+
 import {
   loginUser,
   logoutUser,
   getCurrentUser,
 } from '../api/auth'
-
-
-const AuthContext = createContext(null)
 
 
 export function AuthProvider({ children }) {
@@ -24,6 +21,56 @@ export function AuthProvider({ children }) {
   const [sessionError, setSessionError] = useState(false)
 
   const queryClient = useQueryClient()
+
+
+  useEffect(() => {
+
+    let cancelled = false
+
+    getCurrentUser()
+
+      .then((currentUser) => {
+
+        if (!cancelled) {
+
+          setUser(currentUser)
+          setSessionError(false)
+
+        }
+
+      })
+
+      .catch((error) => {
+
+        if (!cancelled) {
+
+          setUser(null)
+
+          setSessionError(
+            ![401, 403].includes(error.response?.status)
+          )
+
+        }
+
+      })
+
+      .finally(() => {
+
+        if (!cancelled) {
+
+          setLoading(false)
+
+        }
+
+      })
+
+    return () => {
+
+      cancelled = true
+
+    }
+
+  }, [])
 
 
   async function restoreSession() {
@@ -41,11 +88,9 @@ export function AuthProvider({ children }) {
 
       setUser(null)
 
-      if (![401, 403].includes(error.response?.status)) {
-
-        setSessionError(true)
-
-      }
+      setSessionError(
+        ![401, 403].includes(error.response?.status)
+      )
 
     } finally {
 
@@ -56,13 +101,6 @@ export function AuthProvider({ children }) {
   }
 
 
-  useEffect(() => {
-
-    restoreSession()
-
-  }, [])
-
-
   async function login(credentials) {
 
     const data = await loginUser(credentials)
@@ -70,7 +108,6 @@ export function AuthProvider({ children }) {
     queryClient.clear()
 
     setUser(data.user)
-
     setSessionError(false)
 
     return data.user
@@ -85,6 +122,7 @@ export function AuthProvider({ children }) {
     queryClient.clear()
 
     setUser(null)
+    setSessionError(false)
 
   }
 
@@ -108,12 +146,5 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
 
   )
-
-}
-
-
-export function useAuth() {
-
-  return useContext(AuthContext)
 
 }

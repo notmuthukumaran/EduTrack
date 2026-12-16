@@ -1,6 +1,32 @@
 from django.urls import path
 from .dashboard import dashboard_api
 from . import views
+from .portal_course_views import (
+    student_courses_api,
+    student_course_detail_api,
+    trainer_courses_api,
+    trainer_course_detail_api,
+)
+from .enrollment_views import (
+    course_enrollment_list_create_api,
+    available_course_students_api,
+    course_enrollment_detail_api,
+)
+from .course_trainer_views import (
+    course_trainer_list_create_api,
+    available_course_trainers_api,
+    course_trainer_status_api,
+)
+from .topic_views import (
+    course_topic_list_create_api,
+    course_topic_detail_api,
+    course_syllabus_api,
+)
+from .course_views import (
+    course_list_create_api,
+    course_detail_api,
+    course_status_api,
+)
 from .trainer_views import (
     trainer_list_create_api,
     trainer_detail_api,
@@ -119,6 +145,109 @@ path(
     'trainers/<int:id>/status/',
     trainer_status_api,
     name='api_trainer_status'
+),
+# Course Management APIs
+
+path(
+    'courses/',
+    course_list_create_api,
+    name='api_course_list_create',
+),
+
+path(
+    'courses/<int:id>/',
+    course_detail_api,
+    name='api_course_detail',
+),
+
+path(
+    'courses/<int:id>/status/',
+    course_status_api,
+    name='api_course_status',
+),
+# Course Topic and Syllabus APIs
+
+path(
+    'courses/<int:course_id>/topics/',
+    course_topic_list_create_api,
+    name='api_course_topics',
+),
+
+path(
+    'courses/<int:course_id>/topics/<int:topic_id>/',
+    course_topic_detail_api,
+    name='api_course_topic_detail',
+),
+
+path(
+    'courses/<int:course_id>/syllabus/',
+    course_syllabus_api,
+    name='api_course_syllabus',
+),
+# Course Trainer Assignment APIs
+
+path(
+    'courses/<int:course_id>/trainers/',
+    course_trainer_list_create_api,
+    name='api_course_trainers',
+),
+
+path(
+    'courses/<int:course_id>/trainers/available/',
+    available_course_trainers_api,
+    name='api_available_course_trainers',
+),
+
+path(
+    'courses/<int:course_id>/trainers/<int:assignment_id>/status/',
+    course_trainer_status_api,
+    name='api_course_trainer_status',
+),
+# Student Enrollment APIs
+
+path(
+    'courses/<int:course_id>/enrollments/',
+    course_enrollment_list_create_api,
+    name='api_course_enrollments',
+),
+
+path(
+    'courses/<int:course_id>/students/available/',
+    available_course_students_api,
+    name='api_available_course_students',
+),
+
+path(
+    'courses/<int:course_id>/enrollments/<int:enrollment_id>/',
+    course_enrollment_detail_api,
+    name='api_course_enrollment_detail',
+),
+# Student Course Portal
+
+path(
+    'student/courses/',
+    student_courses_api,
+    name='api_student_courses',
+),
+
+path(
+    'student/courses/<int:course_id>/',
+    student_course_detail_api,
+    name='api_student_course_detail',
+),
+
+# Trainer Course Portal
+
+path(
+    'trainer/courses/',
+    trainer_courses_api,
+    name='api_trainer_courses',
+),
+
+path(
+    'trainer/courses/<int:course_id>/',
+    trainer_course_detail_api,
+    name='api_trainer_course_detail',
 ),
 
 ]

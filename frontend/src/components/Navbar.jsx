@@ -15,7 +15,7 @@ import {
 
 import { toast } from 'sonner'
 
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 
 import { getApiError } from '../utils/apiError'
 

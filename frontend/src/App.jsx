@@ -4,14 +4,11 @@ import {
   Navigate,
 } from 'react-router-dom'
 
-import {
-  AuthProvider,
-  useAuth,
-} from './context/AuthContext'
+import { AuthProvider } from './context/AuthContext'
+import { useAuth } from './hooks/useAuth'
 
 import ProtectedRoute from './routes/ProtectedRoute'
 import DashboardLayout from './layouts/DashboardLayout'
-
 import Login from './pages/auth/Login'
 import Dashboard from './pages/Dashboard'
 import ComingSoon from './pages/ComingSoon'
@@ -28,9 +25,30 @@ import TrainerList from './pages/admin/TrainerList'
 import TrainerForm from './pages/admin/TrainerForm'
 import TrainerDetail from './pages/admin/TrainerDetail'
 
+// Course Management
+
+import CourseList from './pages/admin/CourseList'
+import CourseForm from './pages/admin/CourseForm'
+import CourseDetail from './pages/admin/CourseDetail'
+import CourseTopics from './pages/admin/CourseTopics'
+import CourseTrainers from './pages/admin/CourseTrainers'
+import CourseEnrollments from './pages/admin/CourseEnrollments'
+
+// Student Course Portal
+
+import StudentCourses from './pages/student/StudentCourses'
+import StudentCourseDetail from './pages/student/StudentCourseDetail'
+
+// Trainer Course Portal
+
+import TrainerCourses from './pages/trainer/TrainerCourses'
+import TrainerCourseDetail from './pages/trainer/TrainerCourseDetail'
+
 // Personal Profile
 
 import PersonalProfile from './pages/shared/PersonalProfile'
+
+// Common Components
 
 import LoadingScreen from './components/LoadingScreen'
 
@@ -50,12 +68,10 @@ function HomeRedirect() {
   }
 
   return (
-
     <Navigate
       to={`/${user.role}/dashboard`}
       replace
     />
-
   )
 
 }
@@ -76,7 +92,6 @@ function AppRoutes() {
         path="/login"
         element={<Login />}
       />
-
 
       {['admin', 'trainer', 'student'].map((role) => (
 
@@ -154,6 +169,86 @@ function AppRoutes() {
                   element={<TrainerForm />}
                 />
 
+
+                {/* Course Management */}
+
+                <Route
+                  path="courses"
+                  element={<CourseList />}
+                />
+
+                <Route
+                  path="courses/add"
+                  element={<CourseForm key="add-course" />}
+                />
+
+                <Route
+                  path="courses/:id"
+                  element={<CourseDetail />}
+                />
+
+                <Route
+                  path="courses/:id/edit"
+                  element={<CourseForm key="edit-course" />}
+                />
+
+                <Route
+                  path="courses/:id/topics"
+                  element={<CourseTopics />}
+                />
+
+                <Route
+                  path="courses/:id/trainers"
+                  element={<CourseTrainers />}
+                />
+
+                <Route
+                  path="courses/:id/enrollments"
+                  element={<CourseEnrollments />}
+                />
+
+              </>
+
+            )}
+
+
+            {/* Student Course Portal */}
+
+            {role === 'student' && (
+
+              <>
+
+                <Route
+                  path="courses"
+                  element={<StudentCourses />}
+                />
+
+                <Route
+                  path="courses/:id"
+                  element={<StudentCourseDetail />}
+                />
+
+              </>
+
+            )}
+
+
+            {/* Trainer Course Portal */}
+
+            {role === 'trainer' && (
+
+              <>
+
+                <Route
+                  path="courses"
+                  element={<TrainerCourses />}
+                />
+
+                <Route
+                  path="courses/:id"
+                  element={<TrainerCourseDetail />}
+                />
+
               </>
 
             )}
@@ -183,14 +278,14 @@ function AppRoutes() {
 
                 if (
                   role === 'admin' &&
-                  ['students', 'trainers'].includes(item.path)
+                  ['students', 'trainers', 'courses'].includes(item.path)
                 ) {
                   return false
                 }
 
                 if (
                   ['student', 'trainer'].includes(role) &&
-                  item.path === 'profile'
+                  ['profile', 'courses'].includes(item.path)
                 ) {
                   return false
                 }
@@ -217,6 +312,8 @@ function AppRoutes() {
 
       ))}
 
+
+      {/* Invalid URL Redirect */}
 
       <Route
         path="*"
