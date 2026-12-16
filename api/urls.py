@@ -1,6 +1,34 @@
 from django.urls import path
 from .dashboard import dashboard_api
 from . import views
+from .attendance_views import (
+    attendance_config_api,
+    verify_attendance_gps_api,
+    attendance_location_api,
+    attendance_qr_api,
+    verify_attendance_qr_api,
+)
+from .admin_attendance_analytics_views import (
+    admin_attendance_analytics_api
+)
+from .attendance_history_views import (
+    student_attendance_history_api
+)
+from .admin_attendance_views import (
+    admin_attendance_list_create_api,
+    admin_attendance_detail_api,
+    admin_attendance_corrections_api,
+    available_attendance_students_api,
+)
+from .attendance_views import (
+    attendance_lunch_out_api,
+    attendance_lunch_return_api,
+)
+from .attendance_views import (
+    student_today_attendance_api,
+    attendance_check_in_api,
+    attendance_check_out_api,
+)
 from .portal_course_views import (
     student_courses_api,
     student_course_detail_api,
@@ -249,5 +277,102 @@ path(
     trainer_course_detail_api,
     name='api_trainer_course_detail',
 ),
+# Attendance Verification APIs
 
+path(
+    'attendance/config/',
+    attendance_config_api,
+    name='api_attendance_config'
+),
+
+path(
+    'attendance/verify-gps/',
+    verify_attendance_gps_api,
+    name='api_attendance_verify_gps'
+),
+
+path(
+    'attendance/location/',
+    attendance_location_api,
+    name='api_attendance_location'
+),
+
+path(
+    'attendance/qr/',
+    attendance_qr_api,
+    name='api_attendance_qr'
+),
+
+path(
+    'attendance/verify-qr/',
+    verify_attendance_qr_api,
+    name='api_attendance_verify_qr'
+),
+# Student Attendance APIs
+
+path(
+    'attendance/today/',
+    student_today_attendance_api,
+    name='api_student_today_attendance'
+),
+
+path(
+    'attendance/check-in/',
+    attendance_check_in_api,
+    name='api_attendance_check_in'
+),
+
+path(
+    'attendance/check-out/',
+    attendance_check_out_api,
+    name='api_attendance_check_out'
+),
+# Lunch Attendance APIs
+
+path(
+    'attendance/lunch-out/',
+    attendance_lunch_out_api,
+    name='api_attendance_lunch_out'
+),
+
+path(
+    'attendance/lunch-return/',
+    attendance_lunch_return_api,
+    name='api_attendance_lunch_return'
+),
+# Admin Attendance Management APIs
+
+path(
+    'attendance/manage/',
+    admin_attendance_list_create_api,
+    name='api_admin_attendance_list_create'
+),
+
+path(
+    'attendance/manage/students/available/',
+    available_attendance_students_api,
+    name='api_available_attendance_students'
+),
+
+path(
+    'attendance/manage/<int:id>/',
+    admin_attendance_detail_api,
+    name='api_admin_attendance_detail'
+),
+
+path(
+    'attendance/manage/<int:id>/corrections/',
+    admin_attendance_corrections_api,
+    name='api_admin_attendance_corrections'
+),
+path(
+    'attendance/history/',
+    student_attendance_history_api,
+    name='api_student_attendance_history'
+),
+path(
+    'attendance/analytics/',
+    admin_attendance_analytics_api,
+    name='api_admin_attendance_analytics'
+),
 ]

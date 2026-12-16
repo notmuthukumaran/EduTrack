@@ -3,17 +3,20 @@ import {
   Route,
   Navigate,
 } from 'react-router-dom'
-
+import AttendanceList from './pages/admin/AttendanceList'
+import AttendanceAnalytics from './pages/admin/AttendanceAnalytics'
+import AttendanceForm from './pages/admin/AttendanceForm'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './hooks/useAuth'
-
+import AttendanceCorrections from './pages/admin/AttendanceCorrections'
 import ProtectedRoute from './routes/ProtectedRoute'
 import DashboardLayout from './layouts/DashboardLayout'
 import Login from './pages/auth/Login'
 import Dashboard from './pages/Dashboard'
 import ComingSoon from './pages/ComingSoon'
-
+import AttendanceQR from './pages/admin/AttendanceQR'
 // Student Management
+import StudentAttendanceHistory from './pages/student/StudentAttendanceHistory'
 
 import StudentList from './pages/admin/StudentList'
 import StudentForm from './pages/admin/StudentForm'
@@ -43,6 +46,10 @@ import StudentCourseDetail from './pages/student/StudentCourseDetail'
 
 import TrainerCourses from './pages/trainer/TrainerCourses'
 import TrainerCourseDetail from './pages/trainer/TrainerCourseDetail'
+
+// Student Attendance
+
+import StudentAttendance from './pages/student/StudentAttendance'
 
 // Personal Profile
 
@@ -206,17 +213,50 @@ function AppRoutes() {
                   path="courses/:id/enrollments"
                   element={<CourseEnrollments />}
                 />
+                {/* Attendance Management */}
+
+<Route
+  path="attendance"
+  element={<AttendanceList />}
+/>
+
+<Route
+  path="attendance/add"
+  element={<AttendanceForm key="add-attendance" />}
+/>
+
+<Route
+  path="attendance/:id/edit"
+  element={<AttendanceForm key="edit-attendance" />}
+/>
+
+<Route
+  path="attendance/:id/corrections"
+  element={<AttendanceCorrections />}
+/>
+
+<Route
+  path="attendance/qr"
+  element={<AttendanceQR />}
+/>     
+<Route
+  path="attendance/analytics"
+  element={<AttendanceAnalytics />}
+/>       
+                
 
               </>
 
             )}
 
 
-            {/* Student Course Portal */}
+            {/* Student Portal */}
 
             {role === 'student' && (
 
               <>
+
+                {/* Student Courses */}
 
                 <Route
                   path="courses"
@@ -227,6 +267,18 @@ function AppRoutes() {
                   path="courses/:id"
                   element={<StudentCourseDetail />}
                 />
+
+
+                {/* Student Attendance */}
+
+                <Route
+                  path="attendance"
+                  element={<StudentAttendance />}
+                />
+                <Route
+  path="attendance/history"
+  element={<StudentAttendanceHistory />}
+/>
 
               </>
 
@@ -277,15 +329,27 @@ function AppRoutes() {
                 }
 
                 if (
-                  role === 'admin' &&
-                  ['students', 'trainers', 'courses'].includes(item.path)
+  role === 'admin' &&
+  [
+    'students',
+    'trainers',
+    'courses',
+    'attendance'
+  ].includes(item.path)
+) {
+  return false
+}
+
+                if (
+                  ['student', 'trainer'].includes(role) &&
+                  ['profile', 'courses'].includes(item.path)
                 ) {
                   return false
                 }
 
                 if (
-                  ['student', 'trainer'].includes(role) &&
-                  ['profile', 'courses'].includes(item.path)
+                  role === 'student' &&
+                  item.path === 'attendance'
                 ) {
                   return false
                 }
