@@ -5,6 +5,39 @@ from .fee_analytics_views import (
     fee_analytics_api,
     export_fee_analytics_api,
 )
+from .learning_analytics_views import (
+    learning_analytics_api,
+    export_learning_analytics_api,
+    learning_audit_history_api,
+)
+from .learning_task_views import (
+    practical_task_list_api,
+    practical_task_options_api,
+    assign_practical_task_api,
+    practical_task_detail_api,
+    submit_practical_task_api,
+    review_practical_task_api,
+)
+
+from .learning_presentation_views import (
+    presentation_list_api,
+    schedule_presentation_api,
+    presentation_detail_api,
+    submit_presentation_api,
+    evaluate_presentation_api,
+    change_presentation_status_api,
+)
+from .learning_views import (
+    learning_material_list_api,
+    learning_material_options_api,
+    create_learning_material_api,
+    learning_material_detail_api,
+    change_learning_material_status_api,
+    learning_progress_list_api,
+    learning_progress_detail_api,
+    update_topic_progress_api,
+    learning_dashboard_api,
+)
 from .leave_analytics_views import (
     leave_analytics_api,
     export_leave_analytics_api,
@@ -568,5 +601,160 @@ path(
     'leaves/analytics/export/',
     export_leave_analytics_api,
     name='export_leave_analytics_api'
+),
+# ==================================================
+# LEARNING MANAGEMENT
+# ==================================================
+
+path(
+    'learning/dashboard/',
+    learning_dashboard_api,
+    name='learning_dashboard_api'
+),
+
+path(
+    'learning/materials/',
+    learning_material_list_api,
+    name='learning_material_list_api'
+),
+
+path(
+    'learning/materials/options/',
+    learning_material_options_api,
+    name='learning_material_options_api'
+),
+
+path(
+    'learning/materials/create/',
+    create_learning_material_api,
+    name='create_learning_material_api'
+),
+
+path(
+    'learning/materials/<int:id>/',
+    learning_material_detail_api,
+    name='learning_material_detail_api'
+),
+
+path(
+    'learning/materials/<int:id>/status/',
+    change_learning_material_status_api,
+    name='change_learning_material_status_api'
+),
+
+# Topic Progress
+
+path(
+    'learning/progress/',
+    learning_progress_list_api,
+    name='learning_progress_list_api'
+),
+
+path(
+    'learning/progress/<int:enrollment_id>/',
+    learning_progress_detail_api,
+    name='learning_progress_detail_api'
+),
+
+path(
+    'learning/progress/<int:enrollment_id>/topics/<int:topic_id>/',
+    update_topic_progress_api,
+    name='update_topic_progress_api'
+),
+# ==================================================
+# PRACTICAL TASK MANAGEMENT
+# ==================================================
+
+path(
+    'learning/tasks/',
+    practical_task_list_api,
+    name='practical_task_list_api'
+),
+
+path(
+    'learning/tasks/options/',
+    practical_task_options_api,
+    name='practical_task_options_api'
+),
+
+path(
+    'learning/tasks/assign/<int:enrollment_id>/',
+    assign_practical_task_api,
+    name='assign_practical_task_api'
+),
+
+path(
+    'learning/tasks/<int:id>/',
+    practical_task_detail_api,
+    name='practical_task_detail_api'
+),
+
+path(
+    'learning/tasks/<int:id>/submit/',
+    submit_practical_task_api,
+    name='submit_practical_task_api'
+),
+
+path(
+    'learning/tasks/<int:id>/review/',
+    review_practical_task_api,
+    name='review_practical_task_api'
+),
+
+# ==================================================
+# PRESENTATION MANAGEMENT
+# ==================================================
+
+path(
+    'learning/presentations/',
+    presentation_list_api,
+    name='presentation_list_api'
+),
+
+path(
+    'learning/presentations/schedule/<int:enrollment_id>/',
+    schedule_presentation_api,
+    name='schedule_presentation_api'
+),
+
+path(
+    'learning/presentations/<int:id>/',
+    presentation_detail_api,
+    name='presentation_detail_api'
+),
+
+path(
+    'learning/presentations/<int:id>/submit/',
+    submit_presentation_api,
+    name='submit_presentation_api'
+),
+
+path(
+    'learning/presentations/<int:id>/evaluate/',
+    evaluate_presentation_api,
+    name='evaluate_presentation_api'
+),
+
+path(
+    'learning/presentations/<int:id>/status/',
+    change_presentation_status_api,
+    name='change_presentation_status_api'
+),
+path(
+    "learning/analytics/",
+    learning_analytics_api,
+    name="api_learning_analytics",
+),
+
+path(
+    "learning/analytics/export/",
+    export_learning_analytics_api,
+    name="api_export_learning_analytics",
+),
+
+path(
+    "learning/audit-history/",
+    learning_audit_history_api,
+    name="api_learning_audit_history",
 ),
 ]

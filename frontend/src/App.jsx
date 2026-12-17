@@ -4,6 +4,23 @@ import {
   Navigate,
 } from 'react-router-dom'
 import LeaveAnalytics from "./pages/admin/LeaveAnalytics";
+import LearningDashboard from "./pages/shared/learning/LearningDashboard";
+import PracticalTaskList from "./pages/shared/learning/PracticalTaskList";
+import PresentationList from "./pages/shared/learning/PresentationList";
+import LearningAnalytics from "./pages/admin/LearningAnalytics";
+
+import LearningAuditHistory from "./pages/admin/LearningAuditHistory";
+import PresentationForm from "./pages/shared/learning/PresentationForm";
+
+import PresentationDetail from "./pages/shared/learning/PresentationDetail";
+import PracticalTaskForm from "./pages/shared/learning/PracticalTaskForm";
+
+import PracticalTaskDetail from "./pages/shared/learning/PracticalTaskDetail";
+import LearningMaterials from "./pages/shared/learning/LearningMaterials";
+import LearningProgress from "./pages/shared/learning/LearningProgress";
+
+import LearningProgressDetail from "./pages/shared/learning/LearningProgressDetail";
+import LearningMaterialForm from "./pages/shared/learning/LearningMaterialForm";
 import AttendanceList from './pages/admin/AttendanceList'
 import FeeList from './pages/admin/FeeList'
 import LeaveList from "./pages/shared/LeaveList";
@@ -140,7 +157,62 @@ function AppRoutes() {
               path="dashboard"
               element={<Dashboard />}
             />
+            {/* Shared Learning Progress Routes */}
 
+<Route
+    path="learning/progress"
+    element={<LearningProgress />}
+/>
+
+<Route
+    path="learning/progress/:enrollmentId"
+    element={<LearningProgressDetail />}
+/>
+{/* Shared Practical Task Routes */}
+
+<Route
+    path="learning/tasks"
+    element={<PracticalTaskList />}
+/>
+
+<Route
+    path="learning/tasks/:id"
+    element={<PracticalTaskDetail />}
+/>
+{/* Shared Presentation Routes */}
+
+<Route
+    path="presentations"
+    element={<PresentationList />}
+/>
+
+<Route
+    path="presentations/:id"
+    element={<PresentationDetail />}
+/>
+
+{/* Trainer Presentation Scheduling */}
+
+{role === "trainer" && (
+
+    <Route
+        path="presentations/schedule"
+        element={<PresentationForm />}
+    />
+
+)}
+
+{/* Trainer Task Assignment */}
+
+{role === "trainer" && (
+
+    <Route
+        path="learning/tasks/assign"
+        element={<PracticalTaskForm />}
+    />
+    
+
+)}
 
             {/* Admin Management Routes */}
 
@@ -327,6 +399,34 @@ function AppRoutes() {
 />
 
 <Route path="leaves/:id" element={<LeaveDetail />} />
+<Route
+    path="learning"
+    element={<LearningDashboard />}
+/>
+
+<Route
+    path="learning/materials"
+    element={<LearningMaterials />}
+/>
+
+<Route
+    path="learning/materials/add"
+    element={<LearningMaterialForm />}
+/>
+
+<Route
+    path="learning/materials/:id/edit"
+    element={<LearningMaterialForm />}
+/>
+<Route
+    path="learning/analytics"
+    element={<LearningAnalytics />}
+/>
+
+<Route
+    path="learning/audit-history"
+    element={<LearningAuditHistory />}
+/>
                 
 
               </>
@@ -379,6 +479,15 @@ function AppRoutes() {
 <Route path="leaves" element={<LeaveList />} />
 
 <Route path="leaves/:id" element={<LeaveDetail />} />
+<Route
+    path="learning"
+    element={<LearningDashboard />}
+/>
+
+<Route
+    path="learning/materials"
+    element={<LearningMaterials />}
+/>
               </>
 
             )}
@@ -399,6 +508,25 @@ function AppRoutes() {
                   path="courses/:id"
                   element={<TrainerCourseDetail />}
                 />
+                <Route
+    path="learning"
+    element={<LearningDashboard />}
+/>
+
+<Route
+    path="learning/materials"
+    element={<LearningMaterials />}
+/>
+
+<Route
+    path="learning/materials/add"
+    element={<LearningMaterialForm />}
+/>
+
+<Route
+    path="learning/materials/:id/edit"
+    element={<LearningMaterialForm />}
+/>
 
               </>
 
@@ -423,9 +551,11 @@ function AppRoutes() {
 
               .filter((item) => {
 
-                if (item.path === 'dashboard') {
-                  return false
-                }
+                if (
+    ['dashboard', 'learning', 'presentations'].includes(item.path)
+) {
+    return false
+}
 
                 if (
     role === "admin" &&
