@@ -5,6 +5,22 @@ from .fee_analytics_views import (
     fee_analytics_api,
     export_fee_analytics_api,
 )
+from .leave_analytics_views import (
+    leave_analytics_api,
+    export_leave_analytics_api,
+)
+from .admin_leave_views import (
+    admin_leave_list_api,
+    admin_leave_detail_api,
+    admin_review_leave_api,
+    admin_cancel_leave_api,
+    admin_leave_audit_api,
+)
+from .student_leave_views import (
+    student_leave_list_create_api,
+    student_leave_detail_api,
+    student_cancel_leave_api,
+)
 from .fee_pending_views import (
     pending_fees_api,
     admin_installment_tracking_api,
@@ -489,5 +505,68 @@ path(
     'fees/analytics/export/',
     export_fee_analytics_api,
     name='export_fee_analytics_api'
+),
+# Student Leave Management
+
+path(
+    'student/leaves/',
+    student_leave_list_create_api,
+    name='student_leave_list_create_api'
+),
+
+path(
+    'student/leaves/<int:id>/',
+    student_leave_detail_api,
+    name='student_leave_detail_api'
+),
+
+path(
+    'student/leaves/<int:id>/cancel/',
+    student_cancel_leave_api,
+    name='student_cancel_leave_api'
+),
+# Admin Leave Management
+
+path(
+    'leaves/',
+    admin_leave_list_api,
+    name='admin_leave_list_api'
+),
+
+path(
+    'leaves/<int:id>/',
+    admin_leave_detail_api,
+    name='admin_leave_detail_api'
+),
+
+path(
+    'leaves/<int:id>/review/',
+    admin_review_leave_api,
+    name='admin_review_leave_api'
+),
+
+path(
+    'leaves/<int:id>/cancel/',
+    admin_cancel_leave_api,
+    name='admin_cancel_leave_api'
+),
+
+path(
+    'leaves/<int:id>/audit/',
+    admin_leave_audit_api,
+    name='admin_leave_audit_api'
+),
+# Leave Analytics
+
+path(
+    'leaves/analytics/',
+    leave_analytics_api,
+    name='leave_analytics_api'
+),
+
+path(
+    'leaves/analytics/export/',
+    export_leave_analytics_api,
+    name='export_leave_analytics_api'
 ),
 ]

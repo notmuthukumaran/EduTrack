@@ -3,8 +3,11 @@ import {
   Route,
   Navigate,
 } from 'react-router-dom'
+import LeaveAnalytics from "./pages/admin/LeaveAnalytics";
 import AttendanceList from './pages/admin/AttendanceList'
 import FeeList from './pages/admin/FeeList'
+import LeaveList from "./pages/shared/LeaveList";
+import LeaveDetail from "./pages/shared/LeaveDetail";
 import FeeInstallments from './pages/admin/FeeInstallments'
 import FeeForm from './pages/admin/FeeForm'
 import StudentFees from './pages/student/StudentFees'
@@ -316,6 +319,14 @@ function AppRoutes() {
     path="fees/accounts/:id/audit"
     element={<FeeAuditHistory />}
 />
+<Route path="leaves" element={<LeaveList />} />
+
+<Route
+    path="leaves/analytics"
+    element={<LeaveAnalytics />}
+/>
+
+<Route path="leaves/:id" element={<LeaveDetail />} />
                 
 
               </>
@@ -365,6 +376,9 @@ function AppRoutes() {
     path="fees/payments/:paymentId/receipt"
     element={<FeeReceipt />}
 />
+<Route path="leaves" element={<LeaveList />} />
+
+<Route path="leaves/:id" element={<LeaveDetail />} />
               </>
 
             )}
@@ -414,16 +428,17 @@ function AppRoutes() {
                 }
 
                 if (
-  role === 'admin' &&
-  [
-    'students',
-    'trainers',
-    'courses',
-    'attendance',
-    'fees'
-  ].includes(item.path)
+    role === "admin" &&
+    [
+        "students",
+        "trainers",
+        "courses",
+        "attendance",
+        "fees",
+        "leaves",
+    ].includes(item.path)
 ) {
-  return false
+    return false;
 }
 
                 if (
@@ -434,10 +449,10 @@ function AppRoutes() {
                 }
 
                 if (
-    role === 'student' &&
-    ['attendance', 'fees'].includes(item.path)
+    role === "student" &&
+    ["attendance", "fees", "leaves"].includes(item.path)
 ) {
-    return false
+    return false;
 }
 
                 return true
