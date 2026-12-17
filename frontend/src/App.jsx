@@ -4,6 +4,20 @@ import {
   Navigate,
 } from 'react-router-dom'
 import AttendanceList from './pages/admin/AttendanceList'
+import FeeList from './pages/admin/FeeList'
+import FeeInstallments from './pages/admin/FeeInstallments'
+import FeeForm from './pages/admin/FeeForm'
+import StudentFees from './pages/student/StudentFees'
+import StudentFeeDetail from './pages/student/StudentFeeDetail'
+import FeePaymentForm from './pages/admin/FeePaymentForm'
+import FeePaymentHistory from './pages/admin/FeePaymentHistory'
+import FeePaymentCancellation from './pages/admin/FeePaymentCancellation'
+import FeeReceipt from './pages/shared/FeeReceipt'
+import FeeAuditHistory from './pages/admin/FeeAuditHistory'
+import FeeAnalytics from './pages/admin/FeeAnalytics'
+import PendingFees from './pages/admin/PendingFees'
+import FeeInstallmentTracking from './pages/admin/FeeInstallmentTracking'
+import FeeDetail from './pages/admin/FeeDetail'
 import AttendanceAnalytics from './pages/admin/AttendanceAnalytics'
 import AttendanceForm from './pages/admin/AttendanceForm'
 import { AuthProvider } from './context/AuthContext'
@@ -238,11 +252,70 @@ function AppRoutes() {
 <Route
   path="attendance/qr"
   element={<AttendanceQR />}
-/>     
+/>
+
 <Route
   path="attendance/analytics"
   element={<AttendanceAnalytics />}
-/>       
+/>            
+              {/* Fee Management */}
+
+<Route
+    path="fees"
+    element={<FeeList />}
+/>
+<Route
+    path="fees/analytics"
+    element={<FeeAnalytics />}
+/>
+<Route
+    path="fees/pending"
+    element={<PendingFees />}
+/>
+
+<Route
+    path="fees/accounts/:id/tracking"
+    element={<FeeInstallmentTracking />}
+/>
+
+<Route
+    path="fees/configure/:enrollmentId"
+    element={<FeeForm key="configure-fee" />}
+/>
+
+<Route
+    path="fees/accounts/:id"
+    element={<FeeDetail />}
+/>
+
+<Route
+    path="fees/accounts/:id/edit"
+    element={<FeeForm key="edit-fee" />}
+/>
+<Route
+    path="fees/accounts/:id/installments"
+    element={<FeeInstallments />}
+/>
+<Route
+    path="fees/accounts/:id/payments/add"
+    element={<FeePaymentForm />}
+/>
+<Route
+    path="fees/accounts/:id/payments"
+    element={<FeePaymentHistory />}
+/>
+<Route
+    path="fees/payments/:paymentId/cancel"
+    element={<FeePaymentCancellation />}
+/>
+<Route
+    path="fees/payments/:paymentId/receipt"
+    element={<FeeReceipt />}
+/>
+<Route
+    path="fees/accounts/:id/audit"
+    element={<FeeAuditHistory />}
+/>
                 
 
               </>
@@ -279,7 +352,19 @@ function AppRoutes() {
   path="attendance/history"
   element={<StudentAttendanceHistory />}
 />
+<Route
+    path="fees"
+    element={<StudentFees />}
+/>
+<Route
+    path="fees/:id"
+    element={<StudentFeeDetail />}
+/>
 
+<Route
+    path="fees/payments/:paymentId/receipt"
+    element={<FeeReceipt />}
+/>
               </>
 
             )}
@@ -334,7 +419,8 @@ function AppRoutes() {
     'students',
     'trainers',
     'courses',
-    'attendance'
+    'attendance',
+    'fees'
   ].includes(item.path)
 ) {
   return false
@@ -348,11 +434,11 @@ function AppRoutes() {
                 }
 
                 if (
-                  role === 'student' &&
-                  item.path === 'attendance'
-                ) {
-                  return false
-                }
+    role === 'student' &&
+    ['attendance', 'fees'].includes(item.path)
+) {
+    return false
+}
 
                 return true
 

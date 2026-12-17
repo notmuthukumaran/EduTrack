@@ -1,12 +1,39 @@
 from django.urls import path
 from .dashboard import dashboard_api
 from . import views
+from .fee_analytics_views import (
+    fee_analytics_api,
+    export_fee_analytics_api,
+)
+from .fee_pending_views import (
+    pending_fees_api,
+    admin_installment_tracking_api,
+)
 from .attendance_views import (
     attendance_config_api,
     verify_attendance_gps_api,
     attendance_location_api,
     attendance_qr_api,
     verify_attendance_qr_api,
+)
+from .student_fee_views import (
+    student_fee_list_api,
+    student_fee_detail_api,
+)
+from .fee_payment_views import (
+    fee_payment_list_create_api,
+    cancel_fee_payment_api,
+    fee_receipt_api,
+    fee_audit_history_api,
+)
+from .fee_installment_views import (
+    fee_installment_list_create_api,
+    fee_installment_detail_api,
+)
+from .fee_account_views import (
+    fee_enrollment_list_api,
+    configure_fee_api,
+    fee_account_detail_api,
 )
 from .admin_attendance_analytics_views import (
     admin_attendance_analytics_api
@@ -374,5 +401,93 @@ path(
     'attendance/analytics/',
     admin_attendance_analytics_api,
     name='api_admin_attendance_analytics'
+),
+# Fee Account Management
+
+path(
+    'fees/enrollments/',
+    fee_enrollment_list_api,
+    name='api_fee_enrollment_list'
+),
+
+path(
+    'fees/enrollments/<int:enrollment_id>/configure/',
+    configure_fee_api,
+    name='api_configure_fee'
+),
+
+path(
+    'fees/accounts/<int:id>/',
+    fee_account_detail_api,
+    name='api_fee_account_detail'
+),
+# Fee Installment Management
+
+path(
+    'fees/accounts/<int:id>/installments/',
+    fee_installment_list_create_api,
+    name='api_fee_installment_list_create'
+),
+
+path(
+    'fees/installments/<int:installment_id>/',
+    fee_installment_detail_api,
+    name='api_fee_installment_detail'
+),
+# Fee Payment Management
+
+path(
+    'fees/accounts/<int:id>/payments/',
+    fee_payment_list_create_api,
+    name='api_fee_payment_list_create'
+),
+
+path(
+    'fees/payments/<int:payment_id>/cancel/',
+    cancel_fee_payment_api,
+    name='api_cancel_fee_payment'
+),
+
+path(
+    'fees/payments/<int:payment_id>/receipt/',
+    fee_receipt_api,
+    name='api_fee_receipt'
+),
+
+path(
+    'fees/accounts/<int:id>/audit/',
+    fee_audit_history_api,
+    name='api_fee_audit_history'
+),
+path(
+    'student/fees/',
+    student_fee_list_api,
+    name='student_fee_list_api'
+),
+path(
+    'student/fees/<int:id>/',
+    student_fee_detail_api,
+    name='student_fee_detail_api'
+),
+path(
+    'fees/analytics/',
+    fee_analytics_api,
+    name='fee_analytics_api'
+),
+path(
+    'fees/pending/',
+    pending_fees_api,
+    name='pending_fees_api'
+),
+
+path(
+    'fees/accounts/<int:id>/tracking/',
+    admin_installment_tracking_api,
+    name='admin_installment_tracking_api'
+),
+path(
+    'fees/analytics/export/',
+    export_fee_analytics_api,
+    name='export_fee_analytics_api'
 ),
 ]
