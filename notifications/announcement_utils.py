@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
-from django.urls import reverse
+
 from django.utils import timezone
 
 from courses.models import Enrollment, CourseTrainer
@@ -166,10 +166,7 @@ def publish_announcement_now(announcement_id, actor=None):
                 category='announcement',
                 priority=announcement.priority,
                 event_key=f'announcement:{announcement.id}',
-                target_url=reverse(
-                    'my_announcement_detail',
-                    kwargs={'id': announcement.id}
-                )
+                target_url=f'/{user.role}/announcements/inbox/{announcement.id}'
             )
 
             delivered_count += 1

@@ -5,6 +5,21 @@ from .fee_analytics_views import (
     fee_analytics_api,
     export_fee_analytics_api,
 )
+from .announcement_views import (
+    announcement_list_api,
+    announcement_options_api,
+    announcement_create_api,
+    announcement_detail_api,
+    announcement_action_api,
+    my_announcements_api,
+    my_announcement_detail_api,
+)
+from .notification_views import (
+    notification_list_api,
+    notification_preview_api,
+    mark_notification_read_api,
+    mark_all_notifications_read_api,
+)
 from .learning_analytics_views import (
     learning_analytics_api,
     export_learning_analytics_api,
@@ -756,5 +771,73 @@ path(
     "learning/audit-history/",
     learning_audit_history_api,
     name="api_learning_audit_history",
+),
+path(
+    "notifications/",
+    notification_list_api,
+    name="api_notification_list",
+),
+
+path(
+    "notifications/preview/",
+    notification_preview_api,
+    name="api_notification_preview",
+),
+
+path(
+    "notifications/<int:id>/read/",
+    mark_notification_read_api,
+    name="api_notification_read",
+),
+
+path(
+    "notifications/read-all/",
+    mark_all_notifications_read_api,
+    name="api_notification_read_all",
+),
+# Announcement Management
+
+path(
+    "announcements/",
+    announcement_list_api,
+    name="api_announcement_list",
+),
+
+path(
+    "announcements/options/",
+    announcement_options_api,
+    name="api_announcement_options",
+),
+
+path(
+    "announcements/create/",
+    announcement_create_api,
+    name="api_announcement_create",
+),
+
+path(
+    "announcements/<int:id>/",
+    announcement_detail_api,
+    name="api_announcement_detail",
+),
+
+path(
+    "announcements/<int:id>/action/",
+    announcement_action_api,
+    name="api_announcement_action",
+),
+
+# Received Announcements
+
+path(
+    "announcements/mine/",
+    my_announcements_api,
+    name="api_my_announcements",
+),
+
+path(
+    "announcements/mine/<int:id>/",
+    my_announcement_detail_api,
+    name="api_my_announcement_detail",
 ),
 ]

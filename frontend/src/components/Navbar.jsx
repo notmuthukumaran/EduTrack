@@ -1,13 +1,9 @@
 import { useState } from 'react'
 
-import {
-  Link,
-  useNavigate,
-} from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 
 import {
   Menu,
-  Bell,
   ChevronDown,
   LogOut,
   LoaderCircle,
@@ -18,6 +14,8 @@ import { toast } from 'sonner'
 import { useAuth } from '../hooks/useAuth'
 
 import { getApiError } from '../utils/apiError'
+
+import NotificationBell from './common/NotificationBell'
 
 
 export default function Navbar({ onMenuClick }) {
@@ -97,16 +95,12 @@ export default function Navbar({ onMenuClick }) {
 
       <div className="flex items-center gap-4">
 
-        <Link
-          to={`/${user.role}/notifications`}
-          aria-label="Notifications"
-          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-        >
+        {/* Notification Bell */}
 
-          <Bell size={22} />
+        <NotificationBell />
 
-        </Link>
 
+        {/* User Profile Dropdown */}
 
         <div className="relative">
 

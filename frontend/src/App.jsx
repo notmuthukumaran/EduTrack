@@ -4,11 +4,14 @@ import {
   Navigate,
 } from 'react-router-dom'
 import LeaveAnalytics from "./pages/admin/LeaveAnalytics";
+import AnnouncementList from "./pages/shared/AnnouncementList";
+import AnnouncementDetail from "./pages/shared/AnnouncementDetail";
+import AnnouncementForm from "./pages/admin/AnnouncementForm";
 import LearningDashboard from "./pages/shared/learning/LearningDashboard";
 import PracticalTaskList from "./pages/shared/learning/PracticalTaskList";
 import PresentationList from "./pages/shared/learning/PresentationList";
 import LearningAnalytics from "./pages/admin/LearningAnalytics";
-
+import NotificationList from "./pages/shared/NotificationList";
 import LearningAuditHistory from "./pages/admin/LearningAuditHistory";
 import PresentationForm from "./pages/shared/learning/PresentationForm";
 
@@ -199,6 +202,64 @@ function AppRoutes() {
         path="presentations/schedule"
         element={<PresentationForm />}
     />
+
+)}
+
+{/* Shared Notification Route */}
+
+<Route
+    path="notifications"
+    element={<NotificationList />}
+/>
+{/* Shared Announcement Routes */}
+
+<Route
+    path="announcements"
+    element={
+        <AnnouncementList
+            key={`${role}-announcements`}
+        />
+    }
+/>
+
+<Route
+    path="announcements/inbox"
+    element={
+        <AnnouncementList
+            key={`${role}-inbox`}
+            inbox
+        />
+    }
+/>
+
+<Route
+    path="announcements/inbox/:id"
+    element={<AnnouncementDetail inbox />}
+/>
+
+
+{/* Admin Announcement Management */}
+
+{role === "admin" && (
+
+    <>
+
+        <Route
+            path="announcements/create"
+            element={<AnnouncementForm />}
+        />
+
+        <Route
+            path="announcements/:id"
+            element={<AnnouncementDetail />}
+        />
+
+        <Route
+            path="announcements/:id/edit"
+            element={<AnnouncementForm />}
+        />
+
+    </>
 
 )}
 
@@ -552,7 +613,13 @@ function AppRoutes() {
               .filter((item) => {
 
                 if (
-    ['dashboard', 'learning', 'presentations'].includes(item.path)
+    [
+        "dashboard",
+        "learning",
+        "presentations",
+        "notifications",
+        "announcements",
+    ].includes(item.path)
 ) {
     return false
 }
