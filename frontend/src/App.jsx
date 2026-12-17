@@ -14,7 +14,11 @@ import LearningAnalytics from "./pages/admin/LearningAnalytics";
 import NotificationList from "./pages/shared/NotificationList";
 import LearningAuditHistory from "./pages/admin/LearningAuditHistory";
 import PresentationForm from "./pages/shared/learning/PresentationForm";
+import ReportsDashboard from "./pages/admin/reports/ReportsDashboard";
 
+import ReportPage from "./pages/admin/reports/ReportPage";
+
+import ConsolidatedStudentReport from "./pages/admin/reports/ConsolidatedStudentReport";
 import PresentationDetail from "./pages/shared/learning/PresentationDetail";
 import PracticalTaskForm from "./pages/shared/learning/PracticalTaskForm";
 
@@ -488,6 +492,22 @@ function AppRoutes() {
     path="learning/audit-history"
     element={<LearningAuditHistory />}
 />
+{/* Reports Management */}
+
+<Route
+    path="reports"
+    element={<ReportsDashboard />}
+/>
+
+<Route
+    path="reports/:type"
+    element={<ReportPage />}
+/>
+
+<Route
+    path="reports/students/:id"
+    element={<ConsolidatedStudentReport />}
+/>
                 
 
               </>
@@ -619,6 +639,7 @@ function AppRoutes() {
         "presentations",
         "notifications",
         "announcements",
+        "reports",
     ].includes(item.path)
 ) {
     return false

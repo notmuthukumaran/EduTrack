@@ -5,6 +5,7 @@ from .fee_analytics_views import (
     fee_analytics_api,
     export_fee_analytics_api,
 )
+from . import report_views
 from .announcement_views import (
     announcement_list_api,
     announcement_options_api,
@@ -839,5 +840,55 @@ path(
     "announcements/mine/<int:id>/",
     my_announcement_detail_api,
     name="api_my_announcement_detail",
+),
+# Reports Management
+
+path(
+    'reports/dashboard/',
+    report_views.reports_dashboard_api,
+),
+
+path(
+    'reports/student-performance/',
+    report_views.student_performance_api,
+),
+
+path(
+    'reports/attendance-leave/',
+    report_views.attendance_leave_report_api,
+),
+
+path(
+    'reports/financial/',
+    report_views.financial_report_api,
+),
+
+path(
+    'reports/course-performance/',
+    report_views.course_performance_api,
+),
+
+path(
+    'reports/trainer-performance/',
+    report_views.trainer_performance_api,
+),
+
+path(
+    'reports/students/',
+    report_views.consolidated_student_list_api,
+),
+
+path(
+    'reports/students/<int:id>/',
+    report_views.consolidated_student_report_api,
+),
+path(
+    'reports/export/<str:report_type>/<str:file_format>/',
+    report_views.export_report_api,
+),
+
+path(
+    'reports/students/<int:id>/export/<str:file_format>/',
+    report_views.export_consolidated_student_api,
 ),
 ]
