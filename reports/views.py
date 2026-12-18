@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from institute_settings.models import InstituteSettings
 from django.http import HttpResponseForbidden
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -1139,7 +1140,7 @@ def export_consolidated_student(
 
         return export_csv(
             filename,
-            ['EduTrack - Consolidated Student Report'],
+            [f'{InstituteSettings.get_settings().institute_name} - Consolidated Student Report'],
             rows
         )
 

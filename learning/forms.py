@@ -1,3 +1,4 @@
+from institute_settings.models import InstituteSettings
 from django import forms
 from django.core.validators import URLValidator
 from .models import StudentTopicProgress
@@ -373,13 +374,19 @@ class StudentPresentationForm(forms.ModelForm):
             }),
             'expected_duration': forms.NumberInput(attrs={
                 'min': 1,
-                'max': 60,
+                'max': 120,
             }),
         }
 
     def __init__(self, *args, enrollment=None, **kwargs):
 
         super().__init__(*args, **kwargs)
+
+        if not self.instance.pk:
+            duration = InstituteSettings.get_settings().default_presentation_duration
+            self.initial['expected_duration'] = duration
+            self.fields['expected_duration'].required = False
+
 
         self.enrollment = enrollment
 
@@ -400,6 +407,14 @@ class StudentPresentationForm(forms.ModelForm):
         self.fields['scheduled_date'].widget.attrs['min'] = (
             timezone.localdate().isoformat()
         )
+
+    def clean_expected_duration(self):
+        duration = self.cleaned_data.get('expected_duration')
+        if duration is None:
+            duration = InstituteSettings.get_settings().default_presentation_duration
+        field = self.fields['expected_duration']
+        field.run_validators(duration)
+        return duration
 
     def clean_title(self):
 

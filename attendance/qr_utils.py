@@ -3,13 +3,20 @@ import time
 import qrcode
 
 from io import BytesIO
-from django.conf import settings
 from django.core import signing
 
 from .models import InstituteLocation
+from institute_settings.models import InstituteSettings
 
 
 QR_SALT = 'edutrack-attendance-qr'
+
+
+def get_qr_interval():
+
+    config = InstituteSettings.get_settings()
+
+    return config.qr_refresh_interval
 
 
 def generate_qr_token():
@@ -21,13 +28,14 @@ def generate_qr_token():
     if not institute:
         return None
 
-    interval = settings.ATTENDANCE_QR_INTERVAL
+    interval = get_qr_interval()
 
     current_slot = int(time.time()) // interval
 
     payload = {
         'purpose': 'attendance',
         'institute_id': institute.id,
+        'interval': interval,
         'slot': current_slot
     }
 
@@ -38,7 +46,8 @@ def generate_qr_token():
 
 def verify_qr_token(token):
 
-    if not token or len(token) > 2048:
+    if not isinstance(token, str) or not token or len(token) > 2048:
+
         return False, 'Invalid QR code.'
 
     signer = signing.Signer(salt=QR_SALT)
@@ -59,7 +68,14 @@ def verify_qr_token(token):
 
         return False, 'Invalid attendance QR code.'
 
-    interval = settings.ATTENDANCE_QR_INTERVAL
+    interval = get_qr_interval()
+
+    if payload.get('interval') != interval:
+
+        return False, (
+            'QR configuration has changed. '
+            'Scan the latest QR code.'
+        )
 
     current_slot = int(time.time()) // interval
 

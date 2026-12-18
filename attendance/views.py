@@ -1,7 +1,7 @@
 import time
-from datetime import datetime, time as datetime_time
+from datetime import datetime
 
-from django.conf import settings
+from institute_settings.models import InstituteSettings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -18,7 +18,7 @@ from students.models import Student
 from leaves.attendance_utils import get_approved_leave
 from .forms import AttendanceForm
 from .models import Attendance, AttendanceCorrection
-from .qr_utils import generate_qr_token, generate_qr_image, verify_qr_token
+from .qr_utils import generate_qr_token, generate_qr_image, verify_qr_token, get_qr_interval
 from .utils import verify_gps, attendance_snapshot
 
 
@@ -133,7 +133,7 @@ def get_attendance_qr(request):
 
     image = generate_qr_image(token)
 
-    interval = settings.ATTENDANCE_QR_INTERVAL
+    interval = get_qr_interval()
 
     remaining_seconds = interval - (
         time.time() % interval
@@ -181,14 +181,15 @@ def attendance_check_in(request):
 
     today = timezone.localdate()
 
-    qr_valid, qr_message = verify_qr_token(token)
+    if InstituteSettings.get_settings().check_in_method == 'gps_qr':
+        qr_valid, qr_message = verify_qr_token(token)
 
-    if not qr_valid:
+        if not qr_valid:
 
-        return JsonResponse({
-            'success': False,
-            'message': qr_message
-        })
+            return JsonResponse({
+                'success': False,
+                'message': qr_message
+            })
 
     gps_valid, gps_message = verify_gps(
         latitude,
@@ -359,14 +360,15 @@ def attendance_check_out(request):
                 'message': 'Please mark lunch return first.'
             })
 
-        qr_valid, qr_message = verify_qr_token(token)
+        if InstituteSettings.get_settings().check_out_method == 'gps_qr':
+            qr_valid, qr_message = verify_qr_token(token)
 
-        if not qr_valid:
+            if not qr_valid:
 
-            return JsonResponse({
-                'success': False,
-                'message': qr_message
-            })
+                return JsonResponse({
+                    'success': False,
+                    'message': qr_message
+                })
 
         gps_valid, gps_message = verify_gps(
             latitude,
@@ -487,19 +489,15 @@ def lunch_out(request):
 
         now = timezone.localtime()
 
-        lunch_start = datetime_time.fromisoformat(
-            settings.LUNCH_START_TIME
-        )
-
-        lunch_end = datetime_time.fromisoformat(
-            settings.LUNCH_END_TIME
-        )
+        config = InstituteSettings.get_settings()
+        lunch_start = config.lunch_start_time
+        lunch_end = config.lunch_end_time
 
         if not lunch_start <= now.time() < lunch_end:
 
             return JsonResponse({
                 'success': False,
-                'message': 'Lunch out is allowed only between 1 PM and 2 PM.'
+                'message': (f'Lunch out is allowed only between {lunch_start:%I:%M %p} and {lunch_end:%I:%M %p}.')
             })
 
         if now < attendance.check_in:
@@ -508,6 +506,17 @@ def lunch_out(request):
                 'success': False,
                 'message': 'Invalid lunch out time.'
             })
+
+        gps_valid, gps_message = verify_gps(
+            request.POST.get('latitude'),
+            request.POST.get('longitude'),
+            request.POST.get('accuracy')
+        )
+        if not gps_valid:
+            return JsonResponse({
+                'success': False,
+                'message': gps_message
+            }, status=400)
 
         attendance.lunch_out = now
 

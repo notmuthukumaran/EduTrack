@@ -159,6 +159,8 @@ export default function PracticalTaskDetail() {
                 "Unable to submit practical task."
             );
 
+            query.refetch();
+
         },
 
     });
@@ -236,6 +238,13 @@ export default function PracticalTaskDetail() {
 
     const task = data.task;
 
+    const lateSubmissionBlocked = (
+        user.role === "student" &&
+        data.can_submit === false &&
+        task.is_overdue &&
+        ["assigned", "revision_required"].includes(task.status)
+    );
+
     const submissions = [...(task.submissions || [])].sort(
         (a, b) => b.attempt_number - a.attempt_number
     );
@@ -248,6 +257,8 @@ export default function PracticalTaskDetail() {
     const handleSubmission = (event) => {
 
         event.preventDefault();
+
+        if (!data.can_submit || submissionMutation.isPending) return;
 
         setSubmissionErrors({});
 
@@ -357,7 +368,9 @@ export default function PracticalTaskDetail() {
                 {task.is_overdue && (
 
                     <div className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-                        This task is overdue.
+                        {lateSubmissionBlocked
+                            ? "This task is overdue and submissions are currently closed. Contact your trainer if you need assistance."
+                            : "This task is overdue."}
                     </div>
 
                 )}
@@ -395,7 +408,7 @@ export default function PracticalTaskDetail() {
 
             {/* Student Submission Form */}
 
-            {data.can_submit && (
+            {user.role === "student" && data.can_submit && (
 
                 <form
                     onSubmit={handleSubmission}

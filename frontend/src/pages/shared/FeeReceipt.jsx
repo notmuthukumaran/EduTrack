@@ -106,7 +106,9 @@ export default function FeeReceipt() {
 
     const isCancelled = data.is_cancelled
 
-    const instituteName = data.institute_name || 'EduTrack'
+    const branding = data.branding || {}
+    const instituteName = branding.institute_name || data.institute_name || 'EduTrack'
+    const showPaymentDetails = !isCancelled && Number(account.balance_amount) > 0 && Boolean(branding.upi_id || branding.payment_qr || branding.payment_instructions)
 
     const backPath = user?.role === 'admin'
     ? `/admin/fees/accounts/${account.id}/payments`
@@ -175,11 +177,13 @@ export default function FeeReceipt() {
 
                 <div className="border-b-2 border-slate-800 pb-6 text-center">
 
-                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
-
-                        <Receipt size={32} />
-
-                    </div>
+                    {branding.logo ? (
+                        <img src={branding.logo} alt={`${instituteName} logo`} className="mx-auto mb-4 h-20 w-32 object-contain" />
+                    ) : (
+                        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                            <Receipt size={32} />
+                        </div>
+                    )}
 
                     <h1 className="text-3xl font-bold">
 
@@ -187,10 +191,9 @@ export default function FeeReceipt() {
 
                     </h1>
 
-                    <p className="mt-1 text-sm text-slate-500">
-
-                        Training Institute Management System
-
+                    {branding.address && <p className="mt-2 whitespace-pre-line break-words text-sm text-slate-600">{branding.address}</p>}
+                    <p className="mt-1 break-words text-sm text-slate-500">
+                        {[branding.phone, branding.email, branding.website].filter(Boolean).join(' | ')}
                     </p>
 
                     <h2 className="mt-5 text-xl font-semibold uppercase tracking-widest">
@@ -258,7 +261,7 @@ export default function FeeReceipt() {
 
                     </h3>
 
-                    <div className="grid grid-cols-2 gap-5">
+                    <div className="grid gap-5 sm:grid-cols-2">
 
                         <ReceiptField
                             label="Student Name"
@@ -295,7 +298,7 @@ export default function FeeReceipt() {
 
                     </h3>
 
-                    <div className="grid grid-cols-2 gap-5">
+                    <div className="grid gap-5 sm:grid-cols-2">
 
                         <ReceiptField
                             label="Payment Method"
@@ -312,7 +315,7 @@ export default function FeeReceipt() {
                             value={payment.status_display}
                         />
 
-                        {user.role === 'admin' && (
+                        {user?.role === 'admin' && (
 
                             <ReceiptField
                                 label="Received By"
@@ -494,7 +497,7 @@ export default function FeeReceipt() {
                             }
                         />
 
-                        {user.role === 'admin' && (
+                        {user?.role === 'admin' && (
 
                             <>
 
@@ -521,17 +524,28 @@ export default function FeeReceipt() {
                 )}
 
 
+                {showPaymentDetails && (
+                    <section className="mb-6 break-inside-avoid rounded-lg border border-slate-200 p-4">
+                        <h3 className="font-semibold">Pay Remaining Fees</h3>
+                        <p className="mt-1 text-sm text-slate-600">For future payments only. This is not a request to pay the recorded amount again.</p>
+                        {branding.upi_id && <div className="mt-3"><ReceiptField label="UPI ID" value={branding.upi_id} /></div>}
+                        {branding.payment_qr && <img src={branding.payment_qr} alt="Institute payment QR code" className="mt-3 h-36 w-36 object-contain" />}
+                        {branding.payment_instructions && <p className="mt-3 whitespace-pre-line break-words text-sm">{branding.payment_instructions}</p>}
+                        <p className="mt-2 text-xs text-slate-500">Verify the recipient before paying. Payments must be confirmed by the institute.</p>
+                    </section>
+                )}
+
                 {/* Receipt Footer */}
 
                 <div className="border-t-2 border-slate-800 pt-6 text-center">
 
-                    <p className="text-sm font-medium">
+                    <p className="whitespace-pre-line break-words text-sm font-medium">
 
                         {isCancelled
 
                             ? 'This receipt is retained for record purposes only.'
 
-                            : 'Thank you for your payment.'}
+                            : (branding.receipt_footer || 'Thank you for your payment.')}
 
                     </p>
 

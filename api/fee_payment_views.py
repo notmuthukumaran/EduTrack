@@ -30,6 +30,7 @@ from fees.utils import (
     create_fee_audit_log,
     get_installment_summary,
     prepare_audit_rows,
+    get_receipt_branding,
 )
 
 from .permissions import IsAdmin
@@ -632,9 +633,12 @@ def fee_receipt_api(request, payment_id):
 
         }
 
+    branding = get_receipt_branding(request)
+
     return Response({
 
-        'institute_name': 'EduTrack',
+        'institute_name': branding['institute_name'],
+        'branding': branding,
 
         'payment': payment_data,
 

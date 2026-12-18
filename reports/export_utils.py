@@ -1,4 +1,8 @@
 import csv
+import logging
+
+from PIL import Image as PILImage
+from institute_settings.models import InstituteSettings
 
 from io import BytesIO
 from xml.sax.saxutils import escape
@@ -22,6 +26,7 @@ from reportlab.platypus import (
     Spacer,
     LongTable,
     TableStyle,
+    Image,
 )
 
 
@@ -57,7 +62,7 @@ def export_csv(filename, headers, rows):
 
     writer = csv.writer(response)
 
-    writer.writerow(headers)
+    writer.writerow([safe_csv_value(value) for value in headers])
 
     for row in rows:
 
@@ -69,7 +74,24 @@ def export_csv(filename, headers, rows):
     return response
 
 
+logger = logging.getLogger(__name__)
+
+
+def report_text(value):
+    return escape(str(value or '')).replace('\n', '<br/>')
+
+
 def export_pdf(filename, title, sections):
+
+    config = InstituteSettings.get_settings()
+    primary = colors.HexColor(config.primary_color)
+    secondary = colors.HexColor(config.secondary_color)
+    # Choose readable foreground even for a light custom color.
+    luminance = sum(v * w for v, w in zip(
+        (secondary.red, secondary.green, secondary.blue),
+        (0.299, 0.587, 0.114)
+    ))
+    header_foreground = colors.black if luminance > 0.55 else colors.white
 
     buffer = BytesIO()
 
@@ -80,6 +102,7 @@ def export_pdf(filename, title, sections):
         leftMargin=25,
         topMargin=30,
         bottomMargin=30,
+        author=config.institute_name,
         title=title
     )
 
@@ -97,14 +120,45 @@ def export_pdf(filename, title, sections):
         name='ReportHeader',
         parent=cell_style,
         fontName='Helvetica-Bold',
-        textColor=colors.white
+        textColor=header_foreground
     )
 
     elements = []
 
-    elements.append(
-        Paragraph('EduTrack', styles['Title'])
+    styles['Title'].textColor = secondary
+    styles['Heading1'].textColor = secondary
+    styles['Heading2'].textColor = secondary
+
+    if config.logo:
+        try:
+            with config.logo.open('rb') as source:
+                with PILImage.open(source) as image:
+                    image.thumbnail((600, 600))
+                    logo_buffer = BytesIO()
+                    image.convert('RGBA').save(logo_buffer, format='PNG')
+                    logo_buffer.seek(0)
+            logo = Image(logo_buffer)
+            scale = min(100 / logo.imageWidth, 65 / logo.imageHeight)
+            logo.drawWidth = logo.imageWidth * scale
+            logo.drawHeight = logo.imageHeight * scale
+            logo.hAlign = 'CENTER'
+            elements.append(logo)
+        except (OSError, ValueError):
+            logger.warning('Unable to load institute report logo', exc_info=True)
+
+    elements.append(Paragraph(report_text(config.institute_name), styles['Title']))
+    contact_style = ParagraphStyle(
+        'InstituteContact', parent=styles['Normal'], alignment=1,
+        fontSize=9, leading=12
     )
+    if config.address:
+        elements.append(Paragraph(report_text(config.address), contact_style))
+    contact = ' | '.join(filter(None, [config.phone, config.email, config.website]))
+    if contact:
+        elements.append(Paragraph(report_text(contact), contact_style))
+    if config.report_header:
+        elements.append(Spacer(1, 6))
+        elements.append(Paragraph(report_text(config.report_header), contact_style))
 
     elements.append(
         Paragraph(escape(title), styles['Heading1'])
@@ -181,7 +235,7 @@ def export_pdf(filename, title, sections):
                 'BACKGROUND',
                 (0, 0),
                 (-1, 0),
-                colors.HexColor('#1e3a5f')
+                secondary
             ),
 
             (
@@ -226,10 +280,15 @@ def export_pdf(filename, title, sections):
 
         elements.append(Spacer(1, 18))
 
+    if config.report_footer:
+        elements.append(Paragraph(report_text(config.report_footer), styles['Normal']))
+
     def add_page_number(canvas, doc):
 
         canvas.saveState()
 
+        canvas.setStrokeColor(primary)
+        canvas.line(25, 25, landscape(A4)[0] - 25, 25)
         canvas.setFont('Helvetica', 9)
 
         canvas.drawRightString(

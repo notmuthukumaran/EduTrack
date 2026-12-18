@@ -1,6 +1,6 @@
 from math import radians, sin, cos, sqrt, asin, isfinite
 from .models import InstituteLocation
-
+from institute_settings.models import InstituteSettings
 
 def calculate_distance(lat1, lon1, lat2, lon2):
 
@@ -75,7 +75,6 @@ def verify_location(latitude, longitude):
 def verify_gps(latitude, longitude, accuracy):
 
     try:
-
         accuracy = float(accuracy)
 
     except (TypeError, ValueError, OverflowError):
@@ -86,10 +85,14 @@ def verify_gps(latitude, longitude, accuracy):
 
         return False, 'Invalid GPS accuracy.'
 
-    if accuracy > 50:
+    config = InstituteSettings.get_settings()
+
+    accuracy_limit = config.gps_accuracy_limit
+
+    if accuracy > accuracy_limit:
 
         return False, (
-            'GPS accuracy is too low. '
+            f'GPS accuracy must be within {accuracy_limit} meters. '
             'Enable precise location and try again.'
         )
 

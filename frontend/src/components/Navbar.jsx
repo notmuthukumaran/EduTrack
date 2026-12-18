@@ -1,7 +1,8 @@
 import { useState } from 'react'
 
 import { useNavigate } from 'react-router-dom'
-
+import { useBranding } from "../hooks/useBranding";
+import InstituteLogo from "./common/InstituteLogo";
 import {
   Menu,
   ChevronDown,
@@ -21,6 +22,7 @@ import NotificationBell from './common/NotificationBell'
 export default function Navbar({ onMenuClick }) {
 
   const { user, logout } = useAuth()
+  const { instituteName } = useBranding();
 
   const navigate = useNavigate()
 
@@ -74,9 +76,11 @@ export default function Navbar({ onMenuClick }) {
 
         </button>
 
-        <div>
+        <InstituteLogo size={36} />
 
-          <h2 className="font-bold capitalize text-slate-800">
+<div>
+
+  <h2 className="font-bold capitalize text-slate-800">
 
             {user.role} Portal
 
@@ -84,7 +88,7 @@ export default function Navbar({ onMenuClick }) {
 
           <p className="hidden text-xs text-slate-500 sm:block">
 
-            EduTrack Management System
+            {instituteName}
 
           </p>
 

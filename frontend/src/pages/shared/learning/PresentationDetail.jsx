@@ -259,6 +259,7 @@ function PresentationContent({ data, role }) {
 
         event.preventDefault();
 
+        if (!data.can_submit || mutation.isPending) return;
         setErrors({});
 
         mutation.mutate({
@@ -446,6 +447,11 @@ function PresentationContent({ data, role }) {
             )}
 
             {/* Student Submission */}
+            {data.late_submission_blocked && (
+                <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
+                    The scheduled date has passed. Your institute does not allow late presentation submissions.
+                </p>
+            )}
 
             {data.can_submit && (
 

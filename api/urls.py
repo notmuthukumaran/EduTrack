@@ -6,6 +6,11 @@ from .fee_analytics_views import (
     export_fee_analytics_api,
 )
 from . import report_views
+from .settings_views import (
+    institute_branding_api,
+    institute_settings_api,
+    institute_location_api,
+)
 from .announcement_views import (
     announcement_list_api,
     announcement_options_api,
@@ -890,5 +895,24 @@ path(
 path(
     'reports/students/<int:id>/export/<str:file_format>/',
     report_views.export_consolidated_student_api,
+),
+# Institute Settings
+
+path(
+    'settings/branding/',
+    institute_branding_api,
+    name='api_institute_branding'
+),
+
+path(
+    'settings/institute/',
+    institute_settings_api,
+    name='api_institute_settings'
+),
+
+path(
+    'settings/location/',
+    institute_location_api,
+    name='api_institute_location'
 ),
 ]

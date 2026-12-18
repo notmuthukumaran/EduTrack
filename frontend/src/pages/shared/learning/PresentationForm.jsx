@@ -37,7 +37,7 @@ export default function PresentationForm() {
         title: "",
         instructions: "",
         scheduled_date: "",
-        expected_duration: 10,
+        expected_duration: null,
     });
 
     const [errors, setErrors] = useState({});
@@ -49,6 +49,7 @@ export default function PresentationForm() {
         queryFn: getPracticalTaskOptions,
 
         enabled: user.role === "trainer",
+        staleTime: 0,
 
     });
 
@@ -127,7 +128,7 @@ export default function PresentationForm() {
         mutation.mutate({
             ...form,
             topic: Number(form.topic),
-            expected_duration: Number(form.expected_duration),
+            expected_duration: Number(form.expected_duration ?? query.data.default_presentation_duration),
         });
 
     };
@@ -327,10 +328,10 @@ export default function PresentationForm() {
                             <input
                                 type="number"
                                 name="expected_duration"
-                                value={form.expected_duration}
+                                value={form.expected_duration ?? data.default_presentation_duration ?? ""}
                                 onChange={handleChange}
                                 min={1}
-                                max={60}
+                                max={120}
                                 required
                                 className={inputClass}
                             />

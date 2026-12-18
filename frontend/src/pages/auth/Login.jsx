@@ -1,12 +1,13 @@
 import { useState } from 'react'
-
+import { useBranding } from "../../hooks/useBranding";
+import InstituteLogo from "../../components/common/InstituteLogo";
 import {
   Navigate,
   useNavigate,
 } from 'react-router-dom'
 
 import {
-  GraduationCap,
+  
   UserRound,
   LockKeyhole,
   Eye,
@@ -33,6 +34,13 @@ export default function Login() {
   const navigate = useNavigate()
 
   const { login, user, loading } = useAuth()
+  const {
+  instituteName,
+  tagline,
+  coverImage,
+  primaryColor,
+  secondaryColor,
+} = useBranding();
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -103,15 +111,21 @@ export default function Login() {
 
       {/* Left Branding Section */}
 
-      <div className="hidden flex-col justify-between bg-slate-950 p-12 text-white lg:flex">
+      <div
+  style={{
+    backgroundColor: secondaryColor,
+    backgroundImage: coverImage
+      ? `linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.75)), url("${coverImage}")`
+      : undefined,
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+  }}
+  className="hidden flex-col justify-between p-12 text-white lg:flex"
+>
 
         <div className="flex items-center gap-3">
 
-          <div className="rounded-xl bg-blue-600 p-3">
-
-            <GraduationCap size={30} />
-
-          </div>
+          <InstituteLogo size={56} />
 
           <span className="text-2xl font-bold">
 
@@ -126,7 +140,7 @@ export default function Login() {
 
           <p className="mb-5 text-sm font-semibold uppercase tracking-widest text-blue-400">
 
-            Institute Management System
+            {tagline || "Institute Management System"}
 
           </p>
 
@@ -202,7 +216,7 @@ export default function Login() {
 
         <p className="text-sm text-slate-500">
 
-          © {new Date().getFullYear()} EduTrack.
+          © {new Date().getFullYear()} {instituteName}.
 
         </p>
 
@@ -217,17 +231,13 @@ export default function Login() {
 
           <div className="mb-8 flex items-center gap-3 lg:hidden">
 
-            <div className="rounded-xl bg-blue-600 p-3 text-white">
-
-              <GraduationCap size={28} />
-
-            </div>
+            <InstituteLogo size={48} />
 
             <span className="text-2xl font-bold">
 
-              EduTrack
+  {instituteName}
 
-            </span>
+</span>
 
           </div>
 
@@ -240,7 +250,7 @@ export default function Login() {
 
           <p className="mt-2 text-slate-500">
 
-            Sign in to access your EduTrack portal.
+            Sign in to access your {instituteName} portal.
 
           </p>
 

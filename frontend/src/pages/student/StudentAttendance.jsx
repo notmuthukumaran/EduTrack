@@ -265,22 +265,12 @@ export default function StudentAttendance() {
       setQrToken('')
 
       await Promise.all([
-  queryClient.invalidateQueries({
-    queryKey: ['today-attendance']
-  }),
-
-  queryClient.invalidateQueries({
-    queryKey: ['dashboard']
-  }),
-
-  queryClient.invalidateQueries({
-    queryKey: ['student-attendance-history']
-  }),
-
-  queryClient.invalidateQueries({
-    queryKey: ['attendance-analytics']
-  })
-])
+        queryClient.invalidateQueries({ queryKey: ['attendance-config'] }),
+        queryClient.invalidateQueries({ queryKey: ['today-attendance'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['student-attendance-history'] }),
+        queryClient.invalidateQueries({ queryKey: ['attendance-analytics'] })
+      ])
 
     },
 
@@ -359,7 +349,12 @@ export default function StudentAttendance() {
 
   const locationConfigured = config.location_configured
 
-  const qrRequired = config.qr_required
+  const checkInQRRequired = Boolean(config.check_in_qr_required)
+  const checkOutQRRequired = Boolean(config.check_out_qr_required)
+
+  const qrRequired = !checkedIn
+    ? checkInQRRequired
+    : checkOutQRRequired
 
   const dateMatches = config.date === todayData.date
 
@@ -458,32 +453,21 @@ export default function StudentAttendance() {
 
     if (busy) return
 
-    const dailyAction = [
+    const requiresQR =
+      (action === 'check-in' && checkInQRRequired) ||
+      (action === 'check-out' && checkOutQRRequired)
 
-      'check-in',
-
-      'check-out'
-
-    ].includes(action)
-
-    if (dailyAction && qrRequired && !qrToken.trim()) {
-
+    if (requiresQR && !qrToken.trim()) {
       toast.error('QR token is required.')
-
       return
-
     }
 
     setActiveAction(action)
 
     mutation.mutate({
-
       action,
-
-      token: dailyAction ? qrToken.trim() : ''
-
+      token: requiresQR ? qrToken.trim() : ''
     })
-
   }
 
 
@@ -604,7 +588,7 @@ export default function StudentAttendance() {
 
         <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
 
-          GPS Required
+          GPS Required · {config.maximum_gps_accuracy ?? 50} m accuracy limit
 
         </span>
 
@@ -716,7 +700,7 @@ export default function StudentAttendance() {
         </div>
 
 
-        {qrRequired && !checkedOut && (
+        {qrRequired && (canCheckIn || canCheckOut) && (
 
           <div className="rounded-xl border border-slate-200 bg-white p-4">
 
@@ -744,7 +728,7 @@ export default function StudentAttendance() {
 
             <p className="mt-2 text-xs text-slate-500">
 
-              QR verification is enabled by the institute.
+              QR verification is required for {checkedIn ? 'check-out' : 'check-in'}.
 
             </p>
 
@@ -981,7 +965,8 @@ export default function StudentAttendance() {
 
             {
 
-              title: 'Morning Session',
+              key: 'morning',
+              title: config.morning_session_name || 'Morning Session',
 
               completed: attendance?.morning_session
 
@@ -989,7 +974,8 @@ export default function StudentAttendance() {
 
             {
 
-              title: 'Afternoon Session',
+              key: 'afternoon',
+              title: config.afternoon_session_name || 'Afternoon Session',
 
               completed: attendance?.afternoon_session
 
@@ -999,7 +985,7 @@ export default function StudentAttendance() {
 
             <div
 
-              key={session.title}
+              key={session.key}
 
               className="flex items-center justify-between rounded-lg border border-slate-200 p-4"
 

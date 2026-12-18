@@ -1,3 +1,4 @@
+from institute_settings.models import InstituteSettings
 from django.db import transaction, IntegrityError
 from django.db.models import Q, Max, Count
 from django.shortcuts import get_object_or_404
@@ -174,6 +175,7 @@ def presentation_list_api(request):
         ],
 
         'can_schedule': request.user.role == 'trainer',
+        'default_presentation_duration': InstituteSettings.get_settings().default_presentation_duration,
 
         'today': timezone.localdate(),
 
@@ -286,6 +288,7 @@ def presentation_detail_api(request, id):
         request.user.role == 'student'
         and presentation.enrollment.status == 'active'
         and is_open
+        and (timezone.localdate() <= presentation.scheduled_date or InstituteSettings.get_settings().allow_late_presentation_submission)
     )
 
     latest_submission = presentation.submissions.first()
@@ -297,6 +300,13 @@ def presentation_detail_api(request, id):
         ).data,
 
         'can_submit': can_submit,
+        'late_submission_blocked': (
+            request.user.role == 'student'
+            and presentation.enrollment.status == 'active'
+            and is_open
+            and timezone.localdate() > presentation.scheduled_date
+            and not InstituteSettings.get_settings().allow_late_presentation_submission
+        ),
 
         'can_evaluate': can_manage and is_open,
 
@@ -343,6 +353,9 @@ def submit_presentation_api(request, id):
                 return Response({
                     'message': 'This presentation is not accepting submissions.'
                 }, status=409)
+
+            if not (timezone.localdate() <= presentation.scheduled_date or InstituteSettings.get_settings().allow_late_presentation_submission):
+                return Response({'message': 'Late submissions are disabled by institute policy.'}, status=409)
 
             latest = presentation.submissions.first()
 

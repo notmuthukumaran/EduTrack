@@ -1,11 +1,15 @@
 import time
-
+from attendance.qr_utils import (
+    generate_qr_token,
+    generate_qr_image,
+    verify_qr_token,
+    get_qr_interval,
+)
 from django.conf import settings
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.db import transaction, IntegrityError
-from datetime import time as datetime_time
-
+from institute_settings.models import InstituteSettings
 from .attendance_serializers import LunchAttendanceSerializer
 from attendance.models import Attendance
 
@@ -66,38 +70,50 @@ def attendance_config_api(request):
         is_active=True
     ).first()
 
+    config = InstituteSettings.get_settings()
+
     return Response({
 
         'location_configured': institute is not None,
 
-        'institute_name': (
-            institute.institute_name
-            if institute else None
+        'institute_name': config.institute_name,
+
+        'radius': institute.radius if institute else None,
+
+        'check_in_method': config.check_in_method,
+
+        'check_out_method': config.check_out_method,
+
+        'check_in_qr_required': (
+            config.check_in_method == 'gps_qr'
         ),
 
-        'radius': (
-            institute.radius
-            if institute else None
+        'check_out_qr_required': (
+            config.check_out_method == 'gps_qr'
         ),
 
-        'qr_required': getattr(
-            settings,
-            'ATTENDANCE_REQUIRE_QR',
-            False
+        'qr_required': (
+            config.check_in_method == 'gps_qr'
+            or config.check_out_method == 'gps_qr'
         ),
 
-        'maximum_gps_accuracy': 50,
+        'maximum_gps_accuracy': config.gps_accuracy_limit,
 
-        'lunch_start_time': settings.LUNCH_START_TIME,
+        'qr_refresh_interval': config.qr_refresh_interval,
 
-        'lunch_end_time': settings.LUNCH_END_TIME,
+        'lunch_start_time': config.lunch_start_time.isoformat(),
+
+        'lunch_end_time': config.lunch_end_time.isoformat(),
+
+        'morning_session_name': config.morning_session_name,
+
+        'afternoon_session_name': config.afternoon_session_name,
 
         'date': timezone.localdate(),
 
         'server_time': timezone.localtime().isoformat(),
 
     })
-
 
 # Student GPS Verification API
 
@@ -192,7 +208,7 @@ def attendance_qr_api(request):
 
     image = generate_qr_image(token)
 
-    interval = settings.ATTENDANCE_QR_INTERVAL
+    interval = get_qr_interval()
 
     remaining_seconds = interval - (
         time.time() % interval
@@ -288,21 +304,29 @@ def verify_attendance_qr_api(request):
     })
 # Common Attendance Verification
 
-def validate_attendance_action(data):
+def validate_attendance_action(data, action):
 
-    qr_required = getattr(
-        settings,
-        'ATTENDANCE_REQUIRE_QR',
-        False
-    )
+    config = InstituteSettings.get_settings()
 
-    token = data.get('qr_token')
+    if action == 'check-in':
 
-    if qr_required and not token:
+        method = config.check_in_method
 
-        return False, 'QR token is required.'
+    elif action == 'check-out':
 
-    if token:
+        method = config.check_out_method
+
+    else:
+
+        return False, 'Invalid attendance action.'
+
+    if method == 'gps_qr':
+
+        token = data.get('qr_token')
+
+        if not token:
+
+            return False, 'QR token is required.'
 
         qr_valid, qr_message = verify_qr_token(token)
 
@@ -348,6 +372,8 @@ def student_today_attendance_api(request):
         today
     )
 
+    config = InstituteSettings.get_settings()
+
     return Response({
 
         'date': today,
@@ -366,11 +392,14 @@ def student_today_attendance_api(request):
             if attendance else None
         ),
 
-        'qr_required': getattr(
-            settings,
-            'ATTENDANCE_REQUIRE_QR',
-            False
+        'qr_required': (
+            config.check_in_method == 'gps_qr'
+            or config.check_out_method == 'gps_qr'
         ),
+
+        'check_in_qr_required': config.check_in_method == 'gps_qr',
+
+        'check_out_qr_required': config.check_out_method == 'gps_qr',
 
         'server_time': timezone.localtime().isoformat(),
 
@@ -443,8 +472,9 @@ def attendance_check_in_api(request):
                 )
 
             valid, message = validate_attendance_action(
-                data
+                data, 'check-in'
             )
+            
 
             if not valid:
 
@@ -576,7 +606,7 @@ def attendance_check_out_api(request):
             )
 
         valid, message = validate_attendance_action(
-            data
+            data, 'check-out'
         )
 
         if not valid:
@@ -701,13 +731,11 @@ def attendance_lunch_out_api(request):
                 'message': 'Lunch out already recorded.'
             }, status=409)
 
-        lunch_start = datetime_time.fromisoformat(
-            settings.LUNCH_START_TIME
-        )
+        config = InstituteSettings.get_settings()
 
-        lunch_end = datetime_time.fromisoformat(
-            settings.LUNCH_END_TIME
-        )
+        lunch_start = config.lunch_start_time
+
+        lunch_end = config.lunch_end_time
 
         if not lunch_start <= now.time() < lunch_end:
 

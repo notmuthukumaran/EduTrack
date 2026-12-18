@@ -1,15 +1,11 @@
-from .models import FeeAuditLog
-from decimal import Decimal
-from django.db.models import Sum
-from django.utils import timezone
-from decimal import Decimal
+from calendar import month_abbr
 from datetime import timedelta
-from django.utils import timezone
 from decimal import Decimal
 from django.db.models import Sum
 from django.db.models.functions import ExtractMonth
-from calendar import month_abbr
-from .models import FeeAccount, FeePayment
+from django.utils import timezone
+from .models import FeeAccount, FeePayment, FeeAuditLog
+from institute_settings.models import InstituteSettings
 
 def fee_account_snapshot(fee_account):
 
@@ -642,4 +638,23 @@ def get_fee_analytics(year, course_id=None):
 
         ],
 
+    }
+
+def get_receipt_branding(request):
+    config = InstituteSettings.get_settings()
+
+    def image_url(field):
+        return request.build_absolute_uri(field.url) if field else None
+
+    return {
+        'institute_name': config.institute_name,
+        'logo': image_url(config.logo),
+        'address': config.address,
+        'phone': config.phone,
+        'email': config.email,
+        'website': config.website,
+        'receipt_footer': config.receipt_footer,
+        'upi_id': config.upi_id,
+        'payment_qr': image_url(config.payment_qr),
+        'payment_instructions': config.payment_instructions,
     }

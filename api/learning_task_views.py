@@ -1,3 +1,4 @@
+from institute_settings.models import InstituteSettings
 from django.db import transaction, IntegrityError
 from django.db.models import Q, Max, Count
 from django.shortcuts import get_object_or_404
@@ -194,6 +195,7 @@ def practical_task_options_api(request):
         ).data,
 
         'today': timezone.localdate(),
+        'default_presentation_duration': InstituteSettings.get_settings().default_presentation_duration,
 
     })
 
@@ -283,6 +285,7 @@ def practical_task_detail_api(request, id):
         request.user.role == 'student'
         and task.enrollment.status == 'active'
         and task.status in ['assigned', 'revision_required']
+        and (timezone.localdate() <= task.due_date or InstituteSettings.get_settings().allow_late_task_submission)
     )
 
     can_review = (
@@ -336,6 +339,9 @@ def submit_practical_task_api(request, id):
                 return Response({
                     'message': 'This task is not accepting submissions.'
                 }, status=409)
+
+            if not (timezone.localdate() <= task.due_date or InstituteSettings.get_settings().allow_late_task_submission):
+                return Response({'message': 'Late submissions are disabled by institute policy.'}, status=409)
 
             last_attempt = task.submissions.aggregate(
                 maximum=Max('attempt_number')

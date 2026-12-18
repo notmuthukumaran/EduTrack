@@ -1,3 +1,4 @@
+from institute_settings.models import InstituteSettings
 from django.shortcuts import (
     render,
     redirect,
@@ -1118,6 +1119,7 @@ def student_practical_task_detail(request, id):
             'assigned',
             'revision_required',
         ]
+        and (timezone.localdate() <= task.due_date or InstituteSettings.get_settings().allow_late_task_submission)
     )
 
     return render(
@@ -1164,6 +1166,10 @@ def submit_practical_task(request, id):
             id=id
         )
 
+    if not (timezone.localdate() <= task.due_date or InstituteSettings.get_settings().allow_late_task_submission):
+        messages.error(request, 'Late submissions are disabled by institute policy.')
+        return redirect('student_practical_task_detail', id=id)
+
     if request.method == 'POST':
 
         form = TaskSubmissionForm(request.POST)
@@ -1194,6 +1200,10 @@ def submit_practical_task(request, id):
                             'student_practical_task_detail',
                             id=id
                         )
+
+                    if not (timezone.localdate() <= task.due_date or InstituteSettings.get_settings().allow_late_task_submission):
+                        messages.error(request, 'Late submissions are disabled by institute policy.')
+                        return redirect('student_practical_task_detail', id=id)
 
                     last_attempt = (
                         task.submissions.aggregate(
@@ -1665,7 +1675,7 @@ def schedule_presentation(request, enrollment_id):
             enrollment=enrollment,
             initial={
                 'scheduled_date': timezone.localdate(),
-                'expected_duration': 10,
+                'expected_duration': InstituteSettings.get_settings().default_presentation_duration,
             }
         )
 
@@ -1717,6 +1727,7 @@ def presentation_detail(request, id):
         request.user.role == 'student'
         and presentation.enrollment.status == 'active'
         and presentation.status in allowed_statuses
+        and (timezone.localdate() <= presentation.scheduled_date or InstituteSettings.get_settings().allow_late_presentation_submission)
     )
 
     submissions = presentation.submissions.select_related(
@@ -2424,6 +2435,10 @@ def submit_presentation(request, id):
 
     latest_submission = presentation.submissions.first()
 
+    if not (timezone.localdate() <= presentation.scheduled_date or InstituteSettings.get_settings().allow_late_presentation_submission):
+        messages.error(request, 'Late submissions are disabled by institute policy.')
+        return redirect('presentation_detail', id=id)
+
     if request.method == 'POST':
 
         form = PresentationSubmissionForm(request.POST)
@@ -2490,6 +2505,10 @@ def submit_presentation(request, id):
                         if latest_submission
                         else {}
                     )
+
+                    if not (timezone.localdate() <= presentation.scheduled_date or InstituteSettings.get_settings().allow_late_presentation_submission):
+                        messages.error(request, 'Late submissions are disabled by institute policy.')
+                        return redirect('presentation_detail', id=id)
 
                     last_attempt = (
                         presentation.submissions.aggregate(

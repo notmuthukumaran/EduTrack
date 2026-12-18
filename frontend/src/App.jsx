@@ -15,9 +15,9 @@ import NotificationList from "./pages/shared/NotificationList";
 import LearningAuditHistory from "./pages/admin/LearningAuditHistory";
 import PresentationForm from "./pages/shared/learning/PresentationForm";
 import ReportsDashboard from "./pages/admin/reports/ReportsDashboard";
-
+import InstituteSettings from "./pages/admin/settings/InstituteSettings";
 import ReportPage from "./pages/admin/reports/ReportPage";
-
+import BrandingManager from "./components/common/BrandingManager";
 import ConsolidatedStudentReport from "./pages/admin/reports/ConsolidatedStudentReport";
 import PresentationDetail from "./pages/shared/learning/PresentationDetail";
 import PracticalTaskForm from "./pages/shared/learning/PracticalTaskForm";
@@ -508,6 +508,10 @@ function AppRoutes() {
     path="reports/students/:id"
     element={<ConsolidatedStudentReport />}
 />
+<Route
+  path="settings"
+  element={<InstituteSettings />}
+/>
                 
 
               </>
@@ -640,6 +644,7 @@ function AppRoutes() {
         "notifications",
         "announcements",
         "reports",
+        "settings",
     ].includes(item.path)
 ) {
     return false
@@ -716,10 +721,12 @@ export default function App() {
 
     <AuthProvider>
 
+      <BrandingManager />
+
       <AppRoutes />
 
     </AuthProvider>
 
-  )
+  );
 
 }

@@ -560,7 +560,7 @@ class StudentPresentation(models.Model):
         default=10,
         validators=[
             MinValueValidator(1),
-            MaxValueValidator(60),
+            MaxValueValidator(120),
         ]
     )
 
@@ -688,7 +688,7 @@ class StudentPresentation(models.Model):
             models.CheckConstraint(
                 condition=Q(
                     expected_duration__gte=1,
-                    expected_duration__lte=60
+                    expected_duration__lte=120
                 ),
                 name='valid_expected_presentation_duration'
             ),
