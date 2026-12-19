@@ -1,5 +1,5 @@
 from datetime import time
-
+from .storage import PrivateMediaStorage
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import (
@@ -205,12 +205,14 @@ class InstituteSettings(models.Model):
 
     authorized_signature = models.ImageField(
         upload_to='institute/signatures/',
+        storage=PrivateMediaStorage(),
         validators=image_validators,
         blank=True
     )
 
     institute_seal = models.ImageField(
         upload_to='institute/seals/',
+        storage=PrivateMediaStorage(),
         validators=image_validators,
         blank=True
     )

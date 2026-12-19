@@ -41,7 +41,7 @@ const formatCurrency = (amount) =>
 
 
 const inputClass =
-    'w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 disabled:bg-slate-100'
+    'min-w-0 w-full min-h-11 rounded-lg border border-slate-300 px-4 py-3 text-base sm:text-sm outline-none focus:border-blue-500 disabled:bg-slate-100'
 
 
 function PaymentFormContent({ data, id }) {
@@ -381,7 +381,7 @@ queryClient.invalidateQueries({
 
             {!data.can_record_payment ? (
 
-                <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-700">
+                <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:p-5 text-amber-700">
 
                     <AlertCircle
                         size={22}
@@ -425,13 +425,13 @@ queryClient.invalidateQueries({
 
             ) : (
 
-                <div className="grid gap-6 xl:grid-cols-3">
+                <div className="grid min-w-0 gap-4 sm:gap-6 xl:grid-cols-3">
 
                     {/* Payment Form */}
 
                     <form
                         onSubmit={handleSubmit}
-                        className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 xl:col-span-2"
+                        className="space-y-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 xl:col-span-2"
                     >
 
                         <div className="flex items-center gap-3 border-b pb-5">
@@ -744,7 +744,7 @@ queryClient.invalidateQueries({
 
                         {/* Form Buttons */}
 
-                        <div className="flex flex-wrap justify-end gap-3 border-t pt-5">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end border-t pt-5">
 
                             <Link
                                 to={`/admin/fees/accounts/${id}`}
@@ -789,7 +789,7 @@ queryClient.invalidateQueries({
 
                     {/* Payment Summary */}
 
-                    <div className="h-fit space-y-5 rounded-xl border border-slate-200 bg-white p-6">
+                    <div className="h-fit space-y-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
 
                         <div className="flex items-center gap-2">
 

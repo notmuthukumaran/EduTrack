@@ -268,7 +268,7 @@ function StudentFormContent({ student, isEdit }) {
 
         {/* Personal Information */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
 
           <h2 className="text-lg font-bold text-slate-900">
 
@@ -283,7 +283,7 @@ function StudentFormContent({ student, isEdit }) {
           </p>
 
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <div className="mt-6 grid min-w-0 gap-4 sm:gap-5 md:grid-cols-2">
 
             <FormField
               label="Student ID"
@@ -355,7 +355,7 @@ function StudentFormContent({ student, isEdit }) {
 
         {/* Academic Information */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
 
           <h2 className="text-lg font-bold text-slate-900">
 
@@ -363,7 +363,7 @@ function StudentFormContent({ student, isEdit }) {
 
           </h2>
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <div className="mt-6 grid min-w-0 gap-4 sm:gap-5 md:grid-cols-2">
 
             <FormField
               label="Qualification"
@@ -386,7 +386,7 @@ function StudentFormContent({ student, isEdit }) {
 
         {/* Login Account */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
 
           <h2 className="text-lg font-bold text-slate-900">
 
@@ -401,7 +401,7 @@ function StudentFormContent({ student, isEdit }) {
           </p>
 
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <div className="mt-6 grid min-w-0 gap-4 sm:gap-5 md:grid-cols-2">
 
             <FormField
               label="Username"
@@ -476,20 +476,33 @@ function StudentFormContent({ student, isEdit }) {
 
           {isEdit && (
 
-            <p className="mt-4 text-sm text-slate-500">
+  <div className="mt-5 space-y-3">
 
-              The existing password will remain unchanged.
+    <p className="text-sm text-slate-500">
 
-            </p>
+      The existing password is protected.
 
-          )}
+    </p>
+
+    <Link
+      to={`/admin/students/${student.id}/reset-password`}
+      className="inline-flex rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+    >
+
+      Reset Password
+
+    </Link>
+
+  </div>
+
+)}
 
         </section>
 
 
         {/* Form Actions */}
 
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
 
           <button
             type="button"

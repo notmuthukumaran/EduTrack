@@ -24,7 +24,7 @@ import { settingsSections } from "./settingsConfig";
 
 
 const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500";
+  "min-w-0 w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500";
 
 
 function SettingsEditor({ data }) {
@@ -388,7 +388,7 @@ function SettingsEditor({ data }) {
                 setActiveSection(item.id);
                 setErrors({});
               }}
-              className={`rounded-lg px-4 py-2 text-sm font-medium ${
+              className={`min-h-11 rounded-lg px-4 py-2 text-sm font-medium ${
                 activeSection === item.id
                   ? "bg-blue-600 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -407,7 +407,7 @@ function SettingsEditor({ data }) {
 
         <form
           onSubmit={saveLocation}
-          className="space-y-6 rounded-xl border border-slate-200 bg-white p-6"
+          className="space-y-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6"
         >
 
           <h2 className="text-lg font-semibold">
@@ -424,7 +424,7 @@ function SettingsEditor({ data }) {
             Use Current Location
           </button>
 
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:gap-5 md:grid-cols-2">
 
             {[
               {
@@ -508,14 +508,14 @@ function SettingsEditor({ data }) {
         <form
           key={activeSection}
           onSubmit={saveSettings}
-          className="space-y-6 rounded-xl border border-slate-200 bg-white p-6"
+          className="space-y-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6"
         >
 
           <h2 className="text-lg font-semibold">
             {section.title}
           </h2>
 
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:gap-5 md:grid-cols-2">
 
             {section.fields.map((field) => (
 

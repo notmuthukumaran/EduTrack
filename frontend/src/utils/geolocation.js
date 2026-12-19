@@ -1,114 +1,109 @@
-export function getCurrentLocation() {
+export function getCurrentLocation(accuracyLimit = 50) {
 
   return new Promise((resolve, reject) => {
 
     if (!window.isSecureContext) {
-
-      reject(
-        new Error(
-          'GPS requires HTTPS or localhost.'
-        )
-      )
-
+      reject(new Error('GPS requires HTTPS or localhost.'))
       return
-
     }
 
     if (!navigator.geolocation) {
-
-      reject(
-        new Error(
-          'Geolocation is not supported by your browser.'
-        )
-      )
-
+      reject(new Error('Geolocation is not supported by your browser.'))
       return
+    }
+
+    const configuredLimit = Number(accuracyLimit)
+
+    const limit = Number.isFinite(configuredLimit) && configuredLimit > 0
+      ? configuredLimit
+      : 50
+
+    let watchId
+    let timer
+    let finished = false
+    let bestAccuracy = Infinity
+
+    function finish(error, location) {
+
+      if (finished) return
+
+      finished = true
+
+      clearTimeout(timer)
+
+      if (watchId !== undefined) {
+        navigator.geolocation.clearWatch(watchId)
+      }
+
+      if (error) {
+        reject(error)
+      } else {
+        resolve(location)
+      }
 
     }
 
-    navigator.geolocation.getCurrentPosition(
+    // Wait briefly for a sufficiently accurate GPS reading.
 
-      (position) => {
+    timer = setTimeout(() => {
 
-        const {
-          latitude,
-          longitude,
-          accuracy
-        } = position.coords
+      const message = Number.isFinite(bestAccuracy)
+        ? `GPS accuracy is ${Math.round(bestAccuracy)} m. Required: ${limit} m or better. Enable precise location and try again.`
+        : 'Location request timed out. Enable GPS and try again.'
 
-        if (
-          !Number.isFinite(accuracy) ||
-          accuracy <= 0 ||
-          accuracy > 50
-        ) {
+      finish(new Error(message))
 
-          reject(
-            new Error(
-              'GPS accuracy is too low. Enable precise location and try again.'
-            )
-          )
+    }, 20000)
 
-          return
+    try {
 
+      watchId = navigator.geolocation.watchPosition(
+
+        (position) => {
+
+          const { latitude, longitude, accuracy } = position.coords
+
+          if (!Number.isFinite(accuracy) || accuracy <= 0) return
+
+          bestAccuracy = Math.min(bestAccuracy, accuracy)
+
+          if (accuracy > limit) return
+
+          if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return
+
+          finish(null, {
+            latitude: Number(latitude.toFixed(6)),
+            longitude: Number(longitude.toFixed(6)),
+            accuracy,
+          })
+
+        },
+
+        (error) => {
+
+          if (error.code === 1) {
+            finish(new Error('Location permission denied. Allow precise location in your browser and phone settings.'))
+          }
+
+          // Temporary unavailable/timeout errors may recover before the deadline.
+
+        },
+
+        {
+          enableHighAccuracy: true,
+          timeout: 20000,
+          maximumAge: 0,
         }
 
-        resolve({
+      )
 
-          latitude: Number(latitude.toFixed(6)),
+      if (finished) navigator.geolocation.clearWatch(watchId)
 
-          longitude: Number(longitude.toFixed(6)),
+    } catch (error) {
 
-          accuracy
+      finish(error)
 
-        })
-
-      },
-
-      (error) => {
-
-        let message = 'Unable to retrieve your location.'
-
-        switch (error.code) {
-
-          case 1:
-
-            message = 'Location permission denied. Allow location access.'
-
-            break
-
-          case 2:
-
-            message = 'Location unavailable. Enable GPS and try again.'
-
-            break
-
-          case 3:
-
-            message = 'Location request timed out. Please try again.'
-
-            break
-
-          default:
-
-            break
-
-        }
-
-        reject(new Error(message))
-
-      },
-
-      {
-
-        enableHighAccuracy: true,
-
-        timeout: 20000,
-
-        maximumAge: 0
-
-      }
-
-    )
+    }
 
   })
 

@@ -1,100 +1,31 @@
+import { lazy, Suspense } from "react";
 import {
   Routes,
   Route,
   Navigate,
 } from 'react-router-dom'
-import LeaveAnalytics from "./pages/admin/LeaveAnalytics";
-import AnnouncementList from "./pages/shared/AnnouncementList";
-import AnnouncementDetail from "./pages/shared/AnnouncementDetail";
-import AnnouncementForm from "./pages/admin/AnnouncementForm";
-import LearningDashboard from "./pages/shared/learning/LearningDashboard";
-import PracticalTaskList from "./pages/shared/learning/PracticalTaskList";
-import PresentationList from "./pages/shared/learning/PresentationList";
-import LearningAnalytics from "./pages/admin/LearningAnalytics";
-import NotificationList from "./pages/shared/NotificationList";
-import LearningAuditHistory from "./pages/admin/LearningAuditHistory";
-import PresentationForm from "./pages/shared/learning/PresentationForm";
-import ReportsDashboard from "./pages/admin/reports/ReportsDashboard";
-import InstituteSettings from "./pages/admin/settings/InstituteSettings";
-import ReportPage from "./pages/admin/reports/ReportPage";
+
 import BrandingManager from "./components/common/BrandingManager";
-import ConsolidatedStudentReport from "./pages/admin/reports/ConsolidatedStudentReport";
-import PresentationDetail from "./pages/shared/learning/PresentationDetail";
-import PracticalTaskForm from "./pages/shared/learning/PracticalTaskForm";
 
-import PracticalTaskDetail from "./pages/shared/learning/PracticalTaskDetail";
-import LearningMaterials from "./pages/shared/learning/LearningMaterials";
-import LearningProgress from "./pages/shared/learning/LearningProgress";
-
-import LearningProgressDetail from "./pages/shared/learning/LearningProgressDetail";
-import LearningMaterialForm from "./pages/shared/learning/LearningMaterialForm";
-import AttendanceList from './pages/admin/AttendanceList'
-import FeeList from './pages/admin/FeeList'
-import LeaveList from "./pages/shared/LeaveList";
-import LeaveDetail from "./pages/shared/LeaveDetail";
-import FeeInstallments from './pages/admin/FeeInstallments'
-import FeeForm from './pages/admin/FeeForm'
-import StudentFees from './pages/student/StudentFees'
-import StudentFeeDetail from './pages/student/StudentFeeDetail'
-import FeePaymentForm from './pages/admin/FeePaymentForm'
-import FeePaymentHistory from './pages/admin/FeePaymentHistory'
-import FeePaymentCancellation from './pages/admin/FeePaymentCancellation'
-import FeeReceipt from './pages/shared/FeeReceipt'
-import FeeAuditHistory from './pages/admin/FeeAuditHistory'
-import FeeAnalytics from './pages/admin/FeeAnalytics'
-import PendingFees from './pages/admin/PendingFees'
-import FeeInstallmentTracking from './pages/admin/FeeInstallmentTracking'
-import FeeDetail from './pages/admin/FeeDetail'
-import AttendanceAnalytics from './pages/admin/AttendanceAnalytics'
-import AttendanceForm from './pages/admin/AttendanceForm'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './hooks/useAuth'
-import AttendanceCorrections from './pages/admin/AttendanceCorrections'
+import ChangePassword from './pages/shared/ChangePassword'
 import ProtectedRoute from './routes/ProtectedRoute'
 import DashboardLayout from './layouts/DashboardLayout'
-import Login from './pages/auth/Login'
-import Dashboard from './pages/Dashboard'
-import ComingSoon from './pages/ComingSoon'
-import AttendanceQR from './pages/admin/AttendanceQR'
-// Student Management
-import StudentAttendanceHistory from './pages/student/StudentAttendanceHistory'
 
-import StudentList from './pages/admin/StudentList'
-import StudentForm from './pages/admin/StudentForm'
-import StudentDetail from './pages/admin/StudentDetail'
+// Student Management
 
 // Trainer Management
 
-import TrainerList from './pages/admin/TrainerList'
-import TrainerForm from './pages/admin/TrainerForm'
-import TrainerDetail from './pages/admin/TrainerDetail'
-
 // Course Management
-
-import CourseList from './pages/admin/CourseList'
-import CourseForm from './pages/admin/CourseForm'
-import CourseDetail from './pages/admin/CourseDetail'
-import CourseTopics from './pages/admin/CourseTopics'
-import CourseTrainers from './pages/admin/CourseTrainers'
-import CourseEnrollments from './pages/admin/CourseEnrollments'
 
 // Student Course Portal
 
-import StudentCourses from './pages/student/StudentCourses'
-import StudentCourseDetail from './pages/student/StudentCourseDetail'
-
 // Trainer Course Portal
-
-import TrainerCourses from './pages/trainer/TrainerCourses'
-import TrainerCourseDetail from './pages/trainer/TrainerCourseDetail'
 
 // Student Attendance
 
-import StudentAttendance from './pages/student/StudentAttendance'
-
 // Personal Profile
-
-import PersonalProfile from './pages/shared/PersonalProfile'
 
 // Common Components
 
@@ -102,6 +33,75 @@ import LoadingScreen from './components/LoadingScreen'
 
 import { navigation } from './utils/navigation'
 
+// Route-based lazy loading
+const LeaveAnalytics = lazy(() => import("./pages/admin/LeaveAnalytics"));
+const PasswordAuditHistory = lazy(() => import("./pages/admin/PasswordAuditHistory"));
+
+const ResetPassword = lazy(() => import("./pages/admin/ResetPassword"));
+const AnnouncementList = lazy(() => import("./pages/shared/AnnouncementList"));
+const AnnouncementDetail = lazy(() => import("./pages/shared/AnnouncementDetail"));
+const AnnouncementForm = lazy(() => import("./pages/admin/AnnouncementForm"));
+const LearningDashboard = lazy(() => import("./pages/shared/learning/LearningDashboard"));
+const PracticalTaskList = lazy(() => import("./pages/shared/learning/PracticalTaskList"));
+const PresentationList = lazy(() => import("./pages/shared/learning/PresentationList"));
+const LearningAnalytics = lazy(() => import("./pages/admin/LearningAnalytics"));
+const NotificationList = lazy(() => import("./pages/shared/NotificationList"));
+const LearningAuditHistory = lazy(() => import("./pages/admin/LearningAuditHistory"));
+const PresentationForm = lazy(() => import("./pages/shared/learning/PresentationForm"));
+const ReportsDashboard = lazy(() => import("./pages/admin/reports/ReportsDashboard"));
+const InstituteSettings = lazy(() => import("./pages/admin/settings/InstituteSettings"));
+const ReportPage = lazy(() => import("./pages/admin/reports/ReportPage"));
+const ConsolidatedStudentReport = lazy(() => import("./pages/admin/reports/ConsolidatedStudentReport"));
+const PresentationDetail = lazy(() => import("./pages/shared/learning/PresentationDetail"));
+const PracticalTaskForm = lazy(() => import("./pages/shared/learning/PracticalTaskForm"));
+const PracticalTaskDetail = lazy(() => import("./pages/shared/learning/PracticalTaskDetail"));
+const LearningMaterials = lazy(() => import("./pages/shared/learning/LearningMaterials"));
+const LearningProgress = lazy(() => import("./pages/shared/learning/LearningProgress"));
+const LearningProgressDetail = lazy(() => import("./pages/shared/learning/LearningProgressDetail"));
+const LearningMaterialForm = lazy(() => import("./pages/shared/learning/LearningMaterialForm"));
+const AttendanceList = lazy(() => import("./pages/admin/AttendanceList"));
+const FeeList = lazy(() => import("./pages/admin/FeeList"));
+const LeaveList = lazy(() => import("./pages/shared/LeaveList"));
+const LeaveDetail = lazy(() => import("./pages/shared/LeaveDetail"));
+const FeeInstallments = lazy(() => import("./pages/admin/FeeInstallments"));
+const FeeForm = lazy(() => import("./pages/admin/FeeForm"));
+const StudentFees = lazy(() => import("./pages/student/StudentFees"));
+const StudentFeeDetail = lazy(() => import("./pages/student/StudentFeeDetail"));
+const FeePaymentForm = lazy(() => import("./pages/admin/FeePaymentForm"));
+const FeePaymentHistory = lazy(() => import("./pages/admin/FeePaymentHistory"));
+const FeePaymentCancellation = lazy(() => import("./pages/admin/FeePaymentCancellation"));
+const FeeReceipt = lazy(() => import("./pages/shared/FeeReceipt"));
+const FeeAuditHistory = lazy(() => import("./pages/admin/FeeAuditHistory"));
+const FeeAnalytics = lazy(() => import("./pages/admin/FeeAnalytics"));
+const PendingFees = lazy(() => import("./pages/admin/PendingFees"));
+const FeeInstallmentTracking = lazy(() => import("./pages/admin/FeeInstallmentTracking"));
+const FeeDetail = lazy(() => import("./pages/admin/FeeDetail"));
+const AttendanceAnalytics = lazy(() => import("./pages/admin/AttendanceAnalytics"));
+const AttendanceForm = lazy(() => import("./pages/admin/AttendanceForm"));
+const AttendanceCorrections = lazy(() => import("./pages/admin/AttendanceCorrections"));
+const Login = lazy(() => import("./pages/auth/Login"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const ComingSoon = lazy(() => import("./pages/ComingSoon"));
+const AttendanceQR = lazy(() => import("./pages/admin/AttendanceQR"));
+const StudentAttendanceHistory = lazy(() => import("./pages/student/StudentAttendanceHistory"));
+const StudentList = lazy(() => import("./pages/admin/StudentList"));
+const StudentForm = lazy(() => import("./pages/admin/StudentForm"));
+const StudentDetail = lazy(() => import("./pages/admin/StudentDetail"));
+const TrainerList = lazy(() => import("./pages/admin/TrainerList"));
+const TrainerForm = lazy(() => import("./pages/admin/TrainerForm"));
+const TrainerDetail = lazy(() => import("./pages/admin/TrainerDetail"));
+const CourseList = lazy(() => import("./pages/admin/CourseList"));
+const CourseForm = lazy(() => import("./pages/admin/CourseForm"));
+const CourseDetail = lazy(() => import("./pages/admin/CourseDetail"));
+const CourseTopics = lazy(() => import("./pages/admin/CourseTopics"));
+const CourseTrainers = lazy(() => import("./pages/admin/CourseTrainers"));
+const CourseEnrollments = lazy(() => import("./pages/admin/CourseEnrollments"));
+const StudentCourses = lazy(() => import("./pages/student/StudentCourses"));
+const StudentCourseDetail = lazy(() => import("./pages/student/StudentCourseDetail"));
+const TrainerCourses = lazy(() => import("./pages/trainer/TrainerCourses"));
+const TrainerCourseDetail = lazy(() => import("./pages/trainer/TrainerCourseDetail"));
+const StudentAttendance = lazy(() => import("./pages/student/StudentAttendance"));
+const PersonalProfile = lazy(() => import("./pages/shared/PersonalProfile"));
 
 function HomeRedirect() {
 
@@ -123,7 +123,6 @@ function HomeRedirect() {
   )
 
 }
-
 
 function AppRoutes() {
 
@@ -164,6 +163,10 @@ function AppRoutes() {
               path="dashboard"
               element={<Dashboard />}
             />
+            <Route
+  path="change-password"
+  element={<ChangePassword />}
+/>
             {/* Shared Learning Progress Routes */}
 
 <Route
@@ -241,7 +244,6 @@ function AppRoutes() {
     element={<AnnouncementDetail inbox />}
 />
 
-
 {/* Admin Announcement Management */}
 
 {role === "admin" && (
@@ -306,7 +308,10 @@ function AppRoutes() {
                   path="students/:id/edit"
                   element={<StudentForm />}
                 />
-
+                <Route
+  path="students/:id/reset-password"
+  element={<ResetPassword role="student" />}
+/>
 
                 {/* Trainer Management */}
 
@@ -329,7 +334,10 @@ function AppRoutes() {
                   path="trainers/:id/edit"
                   element={<TrainerForm />}
                 />
-
+                <Route
+  path="trainers/:id/reset-password"
+  element={<ResetPassword role="trainer" />}
+/>
 
                 {/* Course Management */}
 
@@ -512,12 +520,15 @@ function AppRoutes() {
   path="settings"
   element={<InstituteSettings />}
 />
+<Route
+  path="password-audit"
+  element={<PasswordAuditHistory />}
+/>
                 
 
               </>
 
             )}
-
 
             {/* Student Portal */}
 
@@ -536,7 +547,6 @@ function AppRoutes() {
                   path="courses/:id"
                   element={<StudentCourseDetail />}
                 />
-
 
                 {/* Student Attendance */}
 
@@ -577,7 +587,6 @@ function AppRoutes() {
 
             )}
 
-
             {/* Trainer Course Portal */}
 
             {role === 'trainer' && (
@@ -617,7 +626,6 @@ function AppRoutes() {
 
             )}
 
-
             {/* Student and Trainer Personal Profiles */}
 
             {['student', 'trainer'].includes(role) && (
@@ -628,7 +636,6 @@ function AppRoutes() {
               />
 
             )}
-
 
             {/* Remaining Module Routes */}
 
@@ -700,7 +707,6 @@ function AppRoutes() {
 
       ))}
 
-
       {/* Invalid URL Redirect */}
 
       <Route
@@ -714,7 +720,6 @@ function AppRoutes() {
 
 }
 
-
 export default function App() {
 
   return (
@@ -723,7 +728,9 @@ export default function App() {
 
       <BrandingManager />
 
-      <AppRoutes />
+      <Suspense fallback={<LoadingScreen />}>
+        <AppRoutes />
+      </Suspense>
 
     </AuthProvider>
 

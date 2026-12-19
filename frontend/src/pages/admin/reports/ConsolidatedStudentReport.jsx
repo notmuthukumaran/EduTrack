@@ -16,8 +16,9 @@ import ErrorState from "../../../components/common/ErrorState";
 import {
     ReportSummary,
     ReportTable,
-    downloadFile,
 } from "./ReportComponents";
+
+import { downloadFile } from "./reportUtils";
 
 
 export default function ConsolidatedStudentReport() {

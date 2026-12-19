@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
   useQuery,
@@ -137,7 +137,7 @@ function AttendanceCard({
 
   return (
 
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
 
       <div className="flex items-center justify-between">
 
@@ -187,6 +187,8 @@ export default function StudentAttendance() {
 
   const queryClient = useQueryClient()
 
+  const submissionLock = useRef(false)
+
   const [activeAction, setActiveAction] = useState(null)
 
   const [qrToken, setQrToken] = useState('')
@@ -216,9 +218,9 @@ export default function StudentAttendance() {
 
   const mutation = useMutation({
 
-    mutationFn: async ({ action, token }) => {
+    mutationFn: async ({ action, token, accuracyLimit }) => {
 
-      const location = await getCurrentLocation()
+      const location = await getCurrentLocation(accuracyLimit)
 
       switch (action) {
 
@@ -281,6 +283,8 @@ export default function StudentAttendance() {
     },
 
     onSettled: () => {
+
+      submissionLock.current = false
 
       setActiveAction(null)
 
@@ -451,7 +455,7 @@ export default function StudentAttendance() {
 
   function handleAction(action) {
 
-    if (busy) return
+    if (busy || submissionLock.current) return
 
     const requiresQR =
       (action === 'check-in' && checkInQRRequired) ||
@@ -462,10 +466,13 @@ export default function StudentAttendance() {
       return
     }
 
+    submissionLock.current = true
+
     setActiveAction(action)
 
     mutation.mutate({
       action,
+      accuracyLimit: config.maximum_gps_accuracy ?? 50,
       token: requiresQR ? qrToken.trim() : ''
     })
   }
@@ -484,7 +491,7 @@ export default function StudentAttendance() {
             className="animate-spin"
           />
 
-          Verifying and saving...
+          Getting GPS and saving...
 
         </>
 
@@ -499,7 +506,7 @@ export default function StudentAttendance() {
 
   const buttonClass =
 
-    'flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50'
+    'flex w-full items-center justify-center gap-2 min-h-12 rounded-lg px-4 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50'
 
 
   return (
@@ -554,7 +561,7 @@ export default function StudentAttendance() {
 
       {/* Institute Location */}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
 
         <div className="flex items-center gap-4">
 
@@ -648,6 +655,14 @@ export default function StudentAttendance() {
       )}
 
 
+      {!window.isSecureContext && (
+
+        <div className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
+          GPS requires HTTPS or localhost. Open the secure website on your phone.
+        </div>
+
+      )}
+
       {/* Daily Attendance */}
 
       <section className="space-y-4">
@@ -722,7 +737,10 @@ export default function StudentAttendance() {
 
               disabled={busy}
 
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="w-full rounded-lg border border-slate-300 px-4 py-3 text-base outline-none focus:border-blue-500"
 
             />
 
@@ -803,7 +821,7 @@ export default function StudentAttendance() {
 
       {/* Lunch Attendance */}
 
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
 
         <div className="flex flex-wrap items-center justify-between gap-3">
 
@@ -951,7 +969,7 @@ export default function StudentAttendance() {
 
       {/* Session Attendance */}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
 
         <h2 className="mb-4 text-lg font-semibold text-slate-900">
 

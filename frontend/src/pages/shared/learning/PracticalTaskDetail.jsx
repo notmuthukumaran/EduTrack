@@ -31,7 +31,7 @@ import ErrorState from "../../../components/common/ErrorState";
 
 
 const inputClass =
-    "w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500";
+    "min-w-0 w-full min-h-11 rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm outline-none focus:border-blue-500";
 
 const statusColors = {
     assigned: "bg-blue-100 text-blue-700",
@@ -333,9 +333,9 @@ export default function PracticalTaskDetail() {
 
             {/* Task Information */}
 
-            <div className="rounded-xl border bg-white p-6">
+            <div className="rounded-xl border bg-white p-4 sm:p-6">
 
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid min-w-0 gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
 
                     {[
                         ["Student", task.student_name],
@@ -354,7 +354,7 @@ export default function PracticalTaskDetail() {
                                 {label}
                             </p>
 
-                            <p className="mt-1 font-medium">
+                            <p className="mt-1 break-words font-medium">
                                 {value || "—"}
                             </p>
 
@@ -412,7 +412,7 @@ export default function PracticalTaskDetail() {
 
                 <form
                     onSubmit={handleSubmission}
-                    className="space-y-5 rounded-xl border bg-white p-6"
+                    className="space-y-5 rounded-xl border bg-white p-4 sm:p-6"
                 >
 
                     <h2 className="text-lg font-semibold">
@@ -529,7 +529,7 @@ export default function PracticalTaskDetail() {
 
                     <div
                         key={submission.id}
-                        className="rounded-xl border bg-white p-5"
+                        className="rounded-xl border bg-white p-4 sm:p-5"
                     >
 
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -662,7 +662,7 @@ export default function PracticalTaskDetail() {
 
                 <form
                     onSubmit={handleReview}
-                    className="space-y-5 rounded-xl border border-blue-200 bg-white p-6"
+                    className="space-y-5 rounded-xl border border-blue-200 bg-white p-4 sm:p-6"
                 >
 
                     <h2 className="text-lg font-semibold">

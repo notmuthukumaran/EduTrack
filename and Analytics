@@ -1,0 +1,24 @@
+ accounts/templates/accounts/admin_dashboard.html   |   15 [32m+[m
+ config/settings.py                                 |    1 [32m+[m
+ config/urls.py                                     |    1 [32m+[m
+ reports/__init__.py                                |    0
+ reports/admin.py                                   |    3 [32m+[m
+ reports/apps.py                                    |    5 [32m+[m
+ reports/export_utils.py                            |  861 [32m++++++++++++[m
+ reports/migrations/__init__.py                     |    0
+ reports/models.py                                  |    3 [32m+[m
+ .../templates/reports/attendance_leave_report.html |  499 [32m+++++++[m
+ .../reports/consolidated_student_list.html         |  157 [32m+++[m
+ .../reports/consolidated_student_report.html       |  726 [32m+++++++++++[m
+ .../reports/course_performance_report.html         |  402 [32m++++++[m
+ reports/templates/reports/financial_report.html    |  692 [32m++++++++++[m
+ reports/templates/reports/reports_dashboard.html   |  241 [32m++++[m
+ .../reports/student_performance_report.html        |  462 [32m+++++++[m
+ .../reports/trainer_performance_report.html        |  354 [32m+++++[m
+ reports/tests.py                                   |  319 [32m+++++[m
+ reports/urls.py                                    |   68 [32m+[m
+ reports/utils.py                                   | 1377 [32m++++++++++++++++++++[m
+ reports/views.py                                   | 1150 [32m++++++++++++++++[m
+ requirements.txt                                   |    2 [32m+[m
+ students/templates/students/student_detail.html    |    3 [32m+[m
+ 23 files changed, 7341 insertions(+)

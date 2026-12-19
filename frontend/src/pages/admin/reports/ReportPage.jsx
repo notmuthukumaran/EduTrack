@@ -18,9 +18,12 @@ import {
     ReportSummary,
     ReportTable,
     ReportChart,
+} from "./ReportComponents";
+
+import {
     downloadFile,
     formatLabel,
-} from "./ReportComponents";
+} from "./reportUtils";
 
 
 const inputClass =

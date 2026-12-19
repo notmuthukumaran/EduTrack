@@ -1,12 +1,7 @@
 @import "tailwindcss";
-
-@theme {
-    --color-primary: #2563eb;
-    --color-secondary: #0f172a;
-}
-
-body {
-    margin: 0;
-    font-family: Arial, Helvetica, sans-serif;
-    background-color: #f8fafc;
-}
+@theme { --color-primary: #2563eb; --color-secondary: #0f172a; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f8fafc; color: #0f172a; }
+#root { min-height: 100vh; }
+button:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }

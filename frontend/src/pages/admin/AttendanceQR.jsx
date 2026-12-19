@@ -104,13 +104,13 @@ function QRDisplay({ data, updatedAt }) {
 
     <div className={fullscreen
 
-      ? 'fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-slate-950 p-6'
+      ? 'fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-slate-950 p-3 sm:p-6'
 
       : ''
 
     }>
 
-      <section className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+      <section className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-4 text-center sm:p-6 shadow-sm">
 
         <div className="mb-5 flex items-center justify-between">
 
@@ -156,7 +156,7 @@ function QRDisplay({ data, updatedAt }) {
         </div>
 
 
-        <div className="mx-auto flex aspect-square w-full max-w-sm items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-white p-5">
+        <div className="mx-auto flex aspect-square w-full max-w-sm items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-white p-2 sm:p-5">
 
           {expired ? (
 
@@ -258,7 +258,7 @@ function QRDisplay({ data, updatedAt }) {
 
         <p className="mt-5 text-sm text-slate-500">
 
-          The QR code refreshes automatically.
+          The QR code refreshes automatically. Manual refresh retrieves the current valid code.
 
         </p>
 
@@ -354,7 +354,7 @@ export default function AttendanceQR() {
 
             to="/admin/attendance"
 
-            className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700"
+            className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700"
 
           >
 
@@ -373,7 +373,7 @@ export default function AttendanceQR() {
 
             onClick={() => qrQuery.refetch()}
 
-            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
 
           >
 
@@ -436,7 +436,7 @@ export default function AttendanceQR() {
 
           {/* Institute Location */}
 
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
 
             <div className="mb-5 flex items-center gap-3">
 
@@ -544,7 +544,7 @@ export default function AttendanceQR() {
 
                     </span>
 
-                    <span className="text-right text-sm font-medium text-slate-900">
+                    <span className="min-w-0 break-words text-right text-sm font-medium text-slate-900">
 
                       {item.value}
 
@@ -571,7 +571,7 @@ export default function AttendanceQR() {
 
           {/* Attendance Instructions */}
 
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
 
             <div className="mb-4 flex items-center gap-3">
 

@@ -5,6 +5,13 @@ from .fee_analytics_views import (
     fee_analytics_api,
     export_fee_analytics_api,
 )
+from .password_audit_views import password_audit_history_api
+
+from .password_views import (
+    change_password_api,
+    reset_student_password_api,
+    reset_trainer_password_api,
+)
 from . import report_views
 from .settings_views import (
     institute_branding_api,
@@ -915,4 +922,37 @@ path(
     institute_location_api,
     name='api_institute_location'
 ),
+    # Password Management APIs
+
+    path(
+        'auth/change-password/',
+        change_password_api,
+        name='api_change_password'
+    ),
+    # Password Audit History
+
+path(
+    'auth/password-audit/',
+    password_audit_history_api,
+    name='api_password_audit_history'
+),
+
+    path(
+        'students/<int:id>/reset-password/',
+        reset_student_password_api,
+        name='api_reset_student_password'
+    ),
+
+    path(
+        'trainers/<int:id>/reset-password/',
+        reset_trainer_password_api,
+        name='api_reset_trainer_password'
+    ),
+        # Password Audit History
+
+    path(
+        'auth/password-audit/',
+        password_audit_history_api,
+        name='api_password_audit_history'
+    ),
 ]

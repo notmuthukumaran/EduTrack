@@ -37,6 +37,7 @@ class UserSerializer(serializers.ModelSerializer):
             'full_name',
             'email',
             'role',
+            'must_change_password',
         ]
 
         read_only_fields = fields

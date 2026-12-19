@@ -1,69 +1,89 @@
-import axios from 'axios'
+
+import axios from "axios";
+
 
 const api = axios.create({
 
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+    baseURL: import.meta.env.VITE_API_BASE_URL || "/api/",
 
-  withCredentials: true,
+    withCredentials: true,
 
-  headers: {
-    Accept: 'application/json',
-    'Content-Type': 'application/json',
-  },
+    headers: {
 
-  timeout: 15000,
+        Accept: "application/json",
 
-})
+        "Content-Type": "application/json",
 
-let csrfToken = null
+    },
+
+    timeout: 15000,
+
+});
+
+
+let csrfToken = null;
+
 
 export function setCsrfToken(token) {
 
-  csrfToken = token
+    csrfToken = token;
 
 }
+
 
 export async function getCsrfToken() {
 
-  const response = await api.get('auth/csrf/')
+    const response = await api.get("auth/csrf/");
 
-  csrfToken = response.data.csrfToken
+    csrfToken = response.data.csrfToken;
 
-  return csrfToken
+    return csrfToken;
 
 }
 
+
+// ==================================================
+// CSRF Request Interceptor
+// ==================================================
+
 api.interceptors.request.use(
 
-  async (config) => {
+    async (config) => {
 
-    const method = config.method?.toUpperCase()
+        const method = config.method?.toUpperCase();
 
-    const unsafeMethods = [
-      'POST',
-      'PUT',
-      'PATCH',
-      'DELETE',
-    ]
+        const unsafeMethods = [
 
-    if (unsafeMethods.includes(method)) {
+            "POST",
 
-      if (!csrfToken) {
+            "PUT",
 
-        await getCsrfToken()
+            "PATCH",
 
-      }
+            "DELETE",
 
-      config.headers['X-CSRFToken'] = csrfToken
+        ];
 
-    }
 
-    return config
+        if (unsafeMethods.includes(method)) {
 
-  },
+            if (!csrfToken) {
 
-  (error) => Promise.reject(error)
+                await getCsrfToken();
 
-)
+            }
 
-export default api
+            config.headers["X-CSRFToken"] = csrfToken;
+
+        }
+
+        return config;
+
+    },
+
+    (error) => Promise.reject(error)
+
+);
+
+
+export default api;

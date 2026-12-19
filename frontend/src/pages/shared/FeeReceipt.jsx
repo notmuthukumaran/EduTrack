@@ -170,7 +170,7 @@ export default function FeeReceipt() {
 
             <div
                 id="printable-fee-receipt"
-                className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm sm:p-10"
+                className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-sm sm:p-10"
             >
 
                 {/* Institute Branding */}
@@ -185,7 +185,7 @@ export default function FeeReceipt() {
                         </div>
                     )}
 
-                    <h1 className="text-3xl font-bold">
+                    <h1 className="break-words text-2xl font-bold sm:text-3xl">
 
                         {instituteName}
 
@@ -236,7 +236,7 @@ export default function FeeReceipt() {
 
                 {/* Receipt Information */}
 
-                <div className="grid gap-5 border-b border-slate-200 py-6 sm:grid-cols-2">
+                <div className="grid min-w-0 gap-4 sm:gap-5 border-b border-slate-200 py-6 sm:grid-cols-2">
 
                     <ReceiptField
                         label="Receipt Number"
@@ -261,7 +261,7 @@ export default function FeeReceipt() {
 
                     </h3>
 
-                    <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="grid min-w-0 gap-4 sm:gap-5 sm:grid-cols-2">
 
                         <ReceiptField
                             label="Student Name"
@@ -298,7 +298,7 @@ export default function FeeReceipt() {
 
                     </h3>
 
-                    <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="grid min-w-0 gap-4 sm:gap-5 sm:grid-cols-2">
 
                         <ReceiptField
                             label="Payment Method"
@@ -344,7 +344,7 @@ export default function FeeReceipt() {
 
                         </p>
 
-                        <p className={`mt-2 text-4xl font-bold ${
+                        <p className={`mt-2 break-words text-2xl font-bold sm:text-4xl ${
                             isCancelled
                                 ? 'text-red-600 line-through'
                                 : 'text-green-700'
@@ -443,13 +443,13 @@ export default function FeeReceipt() {
 
                             <tr className="bg-slate-50">
 
-                                <td className="px-3 py-4 font-bold">
+                                <td className="px-1 py-4 font-bold sm:px-3">
 
                                     Outstanding Balance
 
                                 </td>
 
-                                <td className="px-3 py-4 text-right text-lg font-bold">
+                                <td className="px-1 py-4 text-right text-sm font-bold sm:px-3 sm:text-lg">
 
                                     {formatCurrency(account.balance_amount)}
 
@@ -529,7 +529,7 @@ export default function FeeReceipt() {
                         <h3 className="font-semibold">Pay Remaining Fees</h3>
                         <p className="mt-1 text-sm text-slate-600">For future payments only. This is not a request to pay the recorded amount again.</p>
                         {branding.upi_id && <div className="mt-3"><ReceiptField label="UPI ID" value={branding.upi_id} /></div>}
-                        {branding.payment_qr && <img src={branding.payment_qr} alt="Institute payment QR code" className="mt-3 h-36 w-36 object-contain" />}
+                        {branding.payment_qr && <img src={branding.payment_qr} alt="Institute payment QR code" className="mt-3 h-auto w-36 max-w-full object-contain" />}
                         {branding.payment_instructions && <p className="mt-3 whitespace-pre-line break-words text-sm">{branding.payment_instructions}</p>}
                         <p className="mt-2 text-xs text-slate-500">Verify the recipient before paying. Payments must be confirmed by the institute.</p>
                     </section>

@@ -261,7 +261,7 @@ function TrainerFormContent({ trainer, isEdit }) {
 
         {/* Personal Information */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
 
           <h2 className="text-lg font-bold text-slate-900">
             Personal Information
@@ -272,7 +272,7 @@ function TrainerFormContent({ trainer, isEdit }) {
           </p>
 
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <div className="mt-6 grid min-w-0 gap-4 sm:gap-5 md:grid-cols-2">
 
             <FormField
               label="Trainer ID"
@@ -317,13 +317,13 @@ function TrainerFormContent({ trainer, isEdit }) {
 
         {/* Professional Information */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
 
           <h2 className="text-lg font-bold text-slate-900">
             Professional Information
           </h2>
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <div className="mt-6 grid min-w-0 gap-4 sm:gap-5 md:grid-cols-2">
 
             <FormField
               label="Specialization"
@@ -357,7 +357,7 @@ function TrainerFormContent({ trainer, isEdit }) {
 
         {/* Login Account */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
 
           <h2 className="text-lg font-bold text-slate-900">
             Login Account
@@ -368,7 +368,7 @@ function TrainerFormContent({ trainer, isEdit }) {
           </p>
 
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <div className="mt-6 grid min-w-0 gap-4 sm:gap-5 md:grid-cols-2">
 
             <FormField
               label="Username"
@@ -426,13 +426,22 @@ function TrainerFormContent({ trainer, isEdit }) {
 
           <p className="mt-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-700">
 
-            {isEdit
+            {isEdit && (
 
-              ? 'The existing password will remain unchanged.'
+  <div className="mt-4">
 
-              : 'A trainer login account will be automatically created when you save this form.'
+    <Link
+      to={`/admin/trainers/${trainer.id}/reset-password`}
+      className="inline-flex rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+    >
 
-            }
+      Reset Password
+
+    </Link>
+
+  </div>
+
+)}
 
           </p>
 
@@ -441,7 +450,7 @@ function TrainerFormContent({ trainer, isEdit }) {
 
         {/* Form Actions */}
 
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
 
           <button
             type="button"

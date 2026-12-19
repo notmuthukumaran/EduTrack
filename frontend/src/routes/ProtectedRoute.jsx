@@ -7,6 +7,8 @@ import { useAuth } from '../hooks/useAuth'
 
 import LoadingScreen from '../components/LoadingScreen'
 
+import ChangePassword from '../pages/shared/ChangePassword'
+
 
 export default function ProtectedRoute({ allowedRoles }) {
 
@@ -15,6 +17,7 @@ export default function ProtectedRoute({ allowedRoles }) {
     loading,
     sessionError,
     restoreSession,
+    logout,
   } = useAuth()
 
 
@@ -62,6 +65,37 @@ export default function ProtectedRoute({ allowedRoles }) {
   ) {
 
     return <Navigate to="/" replace />
+
+  }
+
+
+  // Mandatory Password Change
+
+  if (user.must_change_password) {
+
+    return (
+
+      <div className="min-h-screen bg-slate-50 py-8">
+
+        <ChangePassword />
+
+        <div className="mt-4 text-center">
+
+          <button
+            type="button"
+            onClick={logout}
+            className="text-sm font-medium text-red-600"
+          >
+
+            Logout
+
+          </button>
+
+        </div>
+
+      </div>
+
+    )
 
   }
 

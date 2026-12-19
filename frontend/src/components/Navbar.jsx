@@ -1,36 +1,84 @@
-import { useState } from 'react'
+import {
+  useState,
+  useEffect,
+  useRef,
+} from 'react'
 
 import { useNavigate } from 'react-router-dom'
-import { useBranding } from "../hooks/useBranding";
-import InstituteLogo from "./common/InstituteLogo";
+
 import {
   Menu,
   ChevronDown,
   LogOut,
   LoaderCircle,
+  KeyRound,
+  ShieldCheck,
 } from 'lucide-react'
 
 import { toast } from 'sonner'
 
 import { useAuth } from '../hooks/useAuth'
-
+import { useBranding } from '../hooks/useBranding'
 import { getApiError } from '../utils/apiError'
 
+import InstituteLogo from './common/InstituteLogo'
 import NotificationBell from './common/NotificationBell'
 
 
 export default function Navbar({ onMenuClick }) {
 
   const { user, logout } = useAuth()
-  const { instituteName } = useBranding();
+
+  const { instituteName } = useBranding()
 
   const navigate = useNavigate()
 
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
 
+  const dropdown = useRef(null)
+
+
+  useEffect(() => {
+
+    function outside(event) {
+
+      if (!dropdown.current?.contains(event.target)) {
+
+        setDropdownOpen(false)
+
+      }
+
+    }
+
+
+    function escape(event) {
+
+      if (event.key === 'Escape') {
+
+        setDropdownOpen(false)
+
+      }
+
+    }
+
+
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+
+    return () => {
+
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+
+    }
+
+  }, [])
+
 
   async function handleLogout() {
+
+    if (loggingOut) return
 
     setLoggingOut(true)
 
@@ -55,38 +103,56 @@ export default function Navbar({ onMenuClick }) {
   }
 
 
-  const name = user.full_name || user.username
+  function handleChangePassword() {
 
-  const initial = name.charAt(0).toUpperCase()
+    setDropdownOpen(false)
+
+    navigate(`/${user.role}/change-password`)
+
+  }
+
+
+  const name = user.full_name || user.username || 'User'
 
 
   return (
 
-    <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-8">
+    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
 
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
 
         <button
+          type="button"
           onClick={onMenuClick}
           aria-label="Open menu"
-          className="rounded-lg p-2 hover:bg-slate-100 lg:hidden"
+          aria-controls="portal-sidebar"
+          className="shrink-0 rounded-lg p-2 hover:bg-slate-100 lg:hidden"
         >
 
-          <Menu size={24} />
+          <Menu size={22} />
 
         </button>
 
-        <InstituteLogo size={36} />
 
-<div>
+        <div className="hidden shrink-0 sm:block">
 
-  <h2 className="font-bold capitalize text-slate-800">
+          <InstituteLogo size={36} />
+
+        </div>
+
+
+        <div className="min-w-0">
+
+          <h2 className="truncate text-sm font-bold capitalize text-slate-800 sm:text-base">
 
             {user.role} Portal
 
           </h2>
 
-          <p className="hidden text-xs text-slate-500 sm:block">
+          <p
+            className="truncate text-xs text-slate-500"
+            title={instituteName}
+          >
 
             {instituteName}
 
@@ -97,32 +163,31 @@ export default function Navbar({ onMenuClick }) {
       </div>
 
 
-      <div className="flex items-center gap-4">
-
-        {/* Notification Bell */}
+      <div className="flex shrink-0 items-center gap-1 sm:gap-3">
 
         <NotificationBell />
 
 
-        {/* User Profile Dropdown */}
-
-        <div className="relative">
+        <div ref={dropdown} className="relative">
 
           <button
-            onClick={() => setDropdownOpen(!dropdownOpen)}
+            type="button"
+            onClick={() => setDropdownOpen(previous => !previous)}
+            aria-label="Account options"
             aria-expanded={dropdownOpen}
-            className="flex items-center gap-3 rounded-xl p-2 hover:bg-slate-100"
+            className="flex items-center gap-2 rounded-xl p-1.5 hover:bg-slate-100"
           >
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">
 
-              {initial}
+              {name.charAt(0).toUpperCase()}
 
-            </div>
+            </span>
 
-            <div className="hidden text-left sm:block">
 
-              <p className="text-sm font-semibold text-slate-800">
+            <div className="hidden max-w-36 text-left md:block">
+
+              <p className="truncate text-sm font-semibold">
 
                 {name}
 
@@ -136,9 +201,10 @@ export default function Navbar({ onMenuClick }) {
 
             </div>
 
+
             <ChevronDown
-              size={16}
-              className="text-slate-400"
+              size={15}
+              className="hidden text-slate-400 sm:block"
             />
 
           </button>
@@ -146,7 +212,7 @@ export default function Navbar({ onMenuClick }) {
 
           {dropdownOpen && (
 
-            <div className="absolute right-0 mt-3 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+            <div className="absolute right-0 mt-2 w-56 max-w-[85vw] rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
 
               <div className="border-b border-slate-100 p-3">
 
@@ -164,15 +230,64 @@ export default function Navbar({ onMenuClick }) {
 
               </div>
 
+
               <button
+                type="button"
+                onClick={handleChangePassword}
+                disabled={loggingOut}
+                className="mt-2 flex w-full items-center gap-3 rounded-lg p-3 text-sm text-slate-700 hover:bg-slate-100"
+              >
+
+                <KeyRound size={18} />
+
+                Change Password
+
+              </button>
+              {user.role === 'admin' && (
+
+  <button
+
+    type="button"
+
+    disabled={loggingOut}
+
+    onClick={() => {
+
+      setDropdownOpen(false)
+
+      navigate('/admin/password-audit')
+
+    }}
+
+    className="flex w-full items-center gap-3 rounded-lg p-3 text-sm text-slate-700 hover:bg-slate-100"
+
+  >
+
+    <ShieldCheck size={18} />
+
+    Password Audit History
+
+  </button>
+
+)}
+
+
+              <button
+                type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+                className="flex w-full items-center gap-3 rounded-lg p-3 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
               >
 
                 {loggingOut
-                  ? <LoaderCircle size={18} className="animate-spin" />
+
+                  ? <LoaderCircle
+                      size={18}
+                      className="animate-spin"
+                    />
+
                   : <LogOut size={18} />
+
                 }
 
                 {loggingOut ? 'Logging out...' : 'Logout'}

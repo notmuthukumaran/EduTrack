@@ -24,13 +24,13 @@ import LoadingState from "../../../components/common/LoadingState";
 import ErrorState from "../../../components/common/ErrorState";
 
 const inputClass =
-    "w-full rounded-lg border border-slate-300 px-3 py-2";
+    "min-w-0 w-full min-h-11 rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm";
 
 const buttonClass =
-    "rounded-lg bg-blue-600 px-5 py-2 text-white disabled:opacity-50";
+    "min-h-11 w-full rounded-lg bg-blue-600 px-5 py-2 text-white sm:w-auto disabled:opacity-50";
 
 const panelClass =
-    "space-y-4 rounded-xl border bg-white p-5";
+    "min-w-0 space-y-4 rounded-xl border bg-white p-4 sm:p-5";
 
 function formatDate(value) {
 
@@ -363,7 +363,7 @@ function PresentationContent({ data, role }) {
 
             <div className={panelClass}>
 
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid min-w-0 gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
 
                     {[
                         ["Student", presentation.student_name],
@@ -382,7 +382,7 @@ function PresentationContent({ data, role }) {
                                 {label}
                             </p>
 
-                            <p className="mt-1 font-medium">
+                            <p className="mt-1 break-words font-medium">
                                 {value || "—"}
                             </p>
 
@@ -581,7 +581,7 @@ function PresentationContent({ data, role }) {
                             Trainer Evaluation
                         </h2>
 
-                        <p className="text-3xl font-bold text-green-600">
+                        <p className="break-words text-2xl font-bold sm:text-3xl text-green-600">
 
                             {presentation.score == null
                                 ? "Not scored"
