@@ -33,7 +33,7 @@ export default function BrandingManager() {
       document.head.appendChild(link);
     }
 
-    link.href = favicon || logo || "/favicon.svg";
+    link.href = favicon || logo || `${import.meta.env.BASE_URL}favicon.svg`;
 
   }, [
     instituteName,

@@ -1,4 +1,3 @@
-
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -9,7 +8,15 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv(BASE_DIR / ' .env'.strip(), override=False)
+ENV_FILE = os.getenv(
+    'DJANGO_ENV_FILE',
+    '.env'
+)
+
+load_dotenv(
+    BASE_DIR / ENV_FILE,
+    override=False
+)
 
 
 # ==================================================
@@ -102,6 +109,8 @@ MIDDLEWARE = [
 
     'django.middleware.security.SecurityMiddleware',
 
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+
     'corsheaders.middleware.CorsMiddleware',
 
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -117,10 +126,10 @@ MIDDLEWARE = [
     'accounts.middleware.SingleSessionMiddleware',
 
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+
     'axes.middleware.AxesMiddleware',
 
 ]
-
 
 # ==================================================
 # URL and Template Configuration
@@ -177,6 +186,12 @@ DATABASES = {
         'HOST': os.getenv('DB_HOST'),
 
         'PORT': os.getenv('DB_PORT', '5432'),
+
+        'OPTIONS': {
+            'sslmode': os.getenv('DB_SSLMODE', 'prefer'),
+        },
+
+        'CONN_MAX_AGE': 0,
 
     },
 
@@ -241,14 +256,134 @@ STATIC_URL = '/static/'
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+
+# React Production Build
+
+FRONTEND_DIST = BASE_DIR / 'frontend' / 'dist'
+
+STATICFILES_DIRS = []
+
+if FRONTEND_DIST.exists():
+
+    STATICFILES_DIRS.append(
+        FRONTEND_DIST
+    )
+# React Frontend Serving
+
+SERVE_REACT = env_bool(
+    'SERVE_REACT',
+    not DEBUG
+)
+
+
+# Static File Storage
+
+STORAGES = {
+
+    'default': {
+
+        'BACKEND': (
+            'django.core.files.storage.FileSystemStorage'
+        ),
+
+    },
+
+    'staticfiles': {
+
+        'BACKEND': (
+            'whitenoise.storage.CompressedStaticFilesStorage'
+        ),
+
+    },
+
+}
+
+
+# Persistent Media Storage
+
 MEDIA_URL = '/media/'
 
-MEDIA_ROOT = BASE_DIR / 'media'
-# Private Media Configuration
+MEDIA_ROOT = Path(
+    os.getenv(
+        'MEDIA_ROOT',
+        str(BASE_DIR / 'media')
+    )
+)
 
-PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
+
+# Private Media Storage
 
 PRIVATE_MEDIA_URL = '/private-media/'
+
+PRIVATE_MEDIA_ROOT = Path(
+    os.getenv(
+        'PRIVATE_MEDIA_ROOT',
+        str(BASE_DIR / 'private_media')
+    )
+)
+
+
+# ==================================================
+# Supabase Cloud Storage
+# ==================================================
+
+USE_CLOUD_STORAGE = env_bool('USE_CLOUD_STORAGE', False)
+
+if USE_CLOUD_STORAGE:
+
+    required_storage_variables = (
+        'SUPABASE_URL',
+        'SUPABASE_S3_ENDPOINT',
+        'SUPABASE_S3_REGION',
+        'SUPABASE_S3_ACCESS_KEY',
+        'SUPABASE_S3_SECRET_KEY',
+        'SUPABASE_PUBLIC_BUCKET',
+        'SUPABASE_PRIVATE_BUCKET',
+    )
+
+    for variable in required_storage_variables:
+        if not os.getenv(variable):
+            raise ImproperlyConfigured(f'{variable} must be configured.')
+
+    SUPABASE_URL = os.environ['SUPABASE_URL'].rstrip('/')
+
+    SUPABASE_STORAGE_OPTIONS = {
+        'endpoint_url': os.environ['SUPABASE_S3_ENDPOINT'],
+        'region_name': os.environ['SUPABASE_S3_REGION'],
+        'access_key': os.environ['SUPABASE_S3_ACCESS_KEY'],
+        'secret_key': os.environ['SUPABASE_S3_SECRET_KEY'],
+        'addressing_style': 'path',
+        'signature_version': 's3v4',
+        'default_acl': None,
+        'file_overwrite': False,
+        'querystring_auth': False,
+    }
+
+    STORAGES['default'] = {
+        'BACKEND': 'config.storage_backends.PublicCloudStorage',
+        'OPTIONS': {
+            **SUPABASE_STORAGE_OPTIONS,
+            'bucket_name': os.environ['SUPABASE_PUBLIC_BUCKET'],
+        },
+    }
+
+    STORAGES['private'] = {
+        'BACKEND': 'config.storage_backends.PrivateCloudStorage',
+        'OPTIONS': {
+            **SUPABASE_STORAGE_OPTIONS,
+            'bucket_name': os.environ['SUPABASE_PRIVATE_BUCKET'],
+        },
+    }
+
+else:
+
+    STORAGES['private'] = {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        'OPTIONS': {
+            'location': PRIVATE_MEDIA_ROOT,
+            'base_url': PRIVATE_MEDIA_URL,
+        },
+    }
 
 
 # ==================================================

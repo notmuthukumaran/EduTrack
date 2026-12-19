@@ -48,3 +48,12 @@ Thumbs.db
 
 # Private media files
 private_media/
+# Additional credential protection
+env.txt
+.envrc
+*.pem
+*.key
+
+# Temporary cloud testing files
+test_cloud_storage.py
+test_private_storage.py
