@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib.auth import get_user_model
 from django.db import transaction, IntegrityError
 from django.db.models import Q
@@ -23,6 +25,46 @@ from .trainer_serializers import (
 
 User = get_user_model()
 
+logger = logging.getLogger(__name__)
+
+
+# Database Integrity Error Handler
+
+def handle_trainer_integrity_error(error):
+
+    cause = error.__cause__
+
+    sqlstate = (
+        getattr(cause, 'sqlstate', None)
+        or getattr(cause, 'pgcode', None)
+    )
+
+    # PostgreSQL Unique Constraint Violation
+
+    if sqlstate == '23505':
+
+        return Response({
+
+            'message':
+                'Trainer ID or account details already exist.'
+
+        }, status=409)
+
+
+    # Log Unexpected Database Integrity Errors
+
+    logger.error(
+        'Trainer database integrity error. SQLSTATE: %s',
+        sqlstate
+    )
+
+    return Response({
+
+        'message':
+            'Unable to save trainer due to a database error.'
+
+    }, status=500)
+
 
 # Trainer List and Create API
 
@@ -43,11 +85,9 @@ def trainer_list_create_api(request):
 
             trainer = serializer.save()
 
-        except IntegrityError:
+        except IntegrityError as error:
 
-            return Response({
-                'message': 'Trainer ID or account details already exist.'
-            }, status=409)
+            return handle_trainer_integrity_error(error)
 
         return Response({
 
@@ -104,7 +144,9 @@ def trainer_list_create_api(request):
         ]:
 
             return Response({
+
                 'message': 'Invalid trainer status.'
+
             }, status=400)
 
         trainers = trainers.filter(
@@ -171,11 +213,9 @@ def trainer_detail_api(request, id):
 
         trainer = serializer.save()
 
-    except IntegrityError:
+    except IntegrityError as error:
 
-        return Response({
-            'message': 'Trainer ID or account details already exist.'
-        }, status=409)
+        return handle_trainer_integrity_error(error)
 
 
     return Response({

@@ -59,6 +59,10 @@ class TrainerSerializer(serializers.ModelSerializer):
             'full_name',
             'email',
             'phone',
+            'date_of_birth',
+            'gender',
+            'address',
+            'qualification',
             'specialization',
             'experience',
             'joining_date',
@@ -110,6 +114,10 @@ class TrainerWriteSerializer(serializers.ModelSerializer):
             'email',
             'password',
             'phone',
+            'date_of_birth',
+            'gender',
+            'address',
+            'qualification',
             'specialization',
             'experience',
             'joining_date',
@@ -205,6 +213,19 @@ class TrainerWriteSerializer(serializers.ModelSerializer):
         return value
 
 
+    # Date of Birth Validation
+
+    def validate_date_of_birth(self, value):
+
+        if value >= timezone.localdate():
+
+            raise serializers.ValidationError(
+                'Enter a valid date of birth.'
+            )
+
+        return value
+
+
     # Experience Validation
 
     def validate_experience(self, value):
@@ -228,7 +249,7 @@ class TrainerWriteSerializer(serializers.ModelSerializer):
 
     def validate_joining_date(self, value):
 
-        if value and value > timezone.localdate():
+        if value > timezone.localdate():
 
             raise serializers.ValidationError(
                 'Joining date cannot be in the future.'
@@ -264,6 +285,33 @@ class TrainerWriteSerializer(serializers.ModelSerializer):
                 'password': 'Use the password reset feature.'
 
             })
+
+
+        # Validate Date of Birth and Joining Date
+
+        date_of_birth = attrs.get(
+            'date_of_birth',
+            getattr(self.instance, 'date_of_birth', None)
+        )
+
+        joining_date = attrs.get(
+            'joining_date',
+            getattr(self.instance, 'joining_date', None)
+        )
+
+        if date_of_birth and joining_date:
+
+            if joining_date <= date_of_birth:
+
+                raise serializers.ValidationError({
+
+                    'joining_date':
+                        'Joining date must be after date of birth.'
+
+                })
+
+
+        # Password Validation
 
         password = attrs.get('password')
 

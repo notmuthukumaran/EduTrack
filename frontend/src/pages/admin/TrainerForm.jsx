@@ -45,6 +45,10 @@ const initialValues = {
   email: '',
   password: '',
   phone: '',
+  date_of_birth: '',
+  gender: '',
+  address: '',
+  qualification: '',
   specialization: '',
   experience: '',
   joining_date: '',
@@ -310,6 +314,58 @@ function TrainerFormContent({ trainer, isEdit }) {
               {...fieldProps('phone')}
             />
 
+            <FormField
+              label="Date of Birth"
+              type="date"
+              required
+              {...fieldProps('date_of_birth')}
+            />
+
+            <div>
+              <label htmlFor="trainer-gender" className="mb-2 block text-sm font-medium text-slate-700">
+                Gender <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="trainer-gender"
+                required
+                name="gender"
+                value={form.gender}
+                onChange={handleChange}
+                disabled={mutation.isPending}
+                aria-invalid={Boolean(errors.gender)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm disabled:opacity-50"
+              >
+                <option value="">Select gender</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+              {errors.gender && (
+                <p className="mt-1 text-sm text-red-600">{errors.gender}</p>
+              )}
+            </div>
+
+            <div className="md:col-span-2">
+              <label htmlFor="trainer-address" className="mb-2 block text-sm font-medium text-slate-700">
+                Address <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                id="trainer-address"
+                name="address"
+                value={form.address}
+                onChange={handleChange}
+                disabled={mutation.isPending}
+                aria-invalid={Boolean(errors.address)}
+                rows={3}
+                placeholder="Enter address"
+                required
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm disabled:opacity-50"
+              />
+              {errors.address && (
+                <p className="mt-1 text-sm text-red-600">{errors.address}</p>
+              )}
+            </div>
+
           </div>
 
         </section>
@@ -324,6 +380,14 @@ function TrainerFormContent({ trainer, isEdit }) {
           </h2>
 
           <div className="mt-6 grid min-w-0 gap-4 sm:gap-5 md:grid-cols-2">
+
+            <FormField
+              label="Qualification"
+              placeholder="B.E. Computer Science"
+              maxLength={100}
+              required
+              {...fieldProps('qualification')}
+            />
 
             <FormField
               label="Specialization"
@@ -424,26 +488,16 @@ function TrainerFormContent({ trainer, isEdit }) {
           </div>
 
 
-          <p className="mt-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-700">
-
-            {isEdit && (
-
-  <div className="mt-4">
-
-    <Link
-      to={`/admin/trainers/${trainer.id}/reset-password`}
-      className="inline-flex rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100"
-    >
-
-      Reset Password
-
-    </Link>
-
-  </div>
-
-)}
-
-          </p>
+          {isEdit && (
+            <div className="mt-4">
+              <Link
+                to={`/admin/trainers/${trainer.id}/reset-password`}
+                className="inline-flex rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+              >
+                Reset Password
+              </Link>
+            </div>
+          )}
 
         </section>
 
