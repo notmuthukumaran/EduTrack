@@ -57,3 +57,6 @@ env.txt
 # Temporary cloud testing files
 test_cloud_storage.py
 test_private_storage.py
+
+# Generated frontend build error log
+frontend/build-error.txt

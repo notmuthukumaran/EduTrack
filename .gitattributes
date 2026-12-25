@@ -1,0 +1,2 @@
+# Build shell scripts must run on the Linux deployment host.
+*.sh text eol=lf

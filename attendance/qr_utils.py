@@ -19,7 +19,7 @@ def get_qr_interval():
     return config.qr_refresh_interval
 
 
-def generate_qr_token():
+def generate_qr_token(*, now=None, interval=None):
 
     institute = InstituteLocation.objects.filter(
         is_active=True
@@ -28,9 +28,9 @@ def generate_qr_token():
     if not institute:
         return None
 
-    interval = get_qr_interval()
-
-    current_slot = int(time.time()) // interval
+    interval = get_qr_interval() if interval is None else interval
+    now = time.time() if now is None else now
+    current_slot = int(now) // interval
 
     payload = {
         'purpose': 'attendance',

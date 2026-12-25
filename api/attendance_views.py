@@ -5,7 +5,6 @@ from attendance.qr_utils import (
     verify_qr_token,
     get_qr_interval,
 )
-from django.conf import settings
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.db import transaction, IntegrityError
@@ -30,11 +29,6 @@ from attendance.models import InstituteLocation
 
 from attendance.utils import verify_gps
 
-from attendance.qr_utils import (
-    generate_qr_token,
-    generate_qr_image,
-    verify_qr_token,
-)
 
 from .permissions import IsAdmin, IsStudent
 
@@ -194,7 +188,9 @@ def attendance_location_api(request):
 @permission_classes([IsAdmin])
 def attendance_qr_api(request):
 
-    token = generate_qr_token()
+    interval = get_qr_interval()
+    started_at = time.time()
+    token = generate_qr_token(now=started_at, interval=interval)
 
     if not token:
 
@@ -208,11 +204,9 @@ def attendance_qr_api(request):
 
     image = generate_qr_image(token)
 
-    interval = get_qr_interval()
-
-    remaining_seconds = interval - (
-        time.time() % interval
-    )
+    # Countdown corresponds to the slot that was signed.
+    expires_at = (int(started_at) // interval + 1) * interval
+    remaining_seconds = max(0, expires_at - time.time())
 
     return Response({
 

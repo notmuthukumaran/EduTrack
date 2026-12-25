@@ -18,7 +18,8 @@ import {
   LoaderCircle,
   CheckCircle2,
   AlertCircle,
-  History
+  History,
+  ScanLine
 } from 'lucide-react'
 
 import { toast } from 'sonner'
@@ -39,6 +40,8 @@ import {
 import PageHeader from '../../components/common/PageHeader'
 import LoadingState from '../../components/common/LoadingState'
 import ErrorState from '../../components/common/ErrorState'
+import AttendanceQrScanner from '../../components/common/AttendanceQrScanner'
+import { normalizeAttendanceQr } from '../../utils/attendanceQr'
 
 
 function formatTime(value) {
@@ -192,6 +195,7 @@ export default function StudentAttendance() {
   const [activeAction, setActiveAction] = useState(null)
 
   const [qrToken, setQrToken] = useState('')
+  const [scanner, setScanner] = useState(null)
 
 
   const configQuery = useQuery({
@@ -278,7 +282,11 @@ export default function StudentAttendance() {
 
     onError: (error) => {
 
+      setQrToken('')
       toast.error(getErrorMessage(error))
+      // A timeout may occur after the server has saved attendance. Refresh
+      // before the next attempt rather than assuming the request failed.
+      queryClient.invalidateQueries({ queryKey: ['today-attendance'] })
 
     },
 
@@ -453,16 +461,20 @@ export default function StudentAttendance() {
     dateMatches
 
 
-  function handleAction(action) {
+  function handleAction(action, scannedToken = qrToken) {
 
     if (busy || submissionLock.current) return
+
+    const allowed = { 'check-in': canCheckIn, 'check-out': canCheckOut, 'lunch-out': canLunchOut, 'lunch-return': canLunchReturn }
+    if (!allowed[action]) return
 
     const requiresQR =
       (action === 'check-in' && checkInQRRequired) ||
       (action === 'check-out' && checkOutQRRequired)
 
-    if (requiresQR && !qrToken.trim()) {
-      toast.error('QR token is required.')
+    const token = requiresQR ? normalizeAttendanceQr(scannedToken) : ''
+    if (requiresQR && !token) {
+      toast.error('Scan the current attendance QR code or enter its valid token.')
       return
     }
 
@@ -473,7 +485,7 @@ export default function StudentAttendance() {
     mutation.mutate({
       action,
       accuracyLimit: config.maximum_gps_accuracy ?? 50,
-      token: requiresQR ? qrToken.trim() : ''
+      token
     })
   }
 
@@ -503,6 +515,10 @@ export default function StudentAttendance() {
 
   }
 
+
+  const qrAction = checkedIn ? 'check-out' : 'check-in'
+  const scannerKey = `${todayData.date}:${qrAction}`
+  const scannerOpen = scanner === scannerKey && qrRequired && (canCheckIn || canCheckOut) && !busy
 
   const buttonClass =
 
@@ -719,15 +735,39 @@ export default function StudentAttendance() {
 
           <div className="rounded-xl border border-slate-200 bg-white p-4">
 
-            <label className="mb-2 block text-sm font-medium text-slate-700">
+            <button
+              type="button"
+              onClick={() => {
+                setQrToken('')
+                setScanner(scannerKey)
+              }}
+              disabled={busy || scannerOpen}
+              className="mb-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              <ScanLine size={20} />
+              Scan QR and mark {qrAction}
+            </button>
+            {scannerOpen && (
+              <AttendanceQrScanner
+                key={scannerKey}
+                onClose={() => setScanner(null)}
+                onScan={token => handleAction(qrAction, token)}
+              />
+            )}
+            <p className="mb-3 mt-2 text-sm text-slate-500">
+              After scanning, GPS is checked and attendance is submitted. If the code expires, scan the latest code.
+            </p>
+            <label htmlFor="attendance-qr-token" className="mb-2 block text-sm font-medium text-slate-700">
 
-              Attendance QR Token
+              Or enter the attendance QR token manually
 
             </label>
 
             <input
 
+              id="attendance-qr-token"
               type="text"
+              maxLength={2048}
 
               value={qrToken}
 
@@ -735,7 +775,7 @@ export default function StudentAttendance() {
 
               placeholder="Enter scanned QR token"
 
-              disabled={busy}
+              disabled={busy || scannerOpen}
 
               autoComplete="off"
               autoCapitalize="none"
@@ -761,7 +801,7 @@ export default function StudentAttendance() {
 
             type="button"
 
-            disabled={!canCheckIn || busy}
+            disabled={!canCheckIn || busy || scannerOpen}
 
             onClick={() => handleAction('check-in')}
 
@@ -778,7 +818,7 @@ export default function StudentAttendance() {
 
             type="button"
 
-            disabled={!canCheckOut || busy}
+            disabled={!canCheckOut || busy || scannerOpen}
 
             onClick={() => handleAction('check-out')}
 
@@ -900,7 +940,7 @@ export default function StudentAttendance() {
 
             type="button"
 
-            disabled={!canLunchOut || busy}
+            disabled={!canLunchOut || busy || scannerOpen}
 
             onClick={() => handleAction('lunch-out')}
 
@@ -917,7 +957,7 @@ export default function StudentAttendance() {
 
             type="button"
 
-            disabled={!canLunchReturn || busy}
+            disabled={!canLunchReturn || busy || scannerOpen}
 
             onClick={() => handleAction('lunch-return')}
 

@@ -21,6 +21,8 @@ services:
       --threads 4
       --timeout 120
 
+    healthCheckPath: /api/
+
     autoDeployTrigger: off
 
     envVars:

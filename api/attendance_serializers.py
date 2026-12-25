@@ -91,7 +91,7 @@ class GPSVerificationSerializer(serializers.Serializer):
 
     accuracy = serializers.FloatField(
         min_value=0,
-        max_value=50
+        max_value=100
     )
 
     def validate_accuracy(self, value):

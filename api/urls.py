@@ -929,14 +929,6 @@ path(
         change_password_api,
         name='api_change_password'
     ),
-    # Password Audit History
-
-path(
-    'auth/password-audit/',
-    password_audit_history_api,
-    name='api_password_audit_history'
-),
-
     path(
         'students/<int:id>/reset-password/',
         reset_student_password_api,

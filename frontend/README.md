@@ -1,16 +1,18 @@
-# React + Vite
+# EduTrack React frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The frontend is part of the EduTrack repository. Start Django on port 8000 and then run:
 
-Currently, two official plugins are available:
+```bash
+npm ci
+npm run dev
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Open http://127.0.0.1:5173/. Vite proxies API/media requests to Django by default. The example frontend environment file uses `VITE_API_BASE_URL=/api/`. For a direct API URL, configure Django's CSRF trusted origins and CORS allowed origins explicitly.
 
-## React Compiler
+```bash
+npm test
+npm run lint
+npm run build
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The production build uses `/static/` as its base path and is collected by Django/WhiteNoise. The student attendance scanner lazy-loads jsQR only when opened. Browser camera and location permissions require a secure context. See the root [README](../README.md) and [deployment guide](../docs/INSTALLATION_DEPLOYMENT.md).
